@@ -38,14 +38,11 @@ public final class MainActivity extends Activity {
                 switch (file) {
                     case "index.html": mime = "text/html"; break;
                     case "style.css": mime = "text/css"; break;
-                    case "app.js":
-                    case "club-games.js":
-                    case "vendor/chess.js": mime = "text/javascript"; break;
-                    case "hero.png": mime = "image/png"; break;
+                    case "app.js": mime = "text/javascript"; break;
                     default: return empty();
                 }
                 try {
-                    return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "UTF-8",
+                    return new WebResourceResponse(mime, "UTF-8",
                         getAssets().open("arcade/" + file));
                 } catch (IOException error) {
                     return empty();

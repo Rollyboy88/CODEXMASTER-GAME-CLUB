@@ -2,47 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#130821">
-<title>Codexmaster Game Club</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1028">
+<title>Codexmaster Arcade</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="vendor/chess.js"></script>
-<script defer src="club-games.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./"><span aria-hidden="true">♛</span><strong>CODEXMASTER<small>GAME CLUB</small></strong></a>
-  <div class="account"><span aria-hidden="true">⚡</span> <strong id="points">0</strong> XP</div>
-  <button class="quiet" id="scores" type="button">🏆 <span>Records</span></button>
+<header>
+<a class="brand" href="./"><span>✦</span> CODEXMASTER <small>ARCADE</small></a>
+<button id="records">🏆 Records</button>
 </header>
 <main>
-  <section class="hero art" aria-labelledby="featured">
-    <div class="hero-copy">
-      <p class="eyebrow">FEATURED GAME</p>
-      <h1 id="featured">Neon<br>Racer</h1>
-      <p>Switch lanes, dodge traffic, and chase your best score.</p>
-      <button class="gold" id="play" type="button">▶ Play Neon Racer</button>
-    </div>
-  </section>
-  <section aria-labelledby="catalog-title">
-    <div class="catalog-head">
-      <h2 id="catalog-title">Game Library</h2>
-      <input id="search" type="search" placeholder="Search games…" aria-label="Search games">
-    </div>
-    <div class="filters" aria-label="Game categories">
-      <button type="button" aria-pressed="true">All Games</button>
-      <button type="button" aria-pressed="false">Arcade</button>
-      <button type="button" aria-pressed="false">Board</button>
-      <button type="button" aria-pressed="false">Cards</button>
-    </div>
-    <div class="library" id="library"></div>
-  </section>
+<section class="featured" aria-labelledby="featured-title">
+<div><p>FEATURED CHALLENGE</p><h1 id="featured-title">Crown<br>Table</h1><p>Find every matching pair.</p><button class="primary" id="featured-play">Play Crown Table</button></div>
+<span aria-hidden="true" class="hero-cards">◆♛</span>
+</section>
+<section class="catalog" aria-labelledby="catalog-title">
+<div class="catalog-head"><h2 id="catalog-title">Game Library</h2><label><span class="sr-only">Search games</span><input id="search" type="search" placeholder="Search games"></label></div>
+<nav aria-label="Game categories" id="categories">
+<button data-category="All" aria-pressed="true">All</button><button data-category="Cards" aria-pressed="false">Cards</button><button data-category="Reflex" aria-pressed="false">Reflex</button><button data-category="Puzzle" aria-pressed="false">Puzzle</button>
+</nav>
+<div id="tiles"></div>
+<div class="pagination"><button id="previous" aria-label="Previous game page">←</button><span id="page" aria-live="polite"></span><button id="next" aria-label="Next game page">→</button></div>
+</section>
 </main>
-<footer>CODEXMASTER GAME CLUB</footer>
-<dialog id="modal" aria-labelledby="modal-title">
-  <div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="quiet" aria-label="Close" type="submit">✕</button></form></div>
-  <div id="game"></div>
+<dialog id="dialog" aria-labelledby="title">
+<div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="Return to lobby">✕</button></div>
+<p id="instructions"></p>
+<p id="status" role="status"></p>
+<div id="board"></div>
+<div id="controls"></div>
 </dialog>
 </body>
 </html>

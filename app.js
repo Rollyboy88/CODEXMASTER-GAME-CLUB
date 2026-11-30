@@ -1,356 +1,303 @@
 "use strict";
 
-const games = [
-  ...clubGames,
-  { id: "race", name: "Neon Racer", category: "Arcade", icon: "🏎️", color: "#ba234a", play: race },
-  { id: "memory", name: "Card Match", category: "Cards", icon: "🃏", color: "#a1319c", play: memory },
-  { id: "three", name: "Tic-Tac-Toe", category: "Board", icon: "❌", color: "#274cbd", play: three },
-  { id: "reflex", name: "Quick Draw", category: "Arcade", icon: "⚡", color: "#955821", play: reflex },
-  { id: "slide", name: "Tile Slide", category: "Board", icon: "🧩", color: "#168776", play: slide },
-  { id: "order", name: "Card Sort", category: "Cards", icon: "♦️", color: "#aa385e", play: order },
+const themes = [
+  ["Crown Table", "♛", "Cards", "#7c40ab", memory, ["♛","♜","♞","♟","♚","♝"]],
+  ["Gem Shift", "💎", "Puzzle", "#326eb8", slide, "💎"],
+  ["Track Signal", "🏎️", "Reflex", "#a64b41", timing, 16],
+  ["Card Ladder", "♦", "Cards", "#952a66", order, ["A","2","3","4","5","6","7","8","9","10","J","Q","K"]],
+  ["Neon Relay", "⚡", "Reflex", "#7846c8", timing, 12],
+  ["Circuit Grid", "🔋", "Puzzle", "#23847e", lights, 5],
+  ["Forest Pairs", "🍃", "Cards", "#377e53", memory, ["🍃","🍒","🍄","🌿","🌼","🌻"]],
+  ["Star Sequence", "⭐", "Puzzle", "#a47930", order, ["1","2","3","4","5","6","7","8","9"]],
+  ["Orbit Dock", "🪐", "Reflex", "#4b54b2", timing, 10],
+  ["Ocean Shift", "🐚", "Puzzle", "#286d94", slide, "🐚"],
+  ["Rune Grid", "✦", "Puzzle", "#973f89", lights, 8],
+  ["Sky Pairs", "☁️", "Cards", "#3c70a3", memory, ["☁️","🌙","⭐","🌈","☀️","⚡"]],
 ];
-
-const library = document.querySelector("#library");
-const search = document.querySelector("#search");
-const filters = [...document.querySelectorAll(".filters button")];
-const modal = document.querySelector("#modal");
-const title = document.querySelector("#modal-title");
-const game = document.querySelector("#game");
-const points = document.querySelector("#points");
-let progress = { xp: 0, records: {} };
-try {
-  const saved = JSON.parse(localStorage.getItem("codexmaster-progress"));
-  if (saved && Number.isFinite(saved.xp) && saved.records) progress = saved;
-} catch {}
-points.textContent = progress.xp;
+const [featured] = themes;
+const get = selector => document.querySelector(selector);
+const tiles = get("#tiles");
+const dialog = get("#dialog");
+const board = get("#board");
+const controls = get("#controls");
+const status = get("#status");
+const categoryButtons = [...document.querySelectorAll("#categories button")];
+const search = get("#search");
+let page = 0;
 let cleanup = () => {};
+let records = {};
+try { records = JSON.parse(localStorage.getItem("codexmaster-arcade-records")) || {}; } catch {}
 
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) node.className = className;
-  return node;
+function node(tag, label) {
+  const item = document.createElement(tag);
+  item.textContent = label;
+  return item;
 }
-
-function button(label, action, className = "control") {
-  const node = element("button", label, className);
-  node.type = "button";
-  node.addEventListener("click", action);
-  return node;
+function button(label, action, primary = false) {
+  const item = node("button", label);
+  item.type = "button";
+  if (primary) item.className = "primary";
+  item.addEventListener("click", action);
+  return item;
 }
-
+function shuffle(values) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 function render() {
-  const category = filters.find(filter => filter.getAttribute("aria-pressed") === "true").textContent;
+  const category = categoryButtons.find(item => item.getAttribute("aria-pressed") === "true").dataset.category;
   const query = search.value.trim().toLowerCase();
-  const matches = games.filter(item => (category === "All Games" || item.category === category) && item.name.toLowerCase().includes(query));
-  library.replaceChildren(...matches.map(item => {
-    const tile = button("", () => openGame(item), "tile");
-    tile.style.setProperty("--tone", item.color);
-    const icon = element("span", item.icon, "icon");
-    icon.setAttribute("aria-hidden", "true");
-    tile.append(icon, element("strong", item.name), element("small", item.mode || item.category));
+  const matching = themes.filter(([name,,group]) => (category === "All" || category === group) && name.toLowerCase().includes(query));
+  const total = Math.max(1, Math.ceil(matching.length / 8));
+  page = Math.min(total - 1, Math.max(0, page));
+  tiles.replaceChildren(...matching.slice(page * 8, page * 8 + 8).map(theme => {
+    const [name, icon, type, color] = theme;
+    const tile = button("", () => openGame(theme));
+    tile.className = "tile";
+    tile.style.setProperty("--tone", color);
+    const artwork = node("span", icon);
+    artwork.setAttribute("aria-hidden", "true");
+    tile.append(artwork, node("strong", name), node("small", type));
     return tile;
   }));
-  if (!matches.length) library.append(element("p", "No games match your search."));
+  if (!matching.length) tiles.append(node("p", "No matching games."));
+  get("#page").textContent = (page + 1) + " / " + total;
+  get("#previous").disabled = page === 0;
+  get("#next").disabled = page + 1 >= total;
 }
+function setPage(delta) { page += delta; render(); }
+get("#previous").onclick = () => setPage(-1);
+get("#next").onclick = () => setPage(1);
+let swipeStart;
+let suppressTap = false;
+tiles.addEventListener("touchstart", event => {
+  swipeStart = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null;
+}, { passive: true });
+tiles.addEventListener("touchend", event => {
+  if (!swipeStart) return;
+  const [x, y] = swipeStart;
+  swipeStart = null;
+  const dx = event.changedTouches[0].clientX - x;
+  const dy = event.changedTouches[0].clientY - y;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
+  suppressTap = true;
+  setPage(dx < 0 ? 1 : -1);
+  setTimeout(() => { suppressTap = false; }, 350);
+}, { passive: true });
+tiles.addEventListener("click", event => { if (suppressTap) event.stopImmediatePropagation(); }, true);
+for (const item of categoryButtons) item.onclick = () => {
+  categoryButtons.forEach(control => control.setAttribute("aria-pressed", String(item === control)));
+  page = 0;
+  render();
+};
+search.oninput = () => { page = 0; render(); };
 
-function openGame(item) {
-  title.textContent = item.name;
-  game.replaceChildren();
-  modal.showModal();
-  start(item);
-}
-
-function start(item) {
+function reset() {
   cleanup();
   cleanup = () => {};
-  game.replaceChildren();
-  item.play(item);
+  board.className = "";
+  board.replaceChildren();
+  controls.replaceChildren();
+  get("#instructions").textContent = "";
+  status.textContent = "";
 }
-
-function layout(item, instructions) {
-  const status = element("p", "", "status");
-  status.setAttribute("role", "status");
-  const board = element("div", "", "board");
-  const controls = element("div", "", "controls");
-  controls.append(button("Restart", () => start(item)));
-  game.append(element("p", instructions), status, board, controls);
-  return { status, board, controls };
+function openGame(theme) {
+  if (!dialog.open) dialog.showModal();
+  reset();
+  const [name,,,, play, variant] = theme;
+  get("#title").textContent = name;
+  controls.append(button("Restart", () => openGame(theme)));
+  play(variant, (score, unit) => {
+    const best = Math.min(score, records[name]?.score ?? Infinity);
+    records[name] = { score: best, unit };
+    try { localStorage.setItem("codexmaster-arcade-records", JSON.stringify(records)); } catch {}
+    status.textContent = "Complete · " + score + " " + unit + " · best " + best;
+  });
 }
+window.closeArcadeGame = () => {
+  if (!dialog.open) return false;
+  reset();
+  dialog.close();
+  return true;
+};
+get("#close").onclick = window.closeArcadeGame;
+dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
+get("#featured-play").onclick = () => openGame(featured);
+get("#records").onclick = () => {
+  reset();
+  get("#title").textContent = "Personal Records";
+  Object.entries(records).forEach(([name, result]) => board.append(node("p", name + " · " + result.score + " " + result.unit)));
+  if (!board.children.length) board.append(node("p", "Complete a game to set your first record."));
+  dialog.showModal();
+};
+const rule = text => { get("#instructions").textContent = text; };
 
-function finish(item, status, message, score, xp) {
-  if (score !== null) {
-    const previous = progress.records[item.id];
-    const higherWins = ["race", "crash", "aviator"].includes(item.id);
-    if (previous === undefined || (higherWins ? score > previous : score < previous)) {
-      progress.records[item.id] = score;
-    }
-  }
-  progress.xp += xp;
-  points.textContent = progress.xp;
-  try { localStorage.setItem("codexmaster-progress", JSON.stringify(progress)); } catch {}
-  status.textContent = xp ? message + " +" + xp + " XP" : message;
-}
-
-function shuffle(values) {
-  const shuffled = [...values];
-  for (let index = shuffled.length - 1; index > 0; index--) {
-    const other = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
-  }
-  return shuffled;
-}
-
-function race(item) {
-  const { status, board, controls } = layout(item, "Use ← and → or the lane buttons to dodge traffic.");
-  board.classList.add("track");
-  const rows = 6;
-  const cells = Array.from({ length: rows * 3 }, () => element("span", "", "cell"));
-  board.append(...cells);
-  board.setAttribute("aria-hidden", "true");
-  let lane = 1;
-  let obstacles = [];
-  let score = 0;
-  let timer;
-  let active = false;
-  function draw() {
-    for (const cell of cells) cell.textContent = "";
-    for (const car of obstacles) cells[car.row * 3 + car.lane].textContent = "🚧";
-    cells[(rows - 1) * 3 + lane].textContent = "🏎️";
-  }
-  function collision() {
-    if (!obstacles.some(car => car.row === rows - 1 && car.lane === lane)) return false;
-    clearInterval(timer);
-    active = false;
-    finish(item, status, "Crash! Score " + score + ".", score, score);
-    return true;
-  }
-  function move(offset) {
-    if (!active) return;
-    lane = Math.max(0, Math.min(2, lane + offset));
-    draw();
-    collision();
-  }
-  function key(event) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    move(event.key === "ArrowLeft" ? -1 : 1);
-  }
-  const begin = button("Start race", () => {
-    begin.disabled = true;
-    active = true;
-    status.textContent = "Score 0";
-    timer = setInterval(() => {
-      obstacles = obstacles.map(car => ({ ...car, row: car.row + 1 })).filter(car => car.row < rows);
-      if (score % 2 === 0) obstacles.push({ row: 0, lane: Math.floor(Math.random() * 3) });
-      draw();
-      if (!collision()) status.textContent = "Score " + ++score;
-    }, 360);
-  }, "gold");
-  controls.prepend(begin, button("← Left", () => move(-1)), button("Right →", () => move(1)));
-  modal.addEventListener("keydown", key);
-  cleanup = () => { clearInterval(timer); modal.removeEventListener("keydown", key); };
-  status.textContent = "Ready to race";
-  draw();
-}
-
-function memory(item) {
-  const { status, board } = layout(item, "Flip two cards at a time to find all six pairs.");
-  board.style.gridTemplateColumns = "repeat(4,1fr)";
-  const symbols = ["🌙", "⚡", "💎", "🔥", "🍀", "⭐"];
+function memory(symbols, finish) {
+  rule("Turn over two cards at a time. Find all six pairs.");
+  board.className = "memory";
   const deck = shuffle([...symbols, ...symbols]);
-  let first = null;
-  let locked = false;
-  let pairs = 0;
-  let moves = 0;
+  let first;
   let timer;
-  status.textContent = "Moves 0";
-  deck.forEach((symbol, index) => {
-    const card = button("?", () => {
-      if (locked || first === card) return;
+  let attempts = 0;
+  let pairs = 0;
+  board.append(...deck.map((symbol, index) => {
+    const card = button("◆", () => {
+      if (timer || first === card) return;
       card.textContent = symbol;
-      card.setAttribute("aria-label", "Card " + (index + 1) + ", " + symbol);
+      card.setAttribute("aria-label", symbol + " at card " + (index + 1));
       if (!first) { first = card; return; }
-      moves++;
-      status.textContent = "Moves " + moves;
+      status.textContent = "Attempts " + ++attempts;
       if (first.textContent === symbol) {
-        for (const match of [first, card]) { match.disabled = true; match.classList.add("matched"); }
+        for (const match of [first, card]) { match.disabled = true; match.classList.add("solved"); }
         first = null;
-        if (++pairs === symbols.length) finish(item, status, "All pairs in " + moves + " moves.", moves, 20);
+        if (++pairs === symbols.length) finish(attempts, "attempts");
         return;
       }
-      locked = true;
       timer = setTimeout(() => {
-        for (const hidden of [first, card]) {
-          hidden.textContent = "?";
-          hidden.setAttribute("aria-label", hidden.dataset.label);
+        for (const shown of [first, card]) {
+          shown.textContent = "◆";
+          shown.setAttribute("aria-label", shown.dataset.hidden);
         }
         first = null;
-        locked = false;
+        timer = null;
       }, 650);
-    }, "cell");
-    card.dataset.label = "Hidden card " + (index + 1);
-    card.setAttribute("aria-label", card.dataset.label);
-    board.append(card);
-  });
+    });
+    card.dataset.hidden = "Hidden card " + (index + 1);
+    card.setAttribute("aria-label", card.dataset.hidden);
+    return card;
+  }));
   cleanup = () => clearTimeout(timer);
 }
-
-function three(item) {
-  const { status, board } = layout(item, "Two players share this board. Get three in a row to win.");
-  board.style.gridTemplateColumns = "repeat(3,1fr)";
-  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const marks = Array(9).fill("");
-  let turn = "X";
-  status.textContent = "X to play";
-  const cells = marks.map((_, index) => {
-    const cell = button("", () => {
-      marks[index] = turn;
-      cell.textContent = turn;
-      cell.setAttribute("aria-label", "Square " + (index + 1) + ", " + turn);
-      cell.disabled = true;
-      const won = lines.some(line => line.every(position => marks[position] === turn));
-      if (won || marks.every(Boolean)) {
-        cells.forEach(square => { square.disabled = true; });
-        finish(item, status, won ? turn + " wins!" : "Draw.", won ? marks.filter(Boolean).length : null, won ? 10 : 0);
-        return;
-      }
-      turn = turn === "X" ? "O" : "X";
-      status.textContent = turn + " to play";
-    }, "cell");
-    cell.setAttribute("aria-label", "Empty square " + (index + 1));
-    return cell;
-  });
-  board.append(...cells);
+function order(ranks, finish) {
+  rule("Select the displayed items from lowest to highest. Ace is low.");
+  board.className = "grid";
+  const sorted = shuffle(ranks).slice(0, 9).sort((a,b) => ranks.indexOf(a) - ranks.indexOf(b));
+  let next = 0;
+  let mistakes = 0;
+  board.append(...shuffle(sorted).map(rank => {
+    const card = button(rank, () => {
+      if (sorted[next] !== rank) { status.textContent = "Try the lowest remaining item."; mistakes++; return; }
+      card.disabled = true;
+      card.classList.add("solved");
+      next++;
+      status.textContent = next + " / " + sorted.length;
+      if (next === sorted.length) finish(mistakes, "mistakes");
+    });
+    return card;
+  }));
 }
-
-function reflex(item) {
-  const { status, controls } = layout(item, "Wait for GO, then tap as quickly as you can.");
-  let phase = "ready";
-  let started;
-  let timer;
-  const target = button("Start", () => {
-    if (phase === "ready") {
-      phase = "wait";
-      status.textContent = "Wait…";
-      target.textContent = "Wait…";
-      timer = setTimeout(() => {
-        phase = "go";
-        status.textContent = "GO!";
-        target.textContent = "GO!";
-        started = performance.now();
-      }, 850 + Math.random() * 2300);
-    } else if (phase === "wait") {
-      clearTimeout(timer);
-      status.textContent = "Too early. Try again.";
-      phase = "ready";
-      target.textContent = "Start";
-    } else if (phase === "go") {
-      const score = Math.round(performance.now() - started);
-      finish(item, status, score + " ms reaction time.", score, 10);
-      phase = "ready";
-      target.textContent = "Try again";
-    }
-  }, "gold");
-  controls.prepend(target);
-  cleanup = () => clearTimeout(timer);
+function adjacent(a, b) {
+  return Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) + Math.abs(a % 3 - b % 3) === 1;
 }
-
-function slide(item) {
-  const { status, board } = layout(item, "Slide neighboring tiles into the empty square. Arrange tiles 1–8 in order.");
-  board.style.gridTemplateColumns = "repeat(3,1fr)";
-  const tiles = [1,2,3,4,5,6,7,8,0];
+function slide(icon, finish) {
+  rule("Slide neighboring tiles into the empty space. Arrange 1–8 in order.");
+  board.className = "grid";
+  const values = [1,2,3,4,5,6,7,8,0];
   let blank = 8;
   let moves = 0;
-  let won = false;
-  function adjacent(index) {
-    return Math.abs(Math.floor(index / 3) - Math.floor(blank / 3)) + Math.abs(index % 3 - blank % 3) === 1;
-  }
+  const solved = () => values.every((value, index) => value === (index + 1) % 9);
   function swap(index) {
-    [tiles[blank], tiles[index]] = [tiles[index], tiles[blank]];
+    [values[blank], values[index]] = [values[index], values[blank]];
     blank = index;
   }
-  function solved() { return tiles.every((value, index) => value === (index + 1) % 9); }
   do {
-    let lastBlank = -1;
-    for (let step = 0; step < 26; step++) {
-      const next = shuffle(tiles.map((_, index) => index).filter(index => index !== lastBlank && adjacent(index)))[0];
-      lastBlank = blank;
+    let previous = -1;
+    for (let step = 0; step < 23; step++) {
+      const [next] = shuffle(values.map((_, i) => i).filter(i => i !== previous && adjacent(i, blank)));
+      previous = blank;
       swap(next);
     }
   } while (solved());
-  const cells = tiles.map((_, index) => button("", () => {
-    swap(index);
-    moves++;
-    won = solved();
+  const cells = values.map((_, i) => button("", () => {
+    swap(i);
+    status.textContent = "Moves " + ++moves;
     draw();
-    if (won) finish(item, status, "Solved in " + moves + " moves.", moves, 20);
-  }, "cell"));
+    if (solved()) finish(moves, "moves");
+  }));
   function draw() {
-    status.textContent = "Moves " + moves;
-    cells.forEach((cell, index) => {
-      cell.textContent = tiles[index] || "";
-      cell.setAttribute("aria-label", tiles[index] ? "Tile " + tiles[index] : "Empty square");
-      cell.disabled = won || !adjacent(index);
+    cells.forEach((cell,i) => {
+      cell.textContent = values[i] ? values[i] + " " + icon : "–";
+      cell.disabled = solved() || !adjacent(i, blank);
     });
   }
   board.append(...cells);
   draw();
 }
-
-function order(item) {
-  const { status, board } = layout(item, "Tap all the cards from lowest to highest. Ace is low.");
-  board.style.gridTemplateColumns = "repeat(4,1fr)";
-  const ranks = shuffle(["A","2","3","4","5","6","7","8","9","10","J","Q","K"]).slice(0, 8);
-  const rankOrder = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
-  const sorted = [...ranks].sort((a, b) => rankOrder.indexOf(a) - rankOrder.indexOf(b));
-  let next = 0;
-  let mistakes = 0;
-  status.textContent = "Cards sorted 0 / 8";
-  for (const rank of ranks) {
-    const card = button(rank + "♦", () => {
-      if (rank !== sorted[next]) { mistakes++; status.textContent = "Choose the lowest remaining card."; return; }
-      card.disabled = true;
-      card.classList.add("matched");
-      next++;
-      status.textContent = "Cards sorted " + next + " / 8";
-      if (next === sorted.length) finish(item, status, "Sorted with " + mistakes + " mistakes.", mistakes, 15);
-    }, "cell");
-    board.append(card);
+function lights(scramble, finish) {
+  rule("Turn off every light. Each tap flips the selected tile and its edge neighbors.");
+  board.className = "grid";
+  const on = Array(9).fill(false);
+  let moves = 0;
+  function toggle(i) { on.forEach((_,j) => { if (i === j || adjacent(i,j)) on[j] = !on[j]; }); }
+  shuffle(on.map((_,i) => i)).slice(0,scramble).forEach(toggle);
+  if (!on.some(Boolean)) toggle(4);
+  const cells = on.map((_,i) => button("", () => {
+    toggle(i);
+    status.textContent = "Moves " + ++moves;
+    draw();
+    if (!on.some(Boolean)) finish(moves, "moves");
+  }));
+  function draw() {
+    cells.forEach((cell,i) => {
+      cell.textContent = on[i] ? "✦" : "○";
+      cell.classList.toggle("solved", on[i]);
+      cell.setAttribute("aria-label", "Light " + (i + 1) + (on[i] ? " on" : " off"));
+      cell.disabled = !on.some(Boolean);
+    });
   }
+  board.append(...cells);
+  draw();
 }
-
-document.querySelector("#play").addEventListener("click", () => openGame(games.find(item => item.id === "race")));
-document.querySelector("#scores").addEventListener("click", () => {
-  title.textContent = "Personal Records";
-  const list = element("ul", "", "records");
-  const units = { race: "points", memory: "moves", three: "turns", reflex: "ms", slide: "moves", order: "mistakes", wheel: "attempts", symbols: "moves", crash: "s", aviator: "s", carrom: "shots", pool: "shots" };
-  games.filter(item => units[item.id]).forEach(item => {
-    const record = progress.records[item.id];
-    const row = element("li", "");
-    row.append(element("span", item.name), element("strong", record === undefined ? "—" : record + " " + units[item.id]));
-    list.append(row);
-  });
-  game.replaceChildren(list);
-  modal.showModal();
-});
-function clearGame() {
-  cleanup();
-  cleanup = () => {};
-  game.replaceChildren();
+function timing(width, finish) {
+  rule("Tap Hit when the marker crosses the green zone. Land five hits.");
+  const meter = node("div", "");
+  meter.className = "meter";
+  const zone = node("div", "");
+  zone.className = "zone";
+  const marker = node("div", "");
+  marker.className = "marker";
+  meter.append(zone, marker);
+  board.append(meter);
+  let target;
+  let hits = 0;
+  let attempts = 0;
+  let position = 0;
+  let frame;
+  let previous;
+  let distance = 0;
+  function setTarget() {
+    target = 10 + Math.random() * (80 - width);
+    zone.style.left = target + "%";
+    zone.style.width = width + "%";
+  }
+  function tick(time) {
+    if (previous !== undefined) distance += Math.min(40, time - previous) * (0.069 + hits * 0.008);
+    previous = time;
+    position = 100 - Math.abs(distance % 200 - 100);
+    marker.style.left = position + "%";
+    frame = requestAnimationFrame(tick);
+  }
+  const hit = button("Hit", () => {
+    attempts++;
+    if (position >= target && position <= target + width) {
+      hits++;
+      if (hits === 5) {
+        cancelAnimationFrame(frame);
+        hit.disabled = true;
+        finish(attempts, "attempts");
+        return;
+      }
+      setTarget();
+    }
+    status.textContent = "Hits " + hits + " / 5 · attempts " + attempts;
+  }, true);
+  controls.prepend(hit);
+  setTarget();
+  frame = requestAnimationFrame(tick);
+  cleanup = () => cancelAnimationFrame(frame);
 }
-modal.addEventListener("close", () => {
-  if (!modal.open) clearGame();
-});
-window.closeArcadeGame = () => {
-  if (!modal.open) return false;
-  modal.close();
-  clearGame();
-  return true;
-};
-search.addEventListener("input", render);
-filters.forEach(filter => filter.addEventListener("click", () => {
-  filters.forEach(option => option.setAttribute("aria-pressed", String(option === filter)));
-  render();
-}));
 render();
