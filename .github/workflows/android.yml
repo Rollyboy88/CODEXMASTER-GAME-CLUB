@@ -47,5 +47,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 2048M
+          emulator-boot-timeout: 300
           disable-animations: true
           script: bash android/smoke-test.sh
