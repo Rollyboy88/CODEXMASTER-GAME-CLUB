@@ -1,6 +1,7 @@
 "use strict";
 
 const games = [
+  ...clubGames,
   { id: "race", name: "Neon Racer", category: "Arcade", icon: "🏎️", color: "#ba234a", play: race },
   { id: "memory", name: "Card Match", category: "Cards", icon: "🃏", color: "#a1319c", play: memory },
   { id: "three", name: "Tic-Tac-Toe", category: "Board", icon: "❌", color: "#274cbd", play: three },
@@ -47,7 +48,7 @@ function render() {
     tile.style.setProperty("--tone", item.color);
     const icon = element("span", item.icon, "icon");
     icon.setAttribute("aria-hidden", "true");
-    tile.append(icon, element("strong", item.name), element("small", item.category));
+    tile.append(icon, element("strong", item.name), element("small", item.mode || item.category));
     return tile;
   }));
   if (!matches.length) library.append(element("p", "No games match your search."));
@@ -80,7 +81,7 @@ function layout(item, instructions) {
 function finish(item, status, message, score, xp) {
   if (score !== null) {
     const previous = progress.records[item.id];
-    const higherWins = item.id === "race";
+    const higherWins = ["race", "crash", "aviator"].includes(item.id);
     if (previous === undefined || (higherWins ? score > previous : score < previous)) {
       progress.records[item.id] = score;
     }
@@ -319,25 +320,34 @@ function order(item) {
   }
 }
 
-document.querySelector("#play").addEventListener("click", () => openGame(games[0]));
+document.querySelector("#play").addEventListener("click", () => openGame(games.find(item => item.id === "race")));
 document.querySelector("#scores").addEventListener("click", () => {
   title.textContent = "Personal Records";
   const list = element("ul", "", "records");
-  const units = ["points", "moves", "turns", "ms", "moves", "mistakes"];
-  games.forEach((item, index) => {
+  const units = { race: "points", memory: "moves", three: "turns", reflex: "ms", slide: "moves", order: "mistakes", wheel: "attempts", symbols: "moves", crash: "s", aviator: "s", carrom: "shots", pool: "shots" };
+  games.filter(item => units[item.id]).forEach(item => {
     const record = progress.records[item.id];
     const row = element("li", "");
-    row.append(element("span", item.name), element("strong", record === undefined ? "—" : record + " " + units[index]));
+    row.append(element("span", item.name), element("strong", record === undefined ? "—" : record + " " + units[item.id]));
     list.append(row);
   });
   game.replaceChildren(list);
   modal.showModal();
 });
-modal.addEventListener("close", () => {
+function clearGame() {
   cleanup();
   cleanup = () => {};
   game.replaceChildren();
+}
+modal.addEventListener("close", () => {
+  if (!modal.open) clearGame();
 });
+window.closeArcadeGame = () => {
+  if (!modal.open) return false;
+  modal.close();
+  clearGame();
+  return true;
+};
 search.addEventListener("input", render);
 filters.forEach(filter => filter.addEventListener("click", () => {
   filters.forEach(option => option.setAttribute("aria-pressed", String(option === filter)));

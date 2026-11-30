@@ -18,7 +18,7 @@ android {
 
 def copyArcadeAssets = tasks.register('copyArcadeAssets', Sync) {
     from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'style.css', 'app.js', 'club-games.js', 'hero.png'
+        include 'index.html', 'style.css', 'app.js', 'club-games.js', 'hero.png', 'vendor/chess.js', 'vendor/chess.LICENSE'
         into 'arcade'
     }
     into layout.buildDirectory.dir('generated/arcadeAssets')

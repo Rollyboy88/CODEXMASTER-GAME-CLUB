@@ -39,7 +39,8 @@ public final class MainActivity extends Activity {
                     case "index.html": mime = "text/html"; break;
                     case "style.css": mime = "text/css"; break;
                     case "app.js":
-                    case "club-games.js": mime = "text/javascript"; break;
+                    case "club-games.js":
+                    case "vendor/chess.js": mime = "text/javascript"; break;
                     case "hero.png": mime = "image/png"; break;
                     default: return empty();
                 }
