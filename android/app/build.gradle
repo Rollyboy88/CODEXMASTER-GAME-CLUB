@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+android {
+    namespace 'com.codexmaster.gameclub'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.codexmaster.gameclub'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/arcadeAssets'))
+}
+
+def copyArcadeAssets = tasks.register('copyArcadeAssets', Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'style.css', 'app.js', 'club-games.js', 'hero.png'
+        into 'arcade'
+    }
+    into layout.buildDirectory.dir('generated/arcadeAssets')
+}
+tasks.named('preBuild').configure { dependsOn(copyArcadeAssets) }
