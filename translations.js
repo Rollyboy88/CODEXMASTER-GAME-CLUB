@@ -158,6 +158,8 @@ const hindi = {
   "You won ₹{0}!":"आप ₹{0} जीते!", "Wait for the next round to bet.":"दांव लगाने के लिए अगले राउंड का इंतज़ार करें।",
   "Insufficient balance — choose a smaller chip or tap ADD.":"बैलेंस कम है — छोटा चिप चुनें या ADD दबाएँ।",
   "Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!":"ड्रैगन बनाम टाइगर: ड्रैगन (2x), टाइगर (2x), या टाई (9x) चुनें। बड़ा कार्ड जीतता है!",
+  "VIP 3":"VIP 3", "Rules":"नियम", "Last Results":"पिछले नतीजे", "Lv.1":"स्तर 1",
+  "DRAGON":"ड्रैगन", "TIE":"टाई", "TIGER":"टाइगर",
 };
 
 let language = "en";

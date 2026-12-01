@@ -239,6 +239,8 @@ function openGame(theme) {
     openDragonTigerArena();
     return;
   }
+  inGameMusic = true;
+  syncMusic();
   if (!dialog.open) dialog.showModal();
   reset();
   const [name,,,, play, variant, art, level = 1] = theme;
@@ -274,14 +276,17 @@ function closeHubScreen() {
   stopCountdown();
   hubCleanup();
   hubCleanup = () => {};
+  inGameMusic = false;
   if (typeof hubBackHandler === "function") {
     const next = hubBackHandler;
     hubBackHandler = null;
     next();
+    syncMusic();
     return;
   }
   hubScreen.hidden = true;
   hubScreen.replaceChildren();
+  syncMusic();
 }
 
 window.closeArcadeGame = () => {
@@ -295,7 +300,13 @@ window.closeArcadeGame = () => {
   return true;
 };
 get("#close").onclick = window.closeArcadeGame;
-dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
+dialog.addEventListener("close", () => {
+  if (!dialog.open) {
+    reset();
+    inGameMusic = false;
+    syncMusic();
+  }
+});
 get("#featured-play").onclick = () => openGame(featured);
 function showRecords() {
   reset();
@@ -802,6 +813,8 @@ function openDragonTigerArena() {
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
   hubScreen.className = "hub-dt";
+  inGameMusic = true;
+  syncMusic();
 
   const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
   const suitNames = ["spades", "hearts", "diamonds", "clubs"];
@@ -810,18 +823,9 @@ function openDragonTigerArena() {
   let selectedChip = 10;
   let phase = "betting";
   let seconds = 12;
-  let roundTotalBet = 0;
-  const dtHistory = ["T", "T", "TIE", "D", "D", "T", "D", "D", "T", "T", "T", "T"];
+  const dtHistory = ["D", "T", "T", "D", "D", "T", "T", "D", "T", "D", "T", "D"];
   const myBets = { D: 0, TIE: 0, T: 0 };
   const totalBets = { D: 0, TIE: 0, T: 0 };
-  const seatData = [
-    { side: "left", tag: "WINNER", av: "W", name: "player_7...", cash: 138341 },
-    { side: "left", tag: "", av: "R", name: "Da Radhe", cash: 26659 },
-    { side: "left", tag: "", av: "Z", name: "player_Z...", cash: 14594 },
-    { side: "right", tag: "LUCKY", av: "L", name: "player_u...", cash: 4049 },
-    { side: "right", tag: "", av: "K", name: "Raikuu", cash: 8367 },
-    { side: "right", tag: "", av: "P", name: "Zala Pru...", cash: 18509 },
-  ];
 
   const timers = [];
   const intervals = [];
@@ -842,81 +846,134 @@ function openDragonTigerArena() {
     intervals.forEach(clearInterval);
   };
 
-  // Top bar
+  // Temple decor (curtains, hanging banners, lanterns)
+  const decor = el("div", "dt-temple-decor");
+  const dBanner = el("div", "dt-banner-hang left", "🐉");
+  const tBanner = el("div", "dt-banner-hang right", "🐅");
+  decor.append(
+    el("div", "dt-drape left"),
+    el("div", "dt-drape right"),
+    dBanner,
+    tBanner,
+    el("div", "dt-lantern left"),
+    el("div", "dt-lantern right")
+  );
+
+  // Top bar: Left ID + VIP 3 | Center Crown Dragon Tiger | Right Bonus, History, Rules, Settings
   const topbar = el("div", "dt-topbar");
+  const topLeft = el("div", "dt-top-left");
   const backBtn = button("❮", closeHubScreen);
   backBtn.className = "hub-back";
   backBtn.setAttribute("aria-label", tr("Return to lobby"));
-  const rulesBtn = button("?", () => showToast(tr("Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!")));
-  rulesBtn.className = "hub-pill";
-  const cashPill = el("div", "dt-cashpill");
-  const cashPillText = el("span", "", "");
-  cashPill.append(el("span", "", "🎁"), cashPillText);
-  const topLeft = el("div", "dt-top-left");
-  topLeft.append(backBtn, rulesBtn, cashPill);
+  const idCard = el("div", "dt-id-card");
+  idCard.append(
+    el("div", "dt-id-av", (profile?.name?.[0] || "G").toUpperCase()),
+    (() => {
+      const m = el("div", "dt-id-meta");
+      m.append(el("strong", "", profile?.name || tr("Player")), el("small", "", tr("ID {0}", profile?.id || "8265019")));
+      return m;
+    })()
+  );
+  topLeft.append(backBtn, idCard, el("div", "dt-vip-badge", tr("VIP 3")));
 
-  const addBtn = button("", () => openAddCashScreen(500, openDragonTigerArena));
-  addBtn.className = "dt-addbtn";
-  addBtn.append(el("span", "coin-icon", "₹"), el("span", "", tr("ADD")));
+  const titleCrest = el("div", "dt-title-crest");
+  titleCrest.append(el("span", "dt-title-crown", "👑"), el("div", "dt-title-plaque", tr("Dragon Tiger")));
+
   const topRight = el("div", "dt-top-right");
-  topRight.append(addBtn);
-  topbar.append(topLeft, topRight);
+  const roundLog = [];
+  function showRoundStats() {
+    const dTotal = dtHistory.filter(x => x === "D").length;
+    const tTotal = dtHistory.filter(x => x === "T").length;
+    const tieTotal = dtHistory.filter(x => x === "TIE").length;
+    showToast(`${tr("Dragon")}: ${dTotal} · ${tr("Tiger")}: ${tTotal} · ${tr("Tie")}: ${tieTotal}`);
+  }
+  const topActions = [
+    ["🎁", tr("Bonus"), () => { closeHubScreen(); openBonusModal(); }],
+    ["🕒", tr("History"), () => showToast(roundLog.length ? roundLog.slice(0, 3).join(" | ") : tr("Last Results") + ": " + dtHistory.slice(-6).join(" "))],
+    ["📄", tr("Rules"), () => showToast(tr("Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!"))],
+    ["⚙", tr("Settings"), () => { closeHubScreen(); drawerPage("Settings"); renderSettings(); }],
+  ];
+  for (const [icon, label, action] of topActions) {
+    const btn = button("", action);
+    btn.className = "dt-icon-btn";
+    btn.append(el("span", "", icon), el("span", "", label));
+    topRight.append(btn);
+  }
+  topbar.append(topLeft, titleCrest, topRight);
 
-  // Articulated animated Dragon & Tiger SVGs facing off in exact video pose
-  const dragonSvg = `<svg viewBox="0 0 260 170" aria-hidden="true">
-    <defs>
-      <linearGradient id="dgBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7"/><stop offset="55%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient>
-      <linearGradient id="dgWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
-    </defs>
-    <g class="dt-wing">
-      <path d="M55 92 L12 18 L66 42 L95 16 L108 58 L138 30 L122 86 Z" fill="url(#dgWing)" stroke="#c4b5fd" stroke-width="2.2"/>
-      <path d="M55 92 L42 36 M76 80 L84 32 M98 78 L116 44" stroke="#67e8f9" stroke-width="1.8" opacity=".75"/>
-    </g>
-    <path d="M18 148 Q56 112 96 122 Q128 130 144 96 Q152 68 176 58 L194 78 Q174 106 168 134 Q146 160 88 158 Z" fill="url(#dgBody)" stroke="#93c5fd" stroke-width="2"/>
-    <path d="M130 128 Q148 102 162 84" stroke="#67e8f9" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>
-    <path d="M150 58 L128 24 L158 46 L146 14 L172 44" fill="#c4b5fd" stroke="#38bdf8" stroke-width="1.8"/>
-    <path d="M164 52 Q196 34 226 48 L216 66 L176 70 Z" fill="url(#dgBody)" stroke="#bae6fd" stroke-width="2"/>
-    <g class="dt-jaw">
-      <path d="M174 68 L222 72 L208 88 L168 82 Z" fill="#312e81" stroke="#93c5fd" stroke-width="1.8"/>
-      <path d="M188 70 L193 62 L198 70 M205 71 L210 62 L214 72" fill="#fff"/>
-    </g>
-    <path d="M186 58 L191 66 L196 58 M206 58 L212 67 L218 57" fill="#fff"/>
-    <ellipse cx="195" cy="52" rx="5.5" ry="3.5" fill="#fef08a"/>
-    <circle cx="196" cy="52" r="2" fill="#0284c7"/>
-    <path d="M216 56 Q240 44 252 54 M210 64 Q236 68 248 80" stroke="#67e8f9" stroke-width="2" fill="none" stroke-linecap="round"/>
+  // Fighters (static glowing art matching screenshot)
+  const dragonSvg = `<svg viewBox="0 0 260 155" aria-hidden="true">
+    <defs><linearGradient id="dgNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+    <path d="M18 140 Q58 94 102 108 Q138 118 152 84 Q166 54 196 48 L228 58 L210 74 L178 78 Q162 114 148 136 Q106 154 18 140 Z" fill="url(#dgNeon)" stroke="#bae6fd" stroke-width="2.2"/>
+    <path d="M148 52 L124 18 L156 42 L144 12 L170 40" fill="#93c5fd" stroke="#e0f2fe" stroke-width="1.6"/>
+    <path d="M178 78 L224 84 L208 98 L170 90 Z" fill="#1e3a8a" stroke="#7dd3fc" stroke-width="1.8"/>
+    <path d="M188 68 L194 78 L200 68 M206 68 L212 78 L218 68" fill="#fff"/>
+    <ellipse cx="195" cy="54" rx="5.5" ry="3.5" fill="#fef08a"/>
+    <path d="M216 58 Q240 48 252 56 M212 66 Q236 70 248 80" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-linecap="round"/>
   </svg>`;
 
-  const tigerSvg = `<svg viewBox="0 0 260 170" aria-hidden="true">
-    <defs>
-      <linearGradient id="tgBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd166"/><stop offset="45%" stop-color="#f97316"/><stop offset="100%" stop-color="#9a3412"/></linearGradient>
-    </defs>
-    <path d="M244 148 Q208 100 162 94 Q122 88 94 74 L74 110 Q106 146 164 156 Z" fill="url(#tgBody)" stroke="#fed7aa" stroke-width="2"/>
-    <path d="M126 96 L136 124 M150 96 L158 134 M174 102 L180 142 M198 112 L202 146" stroke="#291105" stroke-width="5.5" stroke-linecap="round" opacity=".82"/>
-    <path d="M74 106 L52 138 L78 144 L96 118" fill="#fb923c" stroke="#fed7aa" stroke-width="2"/>
-    <path d="M108 40 L122 18 L128 42 M68 38 L76 16 L88 38" fill="#ea580c" stroke="#fed7aa" stroke-width="2"/>
-    <path d="M116 42 Q84 26 50 44 L44 68 L98 76 Q116 64 116 42 Z" fill="url(#tgBody)" stroke="#ffedd5" stroke-width="2"/>
-    <path d="M62 42 L74 52 M84 38 L92 50 M102 48 L92 60" stroke="#291105" stroke-width="4" stroke-linecap="round"/>
-    <g class="dt-jaw">
-      <path d="M96 72 L46 76 L58 94 L102 88 Z" fill="#c2410c" stroke="#fed7aa" stroke-width="1.8"/>
-      <path d="M56 76 L62 66 L68 76 M76 75 L82 67 L88 75" fill="#fff"/>
-    </g>
-    <path d="M54 66 L60 76 L66 66 M74 66 L80 75 L86 66" fill="#fff"/>
+  const tigerSvg = `<svg viewBox="0 0 260 155" aria-hidden="true">
+    <defs><linearGradient id="tgNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="45%" stop-color="#f97316"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
+    <path d="M242 140 Q200 94 156 88 Q120 82 94 64 L74 102 Q108 138 164 148 Z" fill="url(#tgNeon)" stroke="#fed7aa" stroke-width="2.2"/>
+    <path d="M126 88 L136 118 M152 90 L160 128 M178 96 L184 134" stroke="#291105" stroke-width="5" stroke-linecap="round" opacity=".82"/>
+    <path d="M114 40 Q82 24 48 44 L44 68 L98 76 Q116 62 114 40 Z" fill="url(#tgNeon)" stroke="#ffedd5" stroke-width="2"/>
+    <path d="M96 74 L48 80 L60 98 L102 90 Z" fill="#c2410c" stroke="#fed7aa" stroke-width="1.8"/>
+    <path d="M54 68 L60 78 L66 68 M74 68 L80 78 L86 68" fill="#fff"/>
     <ellipse cx="70" cy="52" rx="5.5" ry="3.5" fill="#fef08a"/>
-    <circle cx="69" cy="52" r="2.2" fill="#dc2626"/>
-    <path d="M48 64 L22 58 M48 69 L20 70 M48 74 L24 80" stroke="#fff7ed" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+    <path d="M48 64 L22 58 M48 70 L20 71 M48 76 L24 82" stroke="#fff7ed" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
   </svg>`;
 
-  const arenaBody = el("div", "dt-arena-body");
-  const heroStage = el("div", "dt-hero-stage");
-  const dragonWrap = el("div", "dt-fighter dragon");
+  const stageWrap = el("div", "dt-stage-wrap");
+  const duelRow = el("div", "dt-duel-row");
+  const dragonWrap = el("div", "dt-fighter");
   dragonWrap.innerHTML = dragonSvg;
-  const tigerWrap = el("div", "dt-fighter tiger");
+  const tigerWrap = el("div", "dt-fighter");
   tigerWrap.innerHTML = tigerSvg;
-  const fireBeam = el("div", "dt-fire-beam");
+  const vsBox = el("div", "dt-vs-box");
+  const timerPill = el("div", "dt-timer-pill", "12s");
+  vsBox.append(el("div", "dt-vs-mark", "VS"), timerPill);
+  duelRow.append(dragonWrap, vsBox, tigerWrap);
 
-  const centerCards = el("div", "dt-center-cards");
-  function makeCard() {
-    const card = el("div", "dt-card");
+  // Last Results bead bar
+  const resultsBar = el("div", "dt-results-bar");
+  const beadsRow = el("div", "dt-beads");
+  const chartBtn = button("📊", showRoundStats);
+  chartBtn.className = "dt-chart-btn";
+  chartBtn.setAttribute("aria-label", tr("History"));
+  resultsBar.append(el("span", "dt-results-label", tr("Last Results") + " ›"), beadsRow, chartBtn);
+
+  // Oval table + 3 perspective neon betting panels
+  const arenaTable = el("div", "dt-arena-table");
+  const ovalRim = el("div", "dt-oval-rim");
+  const panels = el("div", "dt-panels");
+  const panelMeta = {
+    D: { cls: "dragon", icon: "🐉", name: tr("DRAGON"), odds: "2x" },
+    TIE: { cls: "tie", icon: "♣", name: tr("TIE"), odds: "9x" },
+    T: { cls: "tiger", icon: "🐅", name: tr("TIGER"), odds: "2x" },
+  };
+  const zoneNodes = {};
+  for (const key of ["D", "TIE", "T"]) {
+    const meta = panelMeta[key];
+    const panel = el("div", `dt-panel ${meta.cls}`);
+    panel.setAttribute("role", "button");
+    panel.setAttribute("tabindex", "0");
+    panel.setAttribute("aria-label", `${meta.name} ${meta.odds}`);
+    const emblem = el("div", "dt-panel-emblem", meta.icon);
+    const title = el("div", "dt-panel-name", meta.name);
+    const betPill = el("div", "dt-panel-bet", `0 / 0 · ${meta.odds}`);
+    const pit = el("div", "dt-chip-pit");
+    panel.append(betPill, emblem, title, pit);
+    panel.onclick = () => placePlayerBet(key);
+    panel.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placePlayerBet(key); } };
+    panels.append(panel);
+    zoneNodes[key] = { zone: panel, betPill, pit, odds: meta.odds };
+  }
+  arenaTable.append(ovalRim, panels);
+
+  // Center angled black-and-gold filigree cards on front of oval table
+  const tableCards = el("div", "dt-table-cards");
+  function makeCard(sideCls) {
+    const card = el("div", `dt-card ${sideCls}`);
     const back = el("div", "dt-face dt-back");
     const front = el("div", "dt-face dt-front");
     const img = document.createElement("img");
@@ -926,72 +983,23 @@ function openDragonTigerArena() {
     card.append(back, front);
     return { card, img };
   }
-  const dCard = makeCard();
-  const tCard = makeCard();
-  const clockEl = el("div", "dt-clock", "12");
-  centerCards.append(dCard.card, clockEl, tCard.card);
-  heroStage.append(dragonWrap, centerCards, tigerWrap, fireBeam);
+  const dCard = makeCard("left");
+  const tCard = makeCard("right");
+  tableCards.append(dCard.card, tCard.card);
 
-  // Table: left seats + gold-framed casino table + right seats
-  const table = el("div", "dt-table");
-  const leftCol = el("div", "dt-players left");
-  const rightCol = el("div", "dt-players right");
-  const seatNodes = seatData.map(seat => {
-    const box = el("div", "dt-seat");
-    if (seat.tag) box.append(el("span", "dt-seat-tag", seat.tag));
-    const av = el("div", "dt-seat-av", seat.av);
-    const info = el("div", "dt-seat-info");
-    const nameEl = el("small", "", seat.name);
-    const balEl = el("strong", "", `₹${seat.cash}`);
-    info.append(nameEl, balEl);
-    box.append(av, info);
-    (seat.side === "left" ? leftCol : rightCol).append(box);
-    return { seat, box, balEl };
-  });
-  leftCol.append(el("div", "dt-online", "👥 241"));
-  rightCol.append(el("div", "dt-online", "👥 174"));
+  stageWrap.append(duelRow, resultsBar, arenaTable, tableCards);
 
-  const tableShell = el("div", "dt-table-shell");
-  const duelBar = el("div", "dt-duel-bar");
-  duelBar.append(el("div", "dt-duel-d"), el("div", "dt-duel-t"));
-  const beadsBar = el("div", "dt-beads-bar");
-  const beadsRow = el("div", "dt-beads");
-  beadsBar.append(el("span", "", "📜"), beadsRow, el("span", "", "📈"));
-
-  const zonesWrap = el("div", "dt-zones");
-  const zoneMeta = {
-    D: { cls: "dragon", mark: "2x", title: tr("Dragon") },
-    TIE: { cls: "tie", mark: "TIE 9x", title: tr("Tie") },
-    T: { cls: "tiger", mark: "2x", title: tr("Tiger") },
-  };
-  const zoneNodes = {};
-  for (const key of ["D", "TIE", "T"]) {
-    const meta = zoneMeta[key];
-    const zone = el("div", `dt-zone ${meta.cls}`);
-    zone.setAttribute("role", "button");
-    zone.setAttribute("tabindex", "0");
-    zone.setAttribute("aria-label", `${meta.title} ${meta.mark}`);
-    const betPill = el("div", "dt-zone-bet", "0/0");
-    const mark = el("div", "dt-zone-mark", meta.mark);
-    const pit = el("div", "dt-chip-pit");
-    zone.append(betPill, mark, pit);
-    zone.onclick = () => placePlayerBet(key);
-    zone.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placePlayerBet(key); } };
-    zonesWrap.append(zone);
-    zoneNodes[key] = { zone, betPill, pit };
-  }
-  tableShell.append(duelBar, beadsBar, zonesWrap);
-  table.append(leftCol, tableShell, rightCol);
-  arenaBody.append(heroStage, table);
-
-  // Bottom bar
+  // Bottom bar: Lv.1 Guest profile + balance + ADD + chip buttons
   const bottom = el("div", "dt-bottom");
   const meBox = el("div", "dt-me");
-  const meAv = el("div", "dt-seat-av", (profile?.name?.[0] || "P").toUpperCase());
+  const meAv = el("div", "dt-id-av", (profile?.name?.[0] || "G").toUpperCase());
   const meMeta = el("div", "dt-me-meta");
-  const meBal = el("span", "", `₹${totalRs()}`);
-  meMeta.append(el("strong", "", profile?.name || tr("Player")), meBal);
-  meBox.append(meAv, meMeta);
+  meMeta.append(el("strong", "", profile?.name || tr("Player")), el("small", "", "👑 " + tr("Lv.1")));
+  const meBal = el("div", "dt-me-bal", `₹${totalRs()}`);
+  const addBtn = button("", () => openAddCashScreen(500, openDragonTigerArena));
+  addBtn.className = "dt-addbtn";
+  addBtn.append(el("span", "coin-icon", "₹"), el("span", "", tr("ADD")));
+  meBox.append(meAv, meMeta, meBal, addBtn);
 
   const chipsRow = el("div", "dt-chips");
   const chipBtns = {};
@@ -1006,20 +1014,8 @@ function openDragonTigerArena() {
   }
   bottom.append(meBox, chipsRow);
 
-  // Overlay effects
   const flyLayer = el("div", "dt-fly-layer");
   const banner = el("div", "dt-banner");
-  const bannerCards = el("div", "dt-stops-cards");
-  const stopCardA = document.createElement("img");
-  stopCardA.src = "cards/ace_of_spades.svg";
-  stopCardA.alt = "";
-  const stopCardK = document.createElement("img");
-  stopCardK.src = "cards/king_of_hearts.svg";
-  stopCardK.alt = "";
-  bannerCards.append(stopCardA, stopCardK);
-  const bannerPill = el("div", "dt-banner-pill", "");
-  banner.append(bannerCards, bannerPill);
-
   const toast = el("div", "dt-toast");
   toast.hidden = true;
   let toastTimer = null;
@@ -1030,29 +1026,24 @@ function openDragonTigerArena() {
     toastTimer = addTimer(() => { toast.hidden = true; }, 2200);
   }
 
-  hubScreen.replaceChildren(topbar, arenaBody, bottom, flyLayer, banner, toast);
+  hubScreen.replaceChildren(decor, topbar, stageWrap, bottom, flyLayer, banner, toast);
   hubScreen.hidden = false;
 
   function syncHud() {
-    const bal = totalRs();
-    meBal.textContent = `₹${bal}`;
+    meBal.textContent = `₹${totalRs()}`;
     renderPoints();
-    cashPillText.textContent = `${tr("Cash")} ₹${wallet.cash} · ${tr("Total Bet")} ₹${roundTotalBet}/1000`;
     for (const k of ["D", "TIE", "T"]) {
-      zoneNodes[k].betPill.textContent = `${myBets[k]}/${totalBets[k]}`;
+      zoneNodes[k].betPill.textContent = `₹${myBets[k]} / ₹${totalBets[k]} · ${zoneNodes[k].odds}`;
     }
   }
 
   function renderHistory() {
-    const recent = dtHistory.slice(-14);
-    beadsRow.replaceChildren(...recent.map((item, idx) => {
-      return el("span", `dt-bead ${item}` + (idx === recent.length - 1 ? " latest" : ""), item);
-    }));
+    const recent = dtHistory.slice(-12);
+    beadsRow.replaceChildren(...recent.map((item, idx) => el("span", `dt-bead ${item}` + (idx === recent.length - 1 ? " latest" : ""), item)));
   }
 
-  function showBanner(text, ms = 1100, withCards = false) {
-    bannerCards.style.display = withCards ? "flex" : "none";
-    bannerPill.textContent = text;
+  function showBanner(text, ms = 1000) {
+    banner.textContent = text;
     banner.classList.add("show");
     addTimer(() => banner.classList.remove("show"), ms);
   }
@@ -1062,9 +1053,9 @@ function openDragonTigerArena() {
     const pitRect = pit.getBoundingClientRect();
     if (!pitRect.width || !pitRect.height) return;
     const srcRect = sourceEl.getBoundingClientRect();
-    const coinSize = Math.max(20, Math.min(28, pitRect.width * 0.2));
-    const destX = 4 + Math.random() * Math.max(8, pitRect.width - coinSize - 8);
-    const destY = 4 + Math.random() * Math.max(8, pitRect.height - coinSize - 8);
+    const coinSize = Math.max(20, Math.min(26, pitRect.width * 0.18));
+    const destX = 6 + Math.random() * Math.max(8, pitRect.width - coinSize - 12);
+    const destY = 14 + Math.random() * Math.max(8, pitRect.height - coinSize - 24);
 
     const flyer = el("div", `dt-coin dt-fly-coin c${val}`, String(val));
     const startX = srcRect.left + srcRect.width / 2 - coinSize / 2;
@@ -1082,36 +1073,12 @@ function openDragonTigerArena() {
     addTimer(() => {
       flyer.remove();
       if (!alive) return;
-      if (pit.children.length > 44) pit.firstChild.remove();
+      if (pit.children.length > 36) pit.firstChild.remove();
       const landed = el("div", `dt-coin c${val}`, String(val));
       landed.style.left = `${destX}px`;
       landed.style.top = `${destY}px`;
       pit.append(landed);
-    }, 440);
-  }
-
-  function flyWinWave(fromZoneKey, targetEl) {
-    const { pit } = zoneNodes[fromZoneKey];
-    const pitRect = pit.getBoundingClientRect();
-    const tgtRect = targetEl.getBoundingClientRect();
-    if (!pitRect.width || !tgtRect.width) return;
-    const vals = [10, 50, 100, 500];
-    for (let i = 0; i < 6; i++) {
-      const val = vals[i % vals.length];
-      const coin = el("div", `dt-coin dt-fly-coin c${val}`, String(val));
-      const sx = pitRect.left + pitRect.width * (0.25 + Math.random() * 0.5);
-      const sy = pitRect.top + pitRect.height * (0.25 + Math.random() * 0.5);
-      coin.style.left = `${sx}px`;
-      coin.style.top = `${sy}px`;
-      flyLayer.append(coin);
-      const dx = tgtRect.left + tgtRect.width / 2 - sx;
-      const dy = tgtRect.top + tgtRect.height / 2 - sy;
-      addTimer(() => {
-        coin.style.transform = `translate(${dx}px, ${dy}px)`;
-        coin.style.opacity = "0";
-      }, i * 55);
-      addTimer(() => coin.remove(), 520 + i * 55);
-    }
+    }, 420);
   }
 
   function placePlayerBet(zoneKey) {
@@ -1126,7 +1093,6 @@ function openDragonTigerArena() {
     wallet.cash -= selectedChip;
     myBets[zoneKey] += selectedChip;
     totalBets[zoneKey] += selectedChip;
-    roundTotalBet += selectedChip;
     saveWallet();
     syncHud();
     spawnFlyingCoin(chipBtns[selectedChip], zoneKey, selectedChip);
@@ -1144,21 +1110,15 @@ function openDragonTigerArena() {
     }
     dCard.card.classList.remove("flipped", "win-glow");
     tCard.card.classList.remove("flipped", "win-glow");
-    dragonWrap.classList.remove("roar", "flinch");
-    tigerWrap.classList.remove("roar", "flinch");
-    fireBeam.className = "dt-fire-beam";
-    hubScreen.classList.remove("shake");
-    clockEl.classList.remove("vs");
-    clockEl.textContent = String(seconds).padStart(2, "0");
+    timerPill.textContent = `${seconds}s`;
     syncHud();
-    showBanner(tr("Place your bets"), 1000, false);
+    showBanner(tr("Place your bets"), 900);
   }
 
   function resolveRound() {
     phase = "reveal";
-    clockEl.classList.add("vs");
-    clockEl.textContent = "VS";
-    showBanner(tr("Bet Stops"), 950, true);
+    timerPill.textContent = "0s";
+    showBanner(tr("Bet Stops"), 850);
 
     const dRankIdx = Math.floor(Math.random() * 13);
     const tRankIdx = Math.floor(Math.random() * 13);
@@ -1171,74 +1131,46 @@ function openDragonTigerArena() {
     addTimer(() => {
       dCard.card.classList.add("flipped");
       playTone(520, soundVolume, 0.08);
-    }, 900);
+    }, 800);
 
     addTimer(() => {
       tCard.card.classList.add("flipped");
       playTone(640, soundVolume, 0.08);
-    }, 1500);
+    }, 1350);
 
     addTimer(() => {
       const winner = dRankIdx > tRankIdx ? "D" : tRankIdx > dRankIdx ? "T" : "TIE";
       dtHistory.push(winner);
       renderHistory();
-
       zoneNodes[winner].zone.classList.add("winner");
       if (winner === "D") {
         dCard.card.classList.add("win-glow");
-        dragonWrap.classList.add("roar");
-        tigerWrap.classList.add("flinch");
-        fireBeam.className = "dt-fire-beam dragon";
-        hubScreen.classList.add("shake");
-        playTone(220, soundVolume, 0.22);
-        showBanner(tr("DRAGON WIN!"), 1400, false);
+        showBanner(tr("DRAGON WIN!"), 1300);
       } else if (winner === "T") {
         tCard.card.classList.add("win-glow");
-        tigerWrap.classList.add("roar");
-        dragonWrap.classList.add("flinch");
-        fireBeam.className = "dt-fire-beam tiger";
-        hubScreen.classList.add("shake");
-        playTone(190, soundVolume, 0.24);
-        showBanner(tr("TIGER WIN!"), 1400, false);
+        showBanner(tr("TIGER WIN!"), 1300);
       } else {
         dCard.card.classList.add("win-glow");
         tCard.card.classList.add("win-glow");
-        showBanner(tr("TIE WIN!"), 1400, false);
+        showBanner(tr("TIE WIN!"), 1300);
       }
 
-      // Sweep losing pits & fly winning coin waves to winning seats
       for (const k of ["D", "TIE", "T"]) {
         if (k !== winner) zoneNodes[k].pit.replaceChildren();
       }
-      seatNodes.forEach(({ seat, box, balEl }, idx) => {
-        if ((winner === "D" && idx % 2 === 0) || (winner === "T" && idx % 2 === 1) || (winner === "TIE" && idx === 0)) {
-          const gain = [14000, 10500, 600, 8000, 1300, 320][idx];
-          seat.cash += gain;
-          balEl.textContent = `₹${seat.cash}`;
-          flyWinWave(winner, box);
-          const pop = el("span", "dt-pop", `+${gain}`);
-          box.append(pop);
-          addTimer(() => pop.remove(), 1300);
-        }
-      });
 
-      // Player payout
       const betSum = myBets.D + myBets.TIE + myBets.T;
       let payout = 0;
       if (winner === "D") payout = myBets.D * 2;
       else if (winner === "T") payout = myBets.T * 2;
       else payout = myBets.TIE * 9 + Math.round((myBets.D + myBets.T) * 0.5);
 
+      roundLog.unshift(`${winner} (${rankNames[dRankIdx].toUpperCase()} vs ${rankNames[tRankIdx].toUpperCase()})`);
       if (payout > 0) {
         wallet.cash += payout;
         wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + payout);
         records["Dragon Tiger"] = { score: payout, unit: "moves" };
         try { localStorage.setItem(recordsKey(), JSON.stringify(records)); } catch {}
-        flyWinWave(winner, meAv);
-        const mePop = el("span", "dt-pop", `+₹${payout}`);
-        meBox.style.position = "relative";
-        meBox.append(mePop);
-        addTimer(() => mePop.remove(), 1300);
         playTone(880, soundVolume, 0.14);
         showToast(tr("You won ₹{0}!", payout));
       } else if (betSum > 0 && wallet.bonus > 0) {
@@ -1248,34 +1180,27 @@ function openDragonTigerArena() {
       }
       saveWallet();
       syncHud();
-    }, 2200);
+    }, 2000);
 
-    addTimer(startRound, 5400);
+    addTimer(startRound, 4600);
   }
 
-  // Bot chip stream during betting phase
   addInterval(() => {
     if (phase !== "betting") return;
-    const count = 2 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < count; i++) {
-      const seatObj = seatNodes[Math.floor(Math.random() * seatNodes.length)];
-      const roll = Math.random();
-      const target = roll < 0.45 ? "D" : roll < 0.9 ? "T" : "TIE";
-      const val = [10, 10, 50, 100, 500, 1000][Math.floor(Math.random() * 6)];
-      totalBets[target] += val;
-      spawnFlyingCoin(seatObj.box, target, val);
-    }
+    const roll = Math.random();
+    const target = roll < 0.45 ? "D" : roll < 0.9 ? "T" : "TIE";
+    const val = [10, 50, 100, 500, 1000][Math.floor(Math.random() * 5)];
+    totalBets[target] += val;
+    spawnFlyingCoin(resultsBar, target, val);
     syncHud();
-  }, 520);
+  }, 750);
 
-  // Countdown tick
   addInterval(() => {
     if (phase !== "betting") return;
     seconds -= 1;
     if (seconds > 0) {
-      clockEl.textContent = String(seconds).padStart(2, "0");
+      timerPill.textContent = `${seconds}s`;
     } else {
-      clockEl.textContent = "00";
       resolveRound();
     }
   }, 1000);
@@ -1528,7 +1453,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.8.0";
+const appVersion = "3.9.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1636,11 +1561,14 @@ get("#menu-updates").onclick = () => {
 };
 
 let soundVolume = stored("codexmaster-sound", 30);
-let musicVolume = stored("codexmaster-music", 0);
+let musicVolume = stored("codexmaster-music", 60);
 let audio;
 let musicTimer;
 let melodyIndex = 0;
-const melody = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 293.66];
+let inGameMusic = false;
+const gameMelody = [329.63, 392, 440, 523.25, 493.88, 392, 329.63, 293.66];
+const lobbyBgm = new Audio("background.mp3");
+lobbyBgm.loop = true;
 
 function playTone(frequency, volume, duration) {
   if (!volume || document.hidden || !window.AudioContext) return;
@@ -1662,16 +1590,25 @@ function playTone(frequency, volume, duration) {
 
 function syncMusic() {
   clearInterval(musicTimer);
-  if (!musicVolume || document.hidden) return;
-  playTone(melody[melodyIndex++ % melody.length], musicVolume * .6, .48);
-  musicTimer = setInterval(() => playTone(melody[melodyIndex++ % melody.length], musicVolume * .6, .48), 700);
+  if (!musicVolume || document.hidden || !loggedIn || !accountScreen.hidden) {
+    lobbyBgm.pause();
+    return;
+  }
+  if (inGameMusic) {
+    lobbyBgm.pause();
+    playTone(gameMelody[melodyIndex++ % gameMelody.length], musicVolume * 0.55, 0.42);
+    musicTimer = setInterval(() => playTone(gameMelody[melodyIndex++ % gameMelody.length], musicVolume * 0.55, 0.42), 620);
+  } else {
+    lobbyBgm.volume = Math.min(1, Math.max(0, musicVolume / 100));
+    lobbyBgm.play().catch(() => {});
+  }
 }
 
 document.addEventListener("visibilitychange", syncMusic);
 document.addEventListener("click", event => {
   if (event.target.closest("button:not(:disabled)")) playTone(480, soundVolume, .07);
 }, true);
-document.addEventListener("click", () => {
+document.addEventListener("pointerdown", () => {
   if (musicVolume) syncMusic();
 }, { once: true });
 
@@ -1739,6 +1676,7 @@ function showAccountScreen() {
   stopCountdown();
   hubCleanup();
   hubCleanup = () => {};
+  inGameMusic = false;
   if (drawer.open) drawer.close();
   if (featureModal.open) featureModal.close();
   hubScreen.hidden = true;
@@ -1747,6 +1685,7 @@ function showAccountScreen() {
   if (dialog.open) { reset(); dialog.close(); }
   loggedIn = false;
   store("codexmaster-logged-in", false);
+  syncMusic();
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
   mobileNumber.value = "";
@@ -1757,6 +1696,7 @@ function showAccountScreen() {
 function enterLobby(account) {
   activeAccount = account;
   loggedIn = true;
+  inGameMusic = false;
   store("codexmaster-active-account", account);
   store("codexmaster-logged-in", true);
   loadProfile();
@@ -1770,6 +1710,7 @@ function enterLobby(account) {
   lobbySections.forEach(section => { section.hidden = false; });
   search.value = "";
   render();
+  syncMusic();
 }
 
 get("#menu-account").onclick = showAccountScreen;

@@ -85,6 +85,7 @@ public final class MainActivity extends FlutterActivity {
             web.setOverScrollMode(View.OVER_SCROLL_NEVER);
             web.getSettings().setJavaScriptEnabled(true);
             web.getSettings().setDomStorageEnabled(true);
+            web.getSettings().setMediaPlaybackRequiresUserGesture(false);
             web.getSettings().setAllowFileAccess(false);
             web.getSettings().setAllowContentAccess(false);
             web.setWebViewClient(new WebViewClient() {
@@ -118,6 +119,7 @@ public final class MainActivity extends FlutterActivity {
                             case "tiles.webp": mime = "image/webp"; break;
                             case "dragon-tiger.png":
                             case "shortcut-icons.png": mime = "image/png"; break;
+                            case "background.mp3": mime = "audio/mpeg"; break;
                             default: return empty();
                         }
                     }
