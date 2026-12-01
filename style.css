@@ -30,8 +30,7 @@ input{width:clamp(78px,14vw,235px);padding:.48em .65em;background:#200d3c;border
 .club-footer>button{min-width:0;padding:.27em .15em;font-size:clamp(.5rem,1.05vw,.92rem);font-weight:800;white-space:nowrap}
 .club-footer>button span{display:block;font-size:clamp(.85rem,1.55vw,1.45rem);line-height:1.05}
 .club-footer>button:not(.primary){background:#2c123e;border-color:#83509e;color:#f6dbff}
-.club-footer>.footer-highlight{font-weight:950}
-.footer-field{width:100%;border:1px solid #a970cc;border-radius:8px;background:#200d3c;color:inherit;font:inherit;padding:8px}
+.club-footer>.footer-highlight{font-weight:950}.club-footer>button:disabled{opacity:1}
 @media(orientation:portrait) and (max-width:690px){.club-footer{grid-template-columns:repeat(4,minmax(0,1fr))}.club-footer>button{font-size:clamp(.58rem,2.3vw,.8rem)}}
 dialog{width:min(94vw,610px);max-height:94dvh;padding:12px 15px;color:var(--ink);background:#24113d;border:1px solid #e19bef;border-radius:17px}
 dialog::backdrop{background:#070315df}
