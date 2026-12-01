@@ -21,16 +21,21 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;34.0.0
           log-accepted-android-sdk-licenses: false
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
         with:
-          gradle-version: '8.9'
-      - name: Build and verify APK
+          flutter-version: '3.32.8'
+          channel: stable
+      - name: Analyze Flutter app
         run: |
-          gradle -p android --no-daemon assembleDebug
+          flutter pub get
+          flutter analyze
+      - name: Build and verify Flutter APK
+        run: |
+          flutter build apk --debug --target-platform android-arm,android-arm64,android-x64
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Codexmaster-Game-Club.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk dist/Codexmaster-Game-Club.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/Codexmaster-Game-Club.apk
-          unzip -l dist/Codexmaster-Game-Club.apk | grep assets/arcade/
+          unzip -l dist/Codexmaster-Game-Club.apk | grep -E 'assets/flutter_assets/index.html|lib/arm64-v8a/libflutter.so'
       - uses: actions/upload-artifact@v4
         with:
           name: Codexmaster-Game-Club-APK

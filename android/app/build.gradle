@@ -1,5 +1,7 @@
 plugins {
-    id 'com.android.application' version '8.7.3'
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'dev.flutter.flutter-gradle-plugin'
 }
 
 android {
@@ -10,17 +12,11 @@ android {
         applicationId 'com.codexmaster.gameclub'
         minSdk 23
         targetSdk 34
-        versionCode 10
-        versionName '2.8'
+        versionCode flutter.versionCode
+        versionName flutter.versionName
     }
-    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/arcadeAssets'))
 }
 
-def copyArcadeAssets = tasks.register('copyArcadeAssets', Sync) {
-    from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'style.css', 'app.js', 'feature.webp', 'tiles.webp', 'splash-stage.webp'
-        into 'arcade'
-    }
-    into layout.buildDirectory.dir('generated/arcadeAssets')
+flutter {
+    source '../..'
 }
-tasks.named('preBuild').configure { dependsOn(copyArcadeAssets) }

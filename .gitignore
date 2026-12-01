@@ -3,3 +3,7 @@ android/app/build/
 android/local.properties
 node_modules/
 dist/
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

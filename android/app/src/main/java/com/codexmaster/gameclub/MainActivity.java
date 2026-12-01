@@ -1,7 +1,7 @@
 package com.codexmaster.gameclub;
 
-import android.app.Activity;
-import android.os.Bundle;
+import android.content.Context;
+import android.view.View;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -10,56 +10,46 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-public final class MainActivity extends Activity {
-    private static final String ORIGIN = "https://arcade.invalid";
-    private WebView arcade;
+import io.flutter.FlutterInjector;
+import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugin.common.MethodChannel;
+import io.flutter.plugin.common.StandardMessageCodec;
+import io.flutter.plugin.platform.PlatformView;
+import io.flutter.plugin.platform.PlatformViewFactory;
+
+public final class MainActivity extends FlutterActivity {
+    private static final String HOST = "arcade.invalid";
+    private ArcadeView arcade;
 
     @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        arcade = new WebView(this);
-        arcade.setBackgroundColor(0xff130821);
-        arcade.getSettings().setJavaScriptEnabled(true);
-        arcade.getSettings().setDomStorageEnabled(true);
-        arcade.getSettings().setAllowFileAccess(false);
-        arcade.getSettings().setAllowContentAccess(false);
-        arcade.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isArcade(request);
-            }
-
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (!isArcade(request)) return empty();
-                String path = request.getUrl().getPath();
-                String file = path == null || path.equals("/") ? "index.html" : path.substring(1);
-                String mime;
-                switch (file) {
-                    case "index.html": mime = "text/html"; break;
-                    case "style.css": mime = "text/css"; break;
-                    case "app.js": mime = "text/javascript"; break;
-                    case "feature.webp":
-                    case "splash-stage.webp":
-                    case "tiles.webp": mime = "image/webp"; break;
-                    default: return empty();
+    public void configureFlutterEngine(FlutterEngine engine) {
+        super.configureFlutterEngine(engine);
+        engine.getPlatformViewsController().getRegistry().registerViewFactory(
+            "codexmaster/arcade-view", new PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+                @Override
+                public PlatformView create(Context context, int viewId, Object args) {
+                    arcade = new ArcadeView(context);
+                    return arcade;
                 }
-                try {
-                    return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "UTF-8",
-                        getAssets().open("arcade/" + file));
-                } catch (IOException error) {
-                    return empty();
+            });
+        new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "codexmaster/arcade")
+            .setMethodCallHandler((call, result) -> {
+                if (!call.method.equals("closeGame")) {
+                    result.notImplemented();
+                } else if (arcade == null) {
+                    result.success(false);
+                } else {
+                    arcade.web.evaluateJavascript(
+                        "Boolean(window.closeArcadeGame && window.closeArcadeGame())",
+                        closed -> result.success("true".equals(closed)));
                 }
-            }
-        });
-        setContentView(arcade);
-        arcade.loadUrl(ORIGIN + "/");
+            });
     }
 
     private static boolean isArcade(WebResourceRequest request) {
         return "https".equals(request.getUrl().getScheme())
-            && "arcade.invalid".equals(request.getUrl().getHost())
-            && request.getUrl().getPort() == -1;
+            && HOST.equals(request.getUrl().getHost()) && request.getUrl().getPort() == -1;
     }
 
     private static WebResourceResponse empty() {
@@ -67,22 +57,70 @@ public final class MainActivity extends Activity {
             new ByteArrayInputStream(new byte[0]));
     }
 
-    @Override
-    public void onBackPressed() {
-        arcade.evaluateJavascript("window.closeArcadeGame && window.closeArcadeGame()", closed -> {
-            if (!"true".equals(closed)) finish();
-        });
+    private final class ArcadeView implements PlatformView {
+        private final WebView web;
+
+        ArcadeView(Context context) {
+            web = new WebView(context);
+            web.setBackgroundColor(0xff130821);
+            web.getSettings().setJavaScriptEnabled(true);
+            web.getSettings().setDomStorageEnabled(true);
+            web.getSettings().setAllowFileAccess(false);
+            web.getSettings().setAllowContentAccess(false);
+            web.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return !isArcade(request);
+                }
+
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    if (!isArcade(request)) return empty();
+                    String path = request.getUrl().getPath();
+                    String file = path == null || path.equals("/") ? "index.html" : path.substring(1);
+                    String mime;
+                    switch (file) {
+                        case "index.html": mime = "text/html"; break;
+                        case "style.css": mime = "text/css"; break;
+                        case "app.js": mime = "text/javascript"; break;
+                        case "feature.webp":
+                        case "splash-stage.webp":
+                        case "tiles.webp": mime = "image/webp"; break;
+                        default: return empty();
+                    }
+                    try {
+                        String asset = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(file);
+                        return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "UTF-8",
+                            getAssets().open(asset));
+                    } catch (IOException error) {
+                        return empty();
+                    }
+                }
+            });
+            web.loadUrl("https://" + HOST + "/");
+        }
+
+        @Override
+        public View getView() {
+            return web;
+        }
+
+        @Override
+        public void dispose() {
+            if (arcade == this) arcade = null;
+            web.destroy();
+        }
     }
 
     @Override
     protected void onPause() {
+        if (arcade != null) arcade.web.onPause();
         super.onPause();
-        arcade.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        arcade.onResume();
+        if (arcade != null) arcade.web.onResume();
     }
 }
