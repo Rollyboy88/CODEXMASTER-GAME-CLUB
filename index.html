@@ -17,50 +17,61 @@
     <div class="splash-cards" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span></div>
     <h1 id="splash-name">Codexmaster <small><span data-i18n="Game Club">Game Club</span></small></h1>
   </div>
-  <form method="dialog"><button class="primary" autofocus><span data-i18n="Enter lobby">Enter lobby</span></button></form>
+  <div class="splash-loader" aria-live="polite">
+    <div class="splash-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="splash-progress-fill" id="splash-progress-fill"></div>
+    </div>
+    <p class="splash-percent"><span data-i18n="Loading">Loading</span> <strong id="splash-percent">0%</strong></p>
+  </div>
 </dialog>
 <section id="account-screen" hidden aria-labelledby="account-title">
-  <div class="account-brand"><span aria-hidden="true">♛</span><strong>CODEXMASTER</strong><small data-i18n="Game Club">Game Club</small></div>
   <div class="account-panel">
-    <div class="language-options">
-      <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
-      <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
+    <div class="account-top">
+      <div class="account-brand"><span aria-hidden="true">♛</span><div><strong>CODEXMASTER</strong><small data-i18n="Game Club">Game Club</small></div></div>
+      <div class="language-options">
+        <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+        <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
+      </div>
     </div>
-    <h1 id="account-title" data-i18n="Select Account">Select Account</h1>
-    <label class="account-saved"><span data-i18n="Saved profiles">Saved profiles</span><select id="account-saved"></select></label>
-    <button id="account-continue" class="primary" type="button" data-i18n="Continue">Continue</button>
-    <button id="account-mobile" type="button" data-i18n="Use mobile number">Use mobile number</button>
-    <form id="mobile-form" hidden>
-      <label for="mobile-number" data-i18n="Mobile number">Mobile number</label>
-      <input id="mobile-number" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required>
-      <small data-i18n="This number selects a profile on this device. No SMS is sent.">This number selects a profile on this device. No SMS is sent.</small>
-      <button class="primary" type="submit" data-i18n="Continue with mobile">Continue with mobile</button>
-    </form>
-    <button id="account-guest" type="button" data-i18n="Continue as guest">Continue as guest</button>
+    <h1 id="account-title" data-i18n="Login">Login</h1>
+    <p class="account-subtitle" data-i18n="New accounts start with Rs 10.">New accounts start with Rs 10.</p>
+    <div class="login-methods">
+      <form id="mobile-form" class="login-card">
+        <label for="mobile-number" data-i18n="Mobile number">Mobile number</label>
+        <input id="mobile-number" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="10-digit mobile number" data-i18n-placeholder="10-digit mobile number" required>
+        <div id="saved-phones" class="saved-phones" hidden></div>
+        <button class="primary" type="submit" data-i18n="Login with mobile">Login with mobile</button>
+      </form>
+      <div class="login-divider"><span data-i18n="or">or</span></div>
+      <div class="login-card guest-card">
+        <p data-i18n="Play immediately with a guest profile on this device.">Play immediately with a guest profile on this device.</p>
+        <button id="account-guest" type="button" data-i18n="Login as guest">Login as guest</button>
+      </div>
+    </div>
     <p id="account-status" role="status"></p>
   </div>
 </section>
-<header class="club-header">
+<header class="club-header" hidden>
   <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile" data-i18n-aria="Edit player profile">
     <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PC</span>
     <span class="profile-copy"><strong id="profile-name">Player Codex</strong><small id="profile-id">Local player ID</small></span>
   </button>
-  <div class="points-group" role="group" aria-label="Arcade points and vault" data-i18n-aria="Arcade points and vault">
-    <div class="points"><span aria-hidden="true">✦</span><strong id="arcade-points">0</strong><small><span data-i18n="Arcade points">Arcade points</span></small></div>
-    <button id="add-points" class="primary" type="button" aria-label="Add arcade points to vault" data-i18n-aria="Add arcade points to vault"><span data-i18n="Add">Add</span></button>
-    <button id="withdraw-points" type="button" aria-label="Withdraw arcade points from vault" data-i18n-aria="Withdraw arcade points from vault"><span data-i18n="Withdraw">Withdraw</span></button>
+  <div class="points-group" role="group" aria-label="Rs balance and vault" data-i18n-aria="Rs balance and vault">
+    <div class="points"><span class="coin-icon" aria-hidden="true">₹</span><strong id="arcade-points">Rs 10</strong></div>
+    <button id="add-points" class="primary" type="button" aria-label="Add Rs to vault" data-i18n-aria="Add Rs to vault"><span data-i18n="Add">Add</span></button>
+    <button id="withdraw-points" type="button" aria-label="Withdraw Rs from vault" data-i18n-aria="Withdraw Rs from vault"><span data-i18n="Withdraw">Withdraw</span></button>
   </div>
   <nav class="header-actions" aria-label="Arcade tools" data-i18n-aria="Arcade tools">
     <button id="bonus" type="button"><span aria-hidden="true">🎁</span> <span data-i18n="Bonus">Bonus</span></button>
     <button id="more" type="button"><span aria-hidden="true">▦</span> <span data-i18n="More">More</span></button>
   </nav>
 </header>
-<main class="club-lobby">
+<main class="club-lobby" hidden>
   <nav class="side-rail" aria-label="Arcade side shortcuts" data-i18n-aria="Arcade side shortcuts">
     <button type="button" disabled><span class="shortcut-icon icon-cards" aria-hidden="true"></span><span data-i18n="30 Cards">30 Cards</span></button>
     <button type="button" disabled><span class="shortcut-icon icon-daily" aria-hidden="true"></span><span data-i18n="7-Daily">7-Daily</span></button>
     <button type="button" disabled><span class="shortcut-icon icon-free" aria-hidden="true"></span><span data-i18n="FREE">FREE</span></button>
-    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="1,000 Points">1,000 Points</span></button>
+    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="Rs 1,000">Rs 1,000</span></button>
     <button class="rail-arrow" type="button" aria-label="More shortcuts" data-i18n-aria="More shortcuts" disabled><span aria-hidden="true">»</span></button>
   </nav>
   <section class="featured with-art" aria-labelledby="featured-title">
@@ -82,15 +93,15 @@
     </div>
   </section>
 </main>
-<footer class="club-footer" aria-label="Arcade footer preview" data-i18n-aria="Arcade footer preview">
+<footer class="club-footer" hidden aria-label="Arcade footer preview" data-i18n-aria="Arcade footer preview">
   <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-refer" aria-hidden="true"></span><span data-i18n="Refer &amp; Earn">Refer &amp; Earn</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Points">Free Points</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Rs">Free Rs</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span><span data-i18n="Service">Service</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span><span data-i18n="Email">Email</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Activity">Activity</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span><span data-i18n="Card Challenge">Card Challenge</span></button>
-  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD POINTS">ADD POINTS</span></button>
+  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD RS">ADD RS</span></button>
 </footer>
 <dialog id="more-drawer" aria-labelledby="more-title">
   <div class="drawer-heading"><h2 id="more-title" data-i18n="More">More</h2><form method="dialog"><button type="submit" aria-label="Close" data-i18n-aria="Close">✕</button></form></div>

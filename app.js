@@ -43,17 +43,19 @@ function store(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
-let activeAccount = stored("codexmaster-active-account", stored("codexmaster-guest-active", false) ? "guest" : "main");
+let activeAccount = stored("codexmaster-active-account", null);
+let loggedIn = stored("codexmaster-logged-in", false) === true;
 const savedPhones = stored("codexmaster-phone-profiles", {});
-const phoneAccount = () => activeAccount.startsWith("phone-");
+const phoneAccount = () => typeof activeAccount === "string" && activeAccount.startsWith("phone-");
+const isValidAccount = account => account === "guest" || account === "main" || (typeof account === "string" && account.startsWith("phone-") && Object.hasOwn(savedPhones, account));
 const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Player Codex";
 let sortOrder = stored("codexmaster-sort", "featured");
 let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
 const recordsKey = () => phoneAccount() ? "codexmaster-records-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-records" : "codexmaster-arcade-records";
 const vaultKey = () => phoneAccount() ? "codexmaster-vault-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
-let records = stored(recordsKey(), {});
-let vaultPoints = stored(vaultKey(), 0);
+let records = {};
+let vaultPoints = 0;
 
 const profileKey = () => phoneAccount() ? "codexmaster-player-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest" : "codexmaster-player";
 let profile;
@@ -70,6 +72,7 @@ function saveProfile() {
 }
 
 function renderProfile() {
+  if (!profile) return;
   get("#profile-name").textContent = ["Player Codex", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
   get("#profile-id").textContent = tr("ID {0}", profile.id);
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]);
@@ -77,6 +80,7 @@ function renderProfile() {
   renderPoints();
 }
 
+const welcomeRs = 10;
 const pointsPerChallenge = 100;
 const challengesPerBonus = 5;
 const pointsPerBonus = 25;
@@ -84,11 +88,11 @@ const pointsPerBonus = 25;
 function progressTotals() {
   const completed = Object.keys(records).length;
   const bonus = Math.floor(completed / challengesPerBonus) * pointsPerBonus;
-  return { completed, bonus, total: completed * pointsPerChallenge + bonus };
+  return { completed, bonus, total: welcomeRs + completed * pointsPerChallenge + bonus };
 }
 
 function renderPoints() {
-  get("#arcade-points").textContent = (progressTotals().total - vaultBalance()).toLocaleString();
+  get("#arcade-points").textContent = tr("Rs {0}", (progressTotals().total - vaultBalance()).toLocaleString());
 }
 
 function vaultBalance() {
@@ -205,10 +209,7 @@ function openGame(theme) {
 }
 window.closeArcadeGame = () => {
   if (drawer.open) { drawer.close(); return true; }
-  if (splash.open) {
-    splash.close();
-    return true;
-  }
+  if (splash.open) return true;
   if (!dialog.open) return false;
   reset();
   dialog.close();
@@ -227,12 +228,11 @@ function showRecords() {
 
 function openVault(adding) {
   reset();
-  const action = adding ? "Add" : "Withdraw";
-  get("#title").textContent = tr(adding ? "Add points to vault" : "Withdraw points from vault");
+  get("#title").textContent = tr(adding ? "Add Rs to vault" : "Withdraw Rs from vault");
   const balance = node("p", "");
   const form = node("form", "");
   form.className = "profile-form";
-  const label = node("label", tr("Arcade points"));
+  const label = node("label", tr("Amount (Rs)"));
   label.htmlFor = "vault-amount";
   const amount = node("input", "");
   amount.id = label.htmlFor;
@@ -240,7 +240,7 @@ function openVault(adding) {
   amount.min = "1";
   amount.step = "1";
   amount.required = true;
-  const confirm = node("button", tr(action + " points"));
+  const confirm = node("button", tr(adding ? "Add Rs" : "Withdraw Rs"));
   confirm.type = "submit";
   confirm.className = "primary";
   form.append(label, amount, confirm);
@@ -249,7 +249,7 @@ function openVault(adding) {
     const saved = vaultBalance();
     const available = progressTotals().total - saved;
     const limit = adding ? available : saved;
-    balance.textContent = tr("Available {0} · Vault {1}", available.toLocaleString(), saved.toLocaleString());
+    balance.textContent = tr("Available Rs {0} · Vault Rs {1}", available.toLocaleString(), saved.toLocaleString());
     amount.max = String(limit);
     amount.disabled = confirm.disabled = limit === 0;
     return limit;
@@ -258,21 +258,21 @@ function openVault(adding) {
     event.preventDefault();
     const value = amount.valueAsNumber;
     if (!Number.isSafeInteger(value) || value < 1 || value > refresh()) {
-      status.textContent = tr("Enter an amount within the available points.");
+      status.textContent = tr("Enter an amount within the available Rs.");
       return;
     }
     const updated = vaultBalance() + (adding ? value : -value);
     try { localStorage.setItem(vaultKey(), String(updated)); } catch {
-      status.textContent = tr("Points could not be saved on this device.");
+      status.textContent = tr("Rs could not be saved on this device.");
       return;
     }
     vaultPoints = updated;
     amount.value = "";
     refresh();
     renderPoints();
-    status.textContent = tr(adding ? "{0} points moved to your vault." : "{0} points moved to your balance.", value.toLocaleString());
+    status.textContent = tr(adding ? "Rs {0} moved to your vault." : "Rs {0} moved to your balance.", value.toLocaleString());
   };
-  if (refresh() === 0) status.textContent = tr(adding ? "Complete a challenge to earn points." : "Your vault is empty.");
+  if (refresh() === 0) status.textContent = tr(adding ? "Complete a challenge to earn more Rs." : "Your vault is empty.");
   dialog.showModal();
 }
 
@@ -282,8 +282,8 @@ get("#withdraw-points").onclick = () => openVault(false);
 function showEarnPoints() {
   const nextGame = themes.find(([name]) => !Object.hasOwn(records, name));
   reset();
-  get("#title").textContent = tr("Earn Points");
-  board.append(node("p", tr("Earn {0} arcade points the first time you complete each challenge.", pointsPerChallenge)));
+  get("#title").textContent = tr("Earn Rs");
+  board.append(node("p", tr("Earn Rs {0} the first time you complete each challenge.", pointsPerChallenge)));
   if (nextGame) controls.append(button(tr("Play {0}", gameName(nextGame[0])), () => openGame(nextGame), true));
   else board.append(node("p", tr("You have completed every challenge.")));
   if (!dialog.open) dialog.showModal();
@@ -293,8 +293,8 @@ get("#bonus").onclick = () => {
   const { completed, bonus } = progressTotals();
   reset();
   get("#title").textContent = tr("Completion Bonus");
-  board.append(node("p", tr("Each group of {0} completed challenges earns {1} bonus points automatically.", challengesPerBonus, pointsPerBonus)));
-  board.append(node("p", tr("Bonus earned: {0} points", bonus)));
+  board.append(node("p", tr("Each group of {0} completed challenges earns Rs {1} bonus automatically.", challengesPerBonus, pointsPerBonus)));
+  board.append(node("p", tr("Bonus earned: Rs {0}", bonus)));
   if (completed < themes.length) {
     const remaining = challengesPerBonus - completed % challengesPerBonus;
     board.append(node("p", tr(remaining === 1 ? "{0} challenge to your next bonus." : "{0} challenges to your next bonus.", remaining)));
@@ -316,7 +316,7 @@ function selectLanguage(code) {
   translatePage();
   renderProfile();
   render();
-  if (!get("#account-screen").hidden) renderAccountChoices();
+  if (!accountScreen.hidden) renderSavedPhones();
 }
 
 for (const option of document.querySelectorAll("[data-language]")) {
@@ -330,7 +330,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.4.0";
+const appVersion = "3.5.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -511,7 +511,7 @@ function renderSettings() {
   toggle.className = "settings-toggle";
   toggle.prepend(field);
   board.append(languages, toggle, node("p", tr("Installed version: {0}", appVersion)));
-  controls.replaceChildren(button(tr("Earn Points"), showEarnPoints), button(tr("Personal Records"), showRecords));
+  controls.replaceChildren(button(tr("Earn Rs"), showEarnPoints), button(tr("Personal Records"), showRecords));
 }
 
 get("#menu-settings").onclick = () => {
@@ -520,58 +520,54 @@ get("#menu-settings").onclick = () => {
 };
 
 const accountScreen = get("#account-screen");
-const accountPicker = get("#account-saved");
 const mobileForm = get("#mobile-form");
 const mobileNumber = get("#mobile-number");
+const savedPhonesBox = get("#saved-phones");
 const accountStatus = get("#account-status");
 const lobbySections = document.querySelectorAll(".club-header,.club-lobby,.club-footer");
 
-function renderAccountChoices() {
-  const previous = accountPicker.value || activeAccount;
-  const saved = [["main", stored("codexmaster-player", {}).name || "Player Codex"], ["guest", "Local Guest"]];
-  for (const [id, lastDigits] of Object.entries(savedPhones)) saved.push([id, tr("Mobile ending {0}", lastDigits)]);
-  accountPicker.replaceChildren(...saved.map(([id, name]) => {
-    const option = node("option", ["Player Codex", "Local Guest"].includes(name) ? tr(name) : name);
-    option.value = id;
-    return option;
-  }));
-  accountPicker.value = saved.some(([id]) => id === previous) ? previous : "main";
-  accountStatus.textContent = "";
+function renderSavedPhones() {
+  const entries = Object.entries(savedPhones);
+  if (!entries.length) {
+    savedPhonesBox.hidden = true;
+    savedPhonesBox.replaceChildren();
+    return;
+  }
+  savedPhonesBox.hidden = false;
+  savedPhonesBox.replaceChildren(...entries.map(([id, lastDigits]) => button(tr("Mobile ending {0}", lastDigits), () => enterLobby(id))));
 }
 
 function showAccountScreen() {
   if (drawer.open) drawer.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  loggedIn = false;
+  store("codexmaster-logged-in", false);
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
-  accountPicker.selectedIndex = -1;
-  mobileForm.hidden = true;
   mobileNumber.value = "";
-  renderAccountChoices();
+  accountStatus.textContent = "";
+  renderSavedPhones();
 }
 
 function enterLobby(account) {
   activeAccount = account;
+  loggedIn = true;
   store("codexmaster-active-account", account);
+  store("codexmaster-logged-in", true);
   loadProfile();
   records = stored(recordsKey(), {});
   vaultPoints = stored(vaultKey(), 0);
   renderProfile();
   accountScreen.hidden = true;
-  mobileForm.hidden = true;
   mobileNumber.value = "";
+  accountStatus.textContent = "";
   lobbySections.forEach(section => { section.hidden = false; });
   search.value = "";
   render();
 }
 
 get("#menu-account").onclick = showAccountScreen;
-get("#account-continue").onclick = () => enterLobby(accountPicker.value);
 get("#account-guest").onclick = () => enterLobby("guest");
-get("#account-mobile").onclick = () => {
-  mobileForm.hidden = !mobileForm.hidden;
-  accountStatus.textContent = "";
-  if (!mobileForm.hidden) mobileNumber.focus();
-};
 mobileForm.onsubmit = async event => {
   event.preventDefault();
   const digits = mobileNumber.value.trim().replace(/[\s()-]/g, "");
@@ -580,7 +576,7 @@ mobileForm.onsubmit = async event => {
     accountStatus.textContent = tr("Enter a valid 10-digit Indian mobile number.");
     return;
   }
-  const submit = mobileForm.querySelector("button");
+  const submit = mobileForm.querySelector("button[type=submit]");
   submit.disabled = true;
   try {
     let salt = stored("codexmaster-phone-salt", null);
@@ -590,7 +586,7 @@ mobileForm.onsubmit = async event => {
     }
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + local));
     const key = "phone-" + [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-    if (accountScreen.hidden || mobileForm.hidden) return;
+    if (accountScreen.hidden) return;
     const lastDigits = local.slice(-4);
     if (!store("codexmaster-phone-profiles", { ...savedPhones, [key]: lastDigits })) throw new Error("Storage unavailable");
     savedPhones[key] = lastDigits;
@@ -844,10 +840,37 @@ function rankDuel(_, finish, level, random) {
   deal();
 }
 
-loadProfile();
-translatePage();
-renderProfile();
-showAccountScreen();
-splash.showModal();
-const introTimer = setTimeout(() => { if (splash.open) splash.close(); }, 1400);
-splash.addEventListener("close", () => clearTimeout(introTimer), { once: true });
+const splashFill = get("#splash-progress-fill");
+const splashPercent = get("#splash-percent");
+const splashBar = get(".splash-progress");
+let loadingFinished = false;
+
+splash.addEventListener("cancel", event => {
+  if (!loadingFinished) event.preventDefault();
+});
+
+function routeAfterLoading() {
+  loadingFinished = true;
+  if (splash.open) splash.close();
+  if (loggedIn && isValidAccount(activeAccount)) enterLobby(activeAccount);
+  else showAccountScreen();
+}
+
+function startLoading() {
+  translatePage();
+  splash.showModal();
+  const duration = 1500;
+  let start = null;
+  function step(timestamp) {
+    if (start === null) start = timestamp;
+    const progress = Math.min(100, Math.floor(((timestamp - start) / duration) * 100));
+    splashFill.style.width = progress + "%";
+    splashPercent.textContent = progress + "%";
+    splashBar.setAttribute("aria-valuenow", String(progress));
+    if (progress < 100) requestAnimationFrame(step);
+    else setTimeout(routeAfterLoading, 160);
+  }
+  requestAnimationFrame(step);
+}
+
+startLoading();

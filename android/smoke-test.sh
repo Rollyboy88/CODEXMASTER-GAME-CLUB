@@ -18,7 +18,7 @@ for launch in {1..2}; do
 import re, sys, xml.etree.ElementTree as ET
 try:
     for node in ET.fromstring(sys.stdin.read().strip()).iter("node"):
-        if "Continue as guest" in (node.get("text"), node.get("content-desc")):
+        if "Login as guest" in (node.get("text"), node.get("content-desc")):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
             print((x1+x2)//2, (y1+y2)//2)
             break
