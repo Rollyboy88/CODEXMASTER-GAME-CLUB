@@ -1,6 +1,6 @@
 "use strict";
 
-const themes = [
+const baseGames = [
   ["Crown Table", "♛", "Cards", "#7c40ab", memory, ["♛","♜","♞","♟","♚","♝"]],
   ["Gem Shift", "💎", "Puzzle", "#326eb8", slide, "💎"],
   ["Track Signal", "🏎️", "Reflex", "#a64b41", timing, 16],
@@ -14,6 +14,13 @@ const themes = [
   ["Rune Grid", "✦", "Puzzle", "#973f89", lights, 8],
   ["Sky Pairs", "☁️", "Cards", "#3c70a3", memory, ["☁️","🌙","⭐","🌈","☀️","⚡"]],
 ];
+const challengeCount = 99;
+const themes = [...baseGames, ...Array.from({ length: challengeCount - baseGames.length }, (_, index) => {
+  const art = index % baseGames.length;
+  const level = 2 + Math.floor(index / baseGames.length);
+  const [name, icon, category, color, play, variant] = baseGames[art];
+  return [name + " " + level, icon, category, color, play, variant, art, level];
+})];
 const [featured] = themes;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
@@ -23,7 +30,7 @@ const controls = get("#controls");
 const status = get("#status");
 const categoryButtons = [...document.querySelectorAll("#categories button")];
 const search = get("#search");
-const pageSize = 12;
+const pageSize = 8;
 let page = 0;
 let cleanup = () => {};
 let records = {};
@@ -41,10 +48,18 @@ function button(label, action, primary = false) {
   item.addEventListener("click", action);
   return item;
 }
-function shuffle(values) {
+function levelRandom(art, level) {
+  let seed = (art + 1) * 10007 + level * 67303;
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function shuffle(values, random = Math.random) {
   const result = [...values];
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
@@ -57,13 +72,12 @@ function render() {
   const total = Math.max(1, Math.ceil(matching.length / pageSize));
   page = Math.min(total - 1, Math.max(0, page));
   tiles.replaceChildren(...matching.slice(page * pageSize, page * pageSize + pageSize).map(theme => {
-    const [name, icon, type, color] = theme;
+    const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
     tile.className = "tile";
     tile.style.setProperty("--tone", color);
-    const index = themes.indexOf(theme);
-    tile.style.setProperty("--art-x", (index % 4) * 100 / 3 + "%");
-    tile.style.setProperty("--art-y", Math.floor(index / 4) * 50 + "%");
+    tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
+    tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
     const artwork = node("span", icon);
     artwork.setAttribute("aria-hidden", "true");
     tile.append(artwork, node("strong", name), node("small", type));
@@ -114,7 +128,7 @@ function reset() {
 function openGame(theme) {
   if (!dialog.open) dialog.showModal();
   reset();
-  const [name,,,, play, variant] = theme;
+  const [name,,,, play, variant, art, level = 1] = theme;
   get("#title").textContent = name;
   controls.append(button("Restart", () => openGame(theme)));
   play(variant, (score, unit) => {
@@ -123,7 +137,7 @@ function openGame(theme) {
     get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
     try { localStorage.setItem("codexmaster-arcade-records", JSON.stringify(records)); } catch {}
     status.textContent = "Complete · " + score + " " + unit + " · best " + best;
-  });
+  }, level, level === 1 ? Math.random : levelRandom(art, level));
 }
 window.closeArcadeGame = () => {
   if (!dialog.open) return false;
@@ -156,10 +170,11 @@ for (const shortcut of document.querySelectorAll("[data-filter]")) {
 
 const rule = text => { get("#instructions").textContent = text; };
 
-function memory(symbols, finish) {
-  rule("Turn over two cards at a time. Find all six pairs.");
+function memory(symbols, finish, level, random) {
+  symbols = [...symbols, ...["🔥", "🎵", "🌍", "🍇"].slice(0, level === 1 ? 0 : Math.floor(level / 2))];
+  rule("Turn over two cards at a time. Find all " + symbols.length + " pairs.");
   board.className = "memory";
-  const deck = shuffle([...symbols, ...symbols]);
+  const deck = shuffle([...symbols, ...symbols], random);
   let first;
   let timer;
   let attempts = 0;
@@ -192,13 +207,13 @@ function memory(symbols, finish) {
   }));
   cleanup = () => clearTimeout(timer);
 }
-function order(ranks, finish) {
+function order(ranks, finish, level, random) {
   rule("Select the displayed items from lowest to highest. Ace is low.");
   board.className = "grid";
-  const sorted = shuffle(ranks).slice(0, 9).sort((a,b) => ranks.indexOf(a) - ranks.indexOf(b));
+  const sorted = shuffle(ranks, random).slice(0, level === 1 ? 9 : Math.min(ranks.length, level + 4)).sort((a,b) => ranks.indexOf(a) - ranks.indexOf(b));
   let next = 0;
   let mistakes = 0;
-  board.append(...shuffle(sorted).map(rank => {
+  board.append(...shuffle(sorted, random).map(rank => {
     const card = button(rank, () => {
       if (sorted[next] !== rank) { status.textContent = "Try the lowest remaining item."; mistakes++; return; }
       card.disabled = true;
@@ -213,7 +228,7 @@ function order(ranks, finish) {
 function adjacent(a, b) {
   return Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) + Math.abs(a % 3 - b % 3) === 1;
 }
-function slide(icon, finish) {
+function slide(icon, finish, level, random) {
   rule("Slide neighboring tiles into the empty space. Arrange 1–8 in order.");
   board.className = "grid";
   const values = [1,2,3,4,5,6,7,8,0];
@@ -226,8 +241,8 @@ function slide(icon, finish) {
   }
   do {
     let previous = -1;
-    for (let step = 0; step < 23; step++) {
-      const [next] = shuffle(values.map((_, i) => i).filter(i => i !== previous && adjacent(i, blank)));
+    for (let step = 0; step < (level === 1 ? 23 : level * 4 + 3); step++) {
+      const [next] = shuffle(values.map((_, i) => i).filter(i => i !== previous && adjacent(i, blank)), random);
       previous = blank;
       swap(next);
     }
@@ -247,13 +262,13 @@ function slide(icon, finish) {
   board.append(...cells);
   draw();
 }
-function lights(scramble, finish) {
+function lights(scramble, finish, level, random) {
   rule("Turn off every light. Each tap flips the selected tile and its edge neighbors.");
   board.className = "grid";
   const on = Array(9).fill(false);
   let moves = 0;
   function toggle(i) { on.forEach((_,j) => { if (i === j || adjacent(i,j)) on[j] = !on[j]; }); }
-  shuffle(on.map((_,i) => i)).slice(0,scramble).forEach(toggle);
+  shuffle(on.map((_,i) => i), random).slice(0, level === 1 ? scramble : level).forEach(toggle);
   if (!on.some(Boolean)) toggle(4);
   const cells = on.map((_,i) => button("", () => {
     toggle(i);
@@ -272,8 +287,10 @@ function lights(scramble, finish) {
   board.append(...cells);
   draw();
 }
-function timing(width, finish) {
-  rule("Tap Hit when the marker crosses the green zone. Land five hits.");
+function timing(width, finish, level, random) {
+  width = Math.max(6, width - (level - 1));
+  const goal = level === 1 ? 5 : level + 4;
+  rule("Tap Hit when the marker crosses the green zone. Land " + goal + " hits.");
   const meter = node("div", "");
   meter.className = "meter";
   const zone = node("div", "");
@@ -290,12 +307,12 @@ function timing(width, finish) {
   let previous;
   let distance = 0;
   function setTarget() {
-    target = 10 + Math.random() * (80 - width);
+    target = 10 + random() * (80 - width);
     zone.style.left = target + "%";
     zone.style.width = width + "%";
   }
   function tick(time) {
-    if (previous !== undefined) distance += Math.min(40, time - previous) * (0.069 + hits * 0.008);
+    if (previous !== undefined) distance += Math.min(40, time - previous) * (0.069 + (level - 1) * 0.004 + hits * 0.008);
     previous = time;
     position = 100 - Math.abs(distance % 200 - 100);
     marker.style.left = position + "%";
@@ -305,7 +322,7 @@ function timing(width, finish) {
     attempts++;
     if (position >= target && position <= target + width) {
       hits++;
-      if (hits === 5) {
+      if (hits === goal) {
         cancelAnimationFrame(frame);
         hit.disabled = true;
         finish(attempts, "attempts");
@@ -313,7 +330,7 @@ function timing(width, finish) {
       }
       setTarget();
     }
-    status.textContent = "Hits " + hits + " / 5 · attempts " + attempts;
+    status.textContent = "Hits " + hits + " / " + goal + " · attempts " + attempts;
   }, true);
   controls.prepend(hit);
   setTarget();

@@ -54,3 +54,7 @@ dialog::backdrop{background:#070315df}
 .with-tile-art .tile::after{content:"";position:absolute;inset:20% 0 0;z-index:-1;background:linear-gradient(transparent 42%,#100519 100%)}
 .with-tile-art .tile span{display:none}
 @media(orientation:landscape){body{display:grid;grid-template-rows:auto 1fr auto}.club-header,.club-footer{align-self:center}.club-lobby{align-self:stretch}.catalog{align-content:stretch}}
+#tiles{grid-template-rows:repeat(2,minmax(62px,1fr))}
+.pagination button{min-width:38px;border-color:#e1af65;background:linear-gradient(#54276c,#270d40)}
+.pagination button:last-child:not(:disabled){color:#ffe494;box-shadow:0 0 7px #dd9c4470}
+#tiles>p{grid-column:1/-1}
