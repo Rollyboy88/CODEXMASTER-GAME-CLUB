@@ -63,6 +63,7 @@ public final class MainActivity extends FlutterActivity {
         ArcadeView(Context context) {
             web = new WebView(context);
             web.setBackgroundColor(0xff130821);
+            web.setOverScrollMode(View.OVER_SCROLL_NEVER);
             web.getSettings().setJavaScriptEnabled(true);
             web.getSettings().setDomStorageEnabled(true);
             web.getSettings().setAllowFileAccess(false);

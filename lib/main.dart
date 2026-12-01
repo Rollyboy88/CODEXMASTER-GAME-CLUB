@@ -3,10 +3,7 @@ import 'package:flutter/services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.manual,
-    overlays: [SystemUiOverlay.bottom],
-  );
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   runApp(const CodexmasterApp());
 }
 
@@ -55,6 +52,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       child: const Scaffold(
         backgroundColor: Color(0xff130821),
         body: SafeArea(
+          top: false,
+          bottom: false,
           child: AndroidView(viewType: 'codexmaster/arcade-view'),
         ),
       ),
