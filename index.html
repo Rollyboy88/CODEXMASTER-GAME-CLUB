@@ -7,6 +7,7 @@
 <title>Codexmaster Game Club</title>
 <link rel="preload" as="image" href="splash-stage.webp">
 <link rel="stylesheet" href="style.css">
+<script defer src="translations.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body class="with-tile-art">
@@ -14,64 +15,79 @@
   <div class="splash-lockup">
     <span class="splash-crown" aria-hidden="true">♛</span>
     <div class="splash-cards" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span></div>
-    <h1 id="splash-name">Codexmaster <small>Game Club</small></h1>
+    <h1 id="splash-name">Codexmaster <small><span data-i18n="Game Club">Game Club</span></small></h1>
   </div>
-  <form method="dialog"><button class="primary" autofocus>Enter lobby</button></form>
+  <form method="dialog"><button class="primary" autofocus><span data-i18n="Enter lobby">Enter lobby</span></button></form>
 </dialog>
 <header class="club-header">
-  <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile">
+  <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile" data-i18n-aria="Edit player profile">
     <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PC</span>
     <span class="profile-copy"><strong id="profile-name">Player Codex</strong><small id="profile-id">Local player ID</small></span>
   </button>
-  <div class="points-group" role="group" aria-label="Arcade points and vault">
-    <div class="points"><span aria-hidden="true">✦</span><strong id="arcade-points">0</strong><small>Arcade points</small></div>
-    <button id="add-points" class="primary" type="button" aria-label="Add arcade points to vault">Add</button>
-    <button id="withdraw-points" type="button" aria-label="Withdraw arcade points from vault">Withdraw</button>
+  <div class="points-group" role="group" aria-label="Arcade points and vault" data-i18n-aria="Arcade points and vault">
+    <div class="points"><span aria-hidden="true">✦</span><strong id="arcade-points">0</strong><small><span data-i18n="Arcade points">Arcade points</span></small></div>
+    <button id="add-points" class="primary" type="button" aria-label="Add arcade points to vault" data-i18n-aria="Add arcade points to vault"><span data-i18n="Add">Add</span></button>
+    <button id="withdraw-points" type="button" aria-label="Withdraw arcade points from vault" data-i18n-aria="Withdraw arcade points from vault"><span data-i18n="Withdraw">Withdraw</span></button>
   </div>
-  <nav class="header-actions" aria-label="Arcade tools">
-    <button id="bonus" type="button"><span aria-hidden="true">🎁</span> Bonus</button>
-    <button id="more" type="button"><span aria-hidden="true">▦</span> More</button>
+  <nav class="header-actions" aria-label="Arcade tools" data-i18n-aria="Arcade tools">
+    <button id="bonus" type="button"><span aria-hidden="true">🎁</span> <span data-i18n="Bonus">Bonus</span></button>
+    <button id="more" type="button"><span aria-hidden="true">▦</span> <span data-i18n="More">More</span></button>
   </nav>
 </header>
 <main class="club-lobby">
-  <nav class="side-rail" aria-label="Arcade side shortcuts">
-    <button type="button" disabled><span class="shortcut-icon icon-cards" aria-hidden="true"></span>30 Cards</button>
-    <button type="button" disabled><span class="shortcut-icon icon-daily" aria-hidden="true"></span>7-Daily</button>
-    <button type="button" disabled><span class="shortcut-icon icon-free" aria-hidden="true"></span>FREE</button>
-    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span>1,000 Points</button>
-    <button class="rail-arrow" type="button" aria-label="More shortcuts" disabled><span aria-hidden="true">»</span></button>
+  <nav class="side-rail" aria-label="Arcade side shortcuts" data-i18n-aria="Arcade side shortcuts">
+    <button type="button" disabled><span class="shortcut-icon icon-cards" aria-hidden="true"></span><span data-i18n="30 Cards">30 Cards</span></button>
+    <button type="button" disabled><span class="shortcut-icon icon-daily" aria-hidden="true"></span><span data-i18n="7-Daily">7-Daily</span></button>
+    <button type="button" disabled><span class="shortcut-icon icon-free" aria-hidden="true"></span><span data-i18n="FREE">FREE</span></button>
+    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="1,000 Points">1,000 Points</span></button>
+    <button class="rail-arrow" type="button" aria-label="More shortcuts" data-i18n-aria="More shortcuts" disabled><span aria-hidden="true">»</span></button>
   </nav>
   <section class="featured with-art" aria-labelledby="featured-title">
-    <div class="feature-label">✦ FEATURED</div>
+    <div class="feature-label">✦ <span data-i18n="FEATURED">FEATURED</span></div>
     <span aria-hidden="true" class="hero-cards">♛</span>
-    <div class="feature-copy"><h1 id="featured-title">Crown Table</h1><button class="primary" id="featured-play">▶ Play Crown Table</button></div>
+    <div class="feature-copy"><h1 id="featured-title"><span data-i18n="Crown Table">Crown Table</span></h1><button class="primary" id="featured-play">▶ <span data-i18n="Play Crown Table">Play Crown Table</span></button></div>
   </section>
   <section class="catalog" aria-labelledby="catalog-title">
     <div class="catalog-head">
-      <h2 class="sr-only" id="catalog-title">Game Library</h2>
-      <label><span class="sr-only">Search games</span><input id="search" type="search" placeholder="Search games…"></label>
+      <h2 class="sr-only" id="catalog-title"><span data-i18n="Game Library">Game Library</span></h2>
+      <label><span class="sr-only"><span data-i18n="Search games">Search games</span></span><input id="search" type="search" placeholder="Search games…" data-i18n-placeholder="Search games…"></label>
     </div>
     <div class="shelf">
-      <div id="tiles" aria-label="Game shelf"></div>
+      <div id="tiles" aria-label="Game shelf" data-i18n-aria="Game shelf"></div>
       <div class="shelf-arrows">
-        <button id="next" aria-label="Scroll games right" aria-controls="tiles">❯</button>
-        <button id="previous" aria-label="Scroll games left" aria-controls="tiles">❮</button>
+        <button id="next" aria-label="Scroll games right" data-i18n-aria="Scroll games right" aria-controls="tiles">❯</button>
+        <button id="previous" aria-label="Scroll games left" data-i18n-aria="Scroll games left" aria-controls="tiles">❮</button>
       </div>
     </div>
   </section>
 </main>
-<footer class="club-footer" aria-label="Arcade footer preview">
-  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-refer" aria-hidden="true"></span>Refer &amp; Earn</button>
-  <button type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span>VIP GIFT</button>
-  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span>Free Points</button>
-  <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span>Service</button>
-  <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span>Email</button>
-  <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span>Activity</button>
-  <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span>Card Challenge</button>
-  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span>ADD POINTS</button>
+<footer class="club-footer" aria-label="Arcade footer preview" data-i18n-aria="Arcade footer preview">
+  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-refer" aria-hidden="true"></span><span data-i18n="Refer &amp; Earn">Refer &amp; Earn</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Points">Free Points</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span><span data-i18n="Service">Service</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span><span data-i18n="Email">Email</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Activity">Activity</span></button>
+  <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span><span data-i18n="Card Challenge">Card Challenge</span></button>
+  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD POINTS">ADD POINTS</span></button>
 </footer>
+<dialog id="more-drawer" aria-labelledby="more-title">
+  <div class="drawer-heading"><h2 id="more-title" data-i18n="More">More</h2><form method="dialog"><button type="submit" aria-label="Close" data-i18n-aria="Close">✕</button></form></div>
+  <div class="language-options">
+    <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+    <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
+  </div>
+  <div class="drawer-items">
+    <button type="button" id="menu-help"><span aria-hidden="true">ⓘ</span><span data-i18n="How to play">How to play</span></button>
+    <button type="button" id="menu-sort"><span aria-hidden="true">⇅</span><span data-i18n="Custom sorting">Custom sorting</span></button>
+    <button type="button" id="menu-updates"><span aria-hidden="true">↻</span><span data-i18n="Check for Updates">Check for Updates</span></button>
+    <button type="button" id="menu-settings"><span aria-hidden="true">⚙</span><span data-i18n="Settings">Settings</span></button>
+    <button type="button" id="menu-account"><span aria-hidden="true">⇄</span><span data-i18n="Switch Account">Switch Account</span></button>
+    <button type="button" id="menu-service"><span aria-hidden="true">🎧</span><span data-i18n="Service">Service</span></button>
+  </div>
+</dialog>
 <dialog id="dialog" aria-labelledby="title">
-<div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="Return to lobby">✕</button></div>
+<div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="Return to lobby" data-i18n-aria="Return to lobby">✕</button></div>
 <p id="instructions"></p>
 <p id="status" role="status"></p>
 <div id="board"></div>

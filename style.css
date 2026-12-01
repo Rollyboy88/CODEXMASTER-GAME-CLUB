@@ -114,3 +114,15 @@ dialog::backdrop{background:#070315df}
 .icon-refer,.icon-gift,.icon-gems,.icon-service{--icon-y:50%}
 .icon-email,.icon-activity,.icon-challenge,.icon-add{--icon-y:100%}
 @media(orientation:landscape) and (max-height:430px){.side-rail{gap:4px}.side-rail .shortcut-icon{width:clamp(20px,6.8vh,43px)}.club-footer .shortcut-icon{width:clamp(20px,6vh,39px)}}
+
+#more-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(360px,92vw);height:100%;max-height:none;max-width:none;border-radius:16px 0 0 16px;background:linear-gradient(160deg,#342357,#1e1536);border-color:#9470bc;padding:clamp(8px,2vw,20px)}
+.drawer-heading,.language-options{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.drawer-heading button{padding:3px 8px}
+.language-options{margin:8px 0}
+.language-options button{flex:1;padding:.38em}
+.language-options button[aria-pressed=true]{background:#ffe294;color:#291646;border-color:#ffe294;font-weight:800}
+.drawer-items{display:grid}
+.drawer-items button{display:flex;gap:.7em;align-items:center;text-align:left;border:0;border-bottom:1px solid #8868ab;border-radius:0;background:none;padding:clamp(5px,1.6dvh,13px) 6px}
+.drawer-items button span:first-child{width:1.3em;text-align:center;color:#ffe294;font-size:1.1em}
+.settings-toggle{display:flex;gap:.4em;align-items:center}.settings-toggle input{width:auto}
+.update-url{width:100%;border-radius:8px}

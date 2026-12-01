@@ -28,39 +28,50 @@ const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
 const dialog = get("#dialog");
 const splash = get("#splash");
+const drawer = get("#more-drawer");
 const board = get("#board");
 const controls = get("#controls");
 const status = get("#status");
 const search = get("#search");
 
 let cleanup = () => {};
-let records = {};
-try { records = JSON.parse(localStorage.getItem("codexmaster-arcade-records")) || {}; } catch {}
+function stored(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
 
-const profileKey = "codexmaster-player";
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+
+let guestActive = stored("codexmaster-guest-active", false);
+let sortOrder = stored("codexmaster-sort", "featured");
+let smoothScroll = stored("codexmaster-smooth-scroll", true);
+const recordsKey = () => guestActive ? "codexmaster-guest-records" : "codexmaster-arcade-records";
+const vaultKey = () => guestActive ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
+let records = stored(recordsKey(), {});
+let vaultPoints = stored(vaultKey(), 0);
+
+const profileKey = () => guestActive ? "codexmaster-guest" : "codexmaster-player";
 let profile;
-try { profile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
-if (!profile || typeof profile.name !== "string" || !/^CX-[0-9A-F]{8}$/.test(profile.id)) {
+function loadProfile() {
+  profile = stored(profileKey(), null);
+  if (profile && typeof profile.name === "string" && /^CX-[0-9A-F]{8}$/.test(profile.id)) return;
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8, "0");
-  profile = { name: "Player Codex", id: "CX-" + id };
+  profile = { name: guestActive ? "Local Guest" : "Player Codex", id: "CX-" + id };
   saveProfile();
 }
 
 function saveProfile() {
-  try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
+  store(profileKey(), profile);
 }
 
 function renderProfile() {
-  get("#profile-name").textContent = profile.name;
-  get("#profile-id").textContent = "ID " + profile.id;
+  get("#profile-name").textContent = ["Player Codex", "Local Guest"].includes(profile.name) ? tr(profile.name) : profile.name;
+  get("#profile-id").textContent = tr("ID {0}", profile.id);
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]);
   get("#profile-avatar").textContent = initials.join("").toUpperCase();
   renderPoints();
 }
-
-const vaultKey = "codexmaster-arcade-vault";
-let vaultPoints = 0;
-try { vaultPoints = Number(localStorage.getItem(vaultKey)); } catch {}
 
 const pointsPerChallenge = 100;
 const challengesPerBonus = 5;
@@ -111,7 +122,9 @@ function shuffle(values, random = Math.random) {
 }
 function render() {
   const query = search.value.trim().toLowerCase();
-  const matching = themes.filter(([name]) => name.toLowerCase().includes(query));
+  const matching = themes.filter(([name]) => name.toLowerCase().includes(query) || gameName(name).toLowerCase().includes(query));
+  if (sortOrder === "name") matching.sort(([a], [b]) => gameName(a).localeCompare(gameName(b), language, { numeric: true }));
+  if (sortOrder === "unfinished") matching.sort(([a], [b]) => Number(Object.hasOwn(records, a)) - Number(Object.hasOwn(records, b)));
   tiles.replaceChildren(...matching.map(theme => {
     const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
@@ -121,10 +134,10 @@ function render() {
     tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
     const artwork = node("span", icon);
     artwork.setAttribute("aria-hidden", "true");
-    tile.append(artwork, node("strong", name), node("small", type));
+    tile.append(artwork, node("strong", gameName(name)), node("small", tr(type)));
     return tile;
   }));
-  if (!matching.length) tiles.append(node("p", "No matching games."));
+  if (!matching.length) tiles.append(node("p", tr("No matching games.")));
   tiles.scrollLeft = 0;
   updateShelfArrows();
 }
@@ -139,7 +152,7 @@ function updateShelfArrows() {
 }
 
 function moveShelf(direction) {
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = !smoothScroll || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   tiles.scrollBy({ left: tiles.clientWidth * direction, behavior: reducedMotion ? "instant" : "smooth" });
 }
 
@@ -162,17 +175,18 @@ function openGame(theme) {
   if (!dialog.open) dialog.showModal();
   reset();
   const [name,,,, play, variant, art, level = 1] = theme;
-  get("#title").textContent = name;
-  controls.append(button("Restart", () => openGame(theme)));
+  get("#title").textContent = gameName(name);
+  controls.append(button(tr("Restart"), () => openGame(theme)));
   play(variant, (score, unit) => {
     const best = Math.min(score, records[name]?.score ?? Infinity);
     records[name] = { score: best, unit };
     renderPoints();
-    try { localStorage.setItem("codexmaster-arcade-records", JSON.stringify(records)); } catch {}
-    status.textContent = "Complete · " + score + " " + unit + " · best " + best;
+    try { localStorage.setItem(recordsKey(), JSON.stringify(records)); } catch {}
+    status.textContent = tr("Complete · {0} {1} · best {2}", score, tr(unit), best);
   }, level, level === 1 ? Math.random : levelRandom(art, level));
 }
 window.closeArcadeGame = () => {
+  if (drawer.open) { drawer.close(); return true; }
   if (splash.open) {
     splash.close();
     return true;
@@ -187,20 +201,20 @@ dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
 get("#featured-play").onclick = () => openGame(featured);
 function showRecords() {
   reset();
-  get("#title").textContent = "Personal Records";
-  Object.entries(records).forEach(([name, result]) => board.append(node("p", name + " · " + result.score + " " + result.unit)));
-  if (!board.children.length) board.append(node("p", "Complete a game to set your first record."));
+  get("#title").textContent = tr("Personal Records");
+  Object.entries(records).forEach(([name, result]) => board.append(node("p", gameName(name) + " · " + result.score + " " + tr(result.unit))));
+  if (!board.children.length) board.append(node("p", tr("Complete a game to set your first record.")));
   if (!dialog.open) dialog.showModal();
 }
 
 function openVault(adding) {
   reset();
   const action = adding ? "Add" : "Withdraw";
-  get("#title").textContent = adding ? "Add points to vault" : "Withdraw points from vault";
+  get("#title").textContent = tr(adding ? "Add points to vault" : "Withdraw points from vault");
   const balance = node("p", "");
   const form = node("form", "");
   form.className = "profile-form";
-  const label = node("label", "Arcade points");
+  const label = node("label", tr("Arcade points"));
   label.htmlFor = "vault-amount";
   const amount = node("input", "");
   amount.id = label.htmlFor;
@@ -208,7 +222,7 @@ function openVault(adding) {
   amount.min = "1";
   amount.step = "1";
   amount.required = true;
-  const confirm = node("button", action + " points");
+  const confirm = node("button", tr(action + " points"));
   confirm.type = "submit";
   confirm.className = "primary";
   form.append(label, amount, confirm);
@@ -217,7 +231,7 @@ function openVault(adding) {
     const saved = vaultBalance();
     const available = progressTotals().total - saved;
     const limit = adding ? available : saved;
-    balance.textContent = "Available " + available.toLocaleString() + " · Vault " + saved.toLocaleString();
+    balance.textContent = tr("Available {0} · Vault {1}", available.toLocaleString(), saved.toLocaleString());
     amount.max = String(limit);
     amount.disabled = confirm.disabled = limit === 0;
     return limit;
@@ -226,21 +240,21 @@ function openVault(adding) {
     event.preventDefault();
     const value = amount.valueAsNumber;
     if (!Number.isSafeInteger(value) || value < 1 || value > refresh()) {
-      status.textContent = "Enter an amount within the available points.";
+      status.textContent = tr("Enter an amount within the available points.");
       return;
     }
     const updated = vaultBalance() + (adding ? value : -value);
-    try { localStorage.setItem(vaultKey, String(updated)); } catch {
-      status.textContent = "Points could not be saved on this device.";
+    try { localStorage.setItem(vaultKey(), String(updated)); } catch {
+      status.textContent = tr("Points could not be saved on this device.");
       return;
     }
     vaultPoints = updated;
     amount.value = "";
     refresh();
     renderPoints();
-    status.textContent = value.toLocaleString() + (adding ? " points moved to your vault." : " points moved to your balance.");
+    status.textContent = tr(adding ? "{0} points moved to your vault." : "{0} points moved to your balance.", value.toLocaleString());
   };
-  if (refresh() === 0) status.textContent = adding ? "Complete a challenge to earn points." : "Your vault is empty.";
+  if (refresh() === 0) status.textContent = tr(adding ? "Complete a challenge to earn points." : "Your vault is empty.");
   dialog.showModal();
 }
 
@@ -250,45 +264,124 @@ get("#withdraw-points").onclick = () => openVault(false);
 function showEarnPoints() {
   const nextGame = themes.find(([name]) => !Object.hasOwn(records, name));
   reset();
-  get("#title").textContent = "Earn Points";
-  board.append(node("p", "Earn " + pointsPerChallenge + " arcade points the first time you complete each challenge."));
-  if (nextGame) controls.append(button("Play " + nextGame[0], () => openGame(nextGame), true));
-  else board.append(node("p", "You have completed every challenge."));
+  get("#title").textContent = tr("Earn Points");
+  board.append(node("p", tr("Earn {0} arcade points the first time you complete each challenge.", pointsPerChallenge)));
+  if (nextGame) controls.append(button(tr("Play {0}", gameName(nextGame[0])), () => openGame(nextGame), true));
+  else board.append(node("p", tr("You have completed every challenge.")));
   if (!dialog.open) dialog.showModal();
 }
 
 get("#bonus").onclick = () => {
   const { completed, bonus } = progressTotals();
   reset();
-  get("#title").textContent = "Completion Bonus";
-  board.append(node("p", "Each group of " + challengesPerBonus + " completed challenges earns " + pointsPerBonus + " bonus points automatically."));
-  board.append(node("p", "Bonus earned: " + bonus + " points"));
+  get("#title").textContent = tr("Completion Bonus");
+  board.append(node("p", tr("Each group of {0} completed challenges earns {1} bonus points automatically.", challengesPerBonus, pointsPerBonus)));
+  board.append(node("p", tr("Bonus earned: {0} points", bonus)));
   if (completed < themes.length) {
     const remaining = challengesPerBonus - completed % challengesPerBonus;
-    board.append(node("p", remaining + (remaining === 1 ? " challenge" : " challenges") + " to your next bonus."));
+    board.append(node("p", tr(remaining === 1 ? "{0} challenge to your next bonus." : "{0} challenges to your next bonus.", remaining)));
   }
   dialog.showModal();
 };
 
-get("#more").onclick = () => {
+get("#more").onclick = () => drawer.showModal();
+drawer.addEventListener("click", event => {
+  if (event.target === drawer) {
+    const rect = drawer.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right) drawer.close();
+  }
+});
+
+for (const option of document.querySelectorAll("[data-language]")) {
+  option.onclick = () => {
+    language = option.dataset.language;
+    try { localStorage.setItem("codexmaster-language", language); } catch {}
+    translatePage();
+    renderProfile();
+    render();
+  };
+}
+
+function drawerPage(title) {
+  drawer.close();
   reset();
-  get("#title").textContent = "More";
-  controls.append(
-    button("Player Profile", () => get("#edit-profile").click()),
-    button("Personal Records", showRecords),
-    button("Earn Points", showEarnPoints),
-    button("All Games", () => {
-      dialog.close();
-      search.value = "";
-      render();
-    }),
-  );
+  get("#title").textContent = tr(title);
   dialog.showModal();
+}
+
+function showHelp(title) {
+  drawerPage(title);
+  board.append(node("p", tr("Swipe sideways to browse. Tap a tile to start and follow the instructions for that challenge.")));
+}
+
+get("#menu-help").onclick = () => showHelp("How to play");
+get("#menu-service").onclick = () => showHelp("Service");
+get("#menu-sort").onclick = () => {
+  drawerPage("Custom sorting");
+  for (const [key, label] of [["featured", "Featured order"], ["name", "Name A–Z"], ["unfinished", "Unfinished first"]]) {
+    const choice = button(tr(label), () => {
+      sortOrder = key;
+      store("codexmaster-sort", key);
+      render();
+      dialog.close();
+    });
+    choice.disabled = sortOrder === key;
+    controls.append(choice);
+  }
+};
+
+get("#menu-updates").onclick = () => {
+  drawerPage("Check for Updates");
+  const url = node("input", "");
+  url.readOnly = true;
+  url.className = "update-url";
+  url.value = "https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions";
+  url.setAttribute("aria-label", tr("Build page"));
+  url.onclick = () => url.select();
+  board.append(node("p", tr("Installed version: {0}", "3.2.0")),
+    node("p", tr("Open the Codexmaster build page in a browser to check for newer APKs.")), url);
+};
+
+get("#menu-settings").onclick = () => {
+  drawerPage("Settings");
+  const field = node("input", "");
+  field.type = "checkbox";
+  field.checked = smoothScroll;
+  field.onchange = () => {
+    smoothScroll = field.checked;
+    store("codexmaster-smooth-scroll", smoothScroll);
+  };
+  const label = node("label", tr("Smooth game shelf scrolling"));
+  label.className = "settings-toggle";
+  label.prepend(field);
+  board.append(label);
+  controls.append(button(tr("Earn Points"), showEarnPoints), button(tr("Personal Records"), showRecords));
+};
+
+get("#menu-account").onclick = () => {
+  drawerPage("Switch Account");
+  board.append(node("p", tr("Choose a profile saved on this device. Each profile has its own records and points.")));
+  for (const [guest, fallback] of [[false, "Player Codex"], [true, "Local Guest"]]) {
+    const account = stored(guest ? "codexmaster-guest" : "codexmaster-player", null);
+    const display = account ? (account.name === fallback ? tr(fallback) : account.name) : tr("Create guest profile");
+    const choice = button(display + (guest === guestActive ? " · " + tr("Active") : ""), () => {
+      guestActive = guest;
+      store("codexmaster-guest-active", guest);
+      loadProfile();
+      records = stored(recordsKey(), {});
+      vaultPoints = stored(vaultKey(), 0);
+      renderProfile();
+      render();
+      dialog.close();
+    });
+    choice.disabled = guest === guestActive;
+    controls.append(choice);
+  }
 };
 
 get("#edit-profile").onclick = () => {
   reset();
-  get("#title").textContent = "Player profile";
+  get("#title").textContent = tr("Player profile");
   const form = node("form", "");
   form.className = "profile-form";
   const field = node("input", "");
@@ -296,23 +389,23 @@ get("#edit-profile").onclick = () => {
   field.maxLength = 24;
   field.required = true;
   field.value = profile.name;
-  const label = node("label", "Display name");
+  const label = node("label", tr("Display name"));
   label.htmlFor = field.id;
-  const save = node("button", "Save");
+  const save = node("button", tr("Save"));
   save.type = "submit";
   save.className = "primary";
-  form.append(label, field, node("small", "ID " + profile.id), save);
+  form.append(label, field, node("small", tr("ID {0}", profile.id)), save);
   form.onsubmit = event => {
     event.preventDefault();
     const name = field.value.trim();
-    if (!name) { status.textContent = "Enter a display name."; return; }
+    if (!name) { status.textContent = tr("Enter a display name."); return; }
     profile.name = name;
     saveProfile();
     renderProfile();
     dialog.close();
   };
   board.append(form);
-  controls.append(button("Personal Records", showRecords));
+  controls.append(button(tr("Personal Records"), showRecords));
   if (!dialog.open) dialog.showModal();
   field.focus();
 };
@@ -321,7 +414,7 @@ const rule = text => { get("#instructions").textContent = text; };
 
 function memory(symbols, finish, level, random) {
   symbols = [...symbols, ...["🔥", "🎵", "🌍", "🍇"].slice(0, level === 1 ? 0 : Math.floor(level / 2))];
-  rule("Turn over two cards at a time. Find all " + symbols.length + " pairs.");
+  rule(tr("Turn over two cards at a time. Find all {0} pairs.", symbols.length));
   board.className = "memory";
   const deck = shuffle([...symbols, ...symbols], random);
   let first;
@@ -332,9 +425,9 @@ function memory(symbols, finish, level, random) {
     const card = button("◆", () => {
       if (timer || first === card) return;
       card.textContent = symbol;
-      card.setAttribute("aria-label", symbol + " at card " + (index + 1));
+      card.setAttribute("aria-label", tr("{0} at card {1}", symbol, index + 1));
       if (!first) { first = card; return; }
-      status.textContent = "Attempts " + ++attempts;
+      status.textContent = tr("Attempts {0}", ++attempts);
       if (first.textContent === symbol) {
         for (const match of [first, card]) { match.disabled = true; match.classList.add("solved"); }
         first = null;
@@ -350,21 +443,21 @@ function memory(symbols, finish, level, random) {
         timer = null;
       }, 650);
     });
-    card.dataset.hidden = "Hidden card " + (index + 1);
+    card.dataset.hidden = tr("Hidden card {0}", index + 1);
     card.setAttribute("aria-label", card.dataset.hidden);
     return card;
   }));
   cleanup = () => clearTimeout(timer);
 }
 function order(ranks, finish, level, random) {
-  rule("Select the displayed items from lowest to highest. Ace is low.");
+  rule(tr("Select the displayed items from lowest to highest. Ace is low."));
   board.className = "grid";
   const sorted = shuffle(ranks, random).slice(0, level === 1 ? 9 : Math.min(ranks.length, level + 4)).sort((a,b) => ranks.indexOf(a) - ranks.indexOf(b));
   let next = 0;
   let mistakes = 0;
   board.append(...shuffle(sorted, random).map(rank => {
     const card = button(rank, () => {
-      if (sorted[next] !== rank) { status.textContent = "Try the lowest remaining item."; mistakes++; return; }
+      if (sorted[next] !== rank) { status.textContent = tr("Try the lowest remaining item."); mistakes++; return; }
       card.disabled = true;
       card.classList.add("solved");
       next++;
@@ -378,7 +471,7 @@ function adjacent(a, b) {
   return Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) + Math.abs(a % 3 - b % 3) === 1;
 }
 function slide(icon, finish, level, random) {
-  rule("Slide neighboring tiles into the empty space. Arrange 1–8 in order.");
+  rule(tr("Slide neighboring tiles into the empty space. Arrange 1–8 in order."));
   board.className = "grid";
   const values = [1,2,3,4,5,6,7,8,0];
   let blank = 8;
@@ -398,7 +491,7 @@ function slide(icon, finish, level, random) {
   } while (solved());
   const cells = values.map((_, i) => button("", () => {
     swap(i);
-    status.textContent = "Moves " + ++moves;
+    status.textContent = tr("Moves {0}", ++moves);
     draw();
     if (solved()) finish(moves, "moves");
   }));
@@ -412,7 +505,7 @@ function slide(icon, finish, level, random) {
   draw();
 }
 function lights(scramble, finish, level, random) {
-  rule("Turn off every light. Each tap flips the selected tile and its edge neighbors.");
+  rule(tr("Turn off every light. Each tap flips the selected tile and its edge neighbors."));
   board.className = "grid";
   const on = Array(9).fill(false);
   let moves = 0;
@@ -421,7 +514,7 @@ function lights(scramble, finish, level, random) {
   if (!on.some(Boolean)) toggle(4);
   const cells = on.map((_,i) => button("", () => {
     toggle(i);
-    status.textContent = "Moves " + ++moves;
+    status.textContent = tr("Moves {0}", ++moves);
     draw();
     if (!on.some(Boolean)) finish(moves, "moves");
   }));
@@ -429,7 +522,7 @@ function lights(scramble, finish, level, random) {
     cells.forEach((cell,i) => {
       cell.textContent = on[i] ? "✦" : "○";
       cell.classList.toggle("solved", on[i]);
-      cell.setAttribute("aria-label", "Light " + (i + 1) + (on[i] ? " on" : " off"));
+      cell.setAttribute("aria-label", tr(on[i] ? "Light {0} on" : "Light {0} off", i + 1));
       cell.disabled = !on.some(Boolean);
     });
   }
@@ -439,7 +532,7 @@ function lights(scramble, finish, level, random) {
 function timing(width, finish, level, random) {
   width = Math.max(6, width - (level - 1));
   const goal = level === 1 ? 5 : level + 4;
-  rule("Tap Hit when the marker crosses the green zone. Land " + goal + " hits.");
+  rule(tr("Tap Hit when the marker crosses the green zone. Land {0} hits.", goal));
   const meter = node("div", "");
   meter.className = "meter";
   const zone = node("div", "");
@@ -467,7 +560,7 @@ function timing(width, finish, level, random) {
     marker.style.left = position + "%";
     frame = requestAnimationFrame(tick);
   }
-  const hit = button("Hit", () => {
+  const hit = button(tr("Hit"), () => {
     attempts++;
     if (position >= target && position <= target + width) {
       hits++;
@@ -479,7 +572,7 @@ function timing(width, finish, level, random) {
       }
       setTarget();
     }
-    status.textContent = "Hits " + hits + " / " + goal + " · attempts " + attempts;
+    status.textContent = tr("Hits {0} / {1} · attempts {2}", hits, goal, attempts);
   }, true);
   controls.prepend(hit);
   setTarget();
@@ -487,7 +580,7 @@ function timing(width, finish, level, random) {
   cleanup = () => cancelAnimationFrame(frame);
 }
 function rankDuel(_, finish, level, random) {
-  rule("Both cards are visible. Choose the side with the higher rank, or Equal. Ace is low.");
+  rule(tr("Both cards are visible. Choose the side with the higher rank, or Equal. Ace is low."));
   board.className = "duel-board";
   const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
   const outcomes = shuffle([0, 0, 0, 1, 1, 1, 2, 2], random);
@@ -495,19 +588,19 @@ function rankDuel(_, finish, level, random) {
   let misses = 0;
   const dragonCard = node("strong", "");
   const tigerCard = node("strong", "");
-  for (const [label, card] of [["🐉 Dragon", dragonCard], ["🐅 Tiger", tigerCard]]) {
+  for (const [label, card] of [["🐉 " + tr("Dragon"), dragonCard], ["🐅 " + tr("Tiger"), tigerCard]]) {
     const side = node("div", "");
     side.className = "duel-side";
     side.append(node("span", label), card);
     board.append(side);
   }
-  const choices = ["Dragon", "Tiger", "Equal"].map((label, index) => button(label, () => {
+  const choices = ["Dragon", "Tiger", "Equal"].map((label, index) => button(tr(label), () => {
     choices.forEach(choice => { choice.disabled = true; });
     const answer = outcomes[round];
     if (index !== answer) misses++;
-    status.textContent = index === answer ? "Correct!" : answer === 2 ? "The ranks are equal." : (answer === 0 ? "Dragon" : "Tiger") + " has the higher rank.";
+    status.textContent = index === answer ? tr("Correct!") : answer === 2 ? tr("The ranks are equal.") : tr("{0} has the higher rank.", tr(answer === 0 ? "Dragon" : "Tiger"));
     const done = ++round === outcomes.length;
-    const advance = button(done ? "See result" : "Next pair", () => {
+    const advance = button(tr(done ? "See result" : "Next pair"), () => {
       advance.remove();
       if (done) finish(misses, "mistakes");
       else deal();
@@ -523,11 +616,13 @@ function rankDuel(_, finish, level, random) {
     dragonCard.textContent = ranks[dragonRank] + " ♠";
     tigerCard.textContent = ranks[tigerRank] + " ♥";
     choices.forEach(choice => { choice.disabled = false; });
-    status.textContent = "Round " + (round + 1) + " / " + outcomes.length;
+    status.textContent = tr("Round {0} / {1}", round + 1, outcomes.length);
   }
   deal();
 }
 
+loadProfile();
+translatePage();
 renderProfile();
 render();
 splash.showModal();
