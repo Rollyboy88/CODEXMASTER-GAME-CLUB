@@ -30,8 +30,7 @@ const controls = get("#controls");
 const status = get("#status");
 const categoryButtons = [...document.querySelectorAll("#categories button")];
 const search = get("#search");
-const pageSize = 8;
-let page = 0;
+
 let cleanup = () => {};
 let records = {};
 try { records = JSON.parse(localStorage.getItem("codexmaster-arcade-records")) || {}; } catch {}
@@ -69,9 +68,7 @@ function render() {
   const query = search.value.trim().toLowerCase();
   const matching = themes.filter(([name,,group]) => (category === "All" || category === group) && name.toLowerCase().includes(query));
   get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
-  const total = Math.max(1, Math.ceil(matching.length / pageSize));
-  page = Math.min(total - 1, Math.max(0, page));
-  tiles.replaceChildren(...matching.slice(page * pageSize, page * pageSize + pageSize).map(theme => {
+  tiles.replaceChildren(...matching.map(theme => {
     const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
     tile.className = "tile";
@@ -84,37 +81,33 @@ function render() {
     return tile;
   }));
   if (!matching.length) tiles.append(node("p", "No matching games."));
-  get("#page").textContent = (page + 1) + " / " + total;
-  get(".pagination").hidden = total <= 1;
-  get("#previous").disabled = page === 0;
-  get("#next").disabled = page + 1 >= total;
+  tiles.scrollLeft = 0;
+  updateShelfArrows();
 }
-function setPage(delta) { page += delta; render(); }
-get("#previous").onclick = () => setPage(-1);
-get("#next").onclick = () => setPage(1);
-let swipeStart;
-let suppressTap = false;
-tiles.addEventListener("touchstart", event => {
-  swipeStart = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null;
-}, { passive: true });
-tiles.addEventListener("touchend", event => {
-  if (!swipeStart) return;
-  const [x, y] = swipeStart;
-  swipeStart = null;
-  const dx = event.changedTouches[0].clientX - x;
-  const dy = event.changedTouches[0].clientY - y;
-  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
-  suppressTap = true;
-  setPage(dx < 0 ? 1 : -1);
-  setTimeout(() => { suppressTap = false; }, 350);
-}, { passive: true });
-tiles.addEventListener("click", event => { if (suppressTap) event.stopImmediatePropagation(); }, true);
+
+const previous = get("#previous");
+const next = get("#next");
+
+function updateShelfArrows() {
+  const end = Math.max(0, tiles.scrollWidth - tiles.clientWidth);
+  previous.disabled = tiles.scrollLeft <= 1;
+  next.disabled = tiles.scrollLeft >= end - 1;
+}
+
+function moveShelf(direction) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  tiles.scrollBy({ left: tiles.clientWidth * direction, behavior: reducedMotion ? "instant" : "smooth" });
+}
+
+previous.onclick = () => moveShelf(-1);
+next.onclick = () => moveShelf(1);
+tiles.addEventListener("scroll", updateShelfArrows, { passive: true });
+window.addEventListener("resize", updateShelfArrows);
 for (const item of categoryButtons) item.onclick = () => {
   categoryButtons.forEach(control => control.setAttribute("aria-pressed", String(item === control)));
-  page = 0;
   render();
 };
-search.oninput = () => { page = 0; render(); };
+search.oninput = render;
 
 function reset() {
   cleanup();

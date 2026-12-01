@@ -35,8 +35,13 @@
       </nav>
       <label><span class="sr-only">Search games</span><input id="search" type="search" placeholder="Search games…"></label>
     </div>
-    <div id="tiles"></div>
-    <div class="pagination"><button id="previous" aria-label="Previous game page">←</button><span id="page" aria-live="polite"></span><button id="next" aria-label="Next game page">→</button></div>
+    <div class="shelf">
+      <div id="tiles" aria-label="Game shelf"></div>
+      <div class="shelf-arrows">
+        <button id="next" aria-label="Scroll games right" aria-controls="tiles">❯</button>
+        <button id="previous" aria-label="Scroll games left" aria-controls="tiles">❮</button>
+      </div>
+    </div>
   </section>
 </main>
 <footer class="club-footer" aria-label="Lobby navigation">
