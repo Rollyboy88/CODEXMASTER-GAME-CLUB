@@ -23,6 +23,7 @@ import io.flutter.plugin.platform.PlatformViewFactory;
 
 public final class MainActivity extends FlutterActivity {
     private static final String HOST = "arcade.invalid";
+    private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
     private static final Uri SUPPORT_URL = Uri.parse("https://raj.lvgames.shop/");
     private ArcadeView arcade;
 
@@ -92,7 +93,7 @@ public final class MainActivity extends FlutterActivity {
                     if (isArcade(request)) return false;
                     Uri url = request.getUrl();
                     if (request.isForMainFrame() && request.hasGesture()
-                            && SUPPORT_URL.equals(url)) {
+                            && (SUPPORT_URL.equals(url) || BUILDS_URL.equals(url))) {
                         openInBrowser(url);
                     }
                     return true;

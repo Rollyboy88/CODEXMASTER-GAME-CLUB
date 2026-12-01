@@ -45,6 +45,7 @@ function store(key, value) {
 
 let guestActive = stored("codexmaster-guest-active", false);
 let sortOrder = stored("codexmaster-sort", "featured");
+let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
 const recordsKey = () => guestActive ? "codexmaster-guest-records" : "codexmaster-arcade-records";
 const vaultKey = () => guestActive ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
@@ -120,18 +121,32 @@ function shuffle(values, random = Math.random) {
   }
   return result;
 }
+function orderedThemes() {
+  const games = [...themes];
+  if (sortOrder === "name") games.sort(([a], [b]) => gameName(a).localeCompare(gameName(b), language, { numeric: true }));
+  if (sortOrder === "unfinished") games.sort(([a], [b]) => Number(Object.hasOwn(records, a)) - Number(Object.hasOwn(records, b)));
+  if (sortOrder === "custom") {
+    const first = new Map(customOrder.map((name, index) => [name, index]));
+    games.sort(([a], [b]) => (first.get(a) ?? themes.length) - (first.get(b) ?? themes.length));
+  }
+  return games;
+}
+
+function decorateTile(tile, theme) {
+  const [,,,color,,, art = baseGames.indexOf(theme)] = theme;
+  tile.className = theme === dragonTiger ? "tile duel-tile" : "tile";
+  tile.style.setProperty("--tone", color);
+  tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
+  tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
+}
+
 function render() {
   const query = search.value.trim().toLowerCase();
-  const matching = themes.filter(([name]) => name.toLowerCase().includes(query) || gameName(name).toLowerCase().includes(query));
-  if (sortOrder === "name") matching.sort(([a], [b]) => gameName(a).localeCompare(gameName(b), language, { numeric: true }));
-  if (sortOrder === "unfinished") matching.sort(([a], [b]) => Number(Object.hasOwn(records, a)) - Number(Object.hasOwn(records, b)));
+  const matching = orderedThemes().filter(([name]) => name.toLowerCase().includes(query) || gameName(name).toLowerCase().includes(query));
   tiles.replaceChildren(...matching.map(theme => {
-    const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
+    const [name, icon, type] = theme;
     const tile = button("", () => openGame(theme));
-    tile.className = theme === dragonTiger ? "tile duel-tile" : "tile";
-    tile.style.setProperty("--tone", color);
-    tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
-    tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
+    decorateTile(tile, theme);
     const artwork = node("span", icon);
     artwork.setAttribute("aria-hidden", "true");
     tile.append(artwork, node("strong", gameName(name)), node("small", tr(type)));
@@ -292,14 +307,16 @@ drawer.addEventListener("click", event => {
   }
 });
 
+function selectLanguage(code) {
+  language = code;
+  try { localStorage.setItem("codexmaster-language", language); } catch {}
+  translatePage();
+  renderProfile();
+  render();
+}
+
 for (const option of document.querySelectorAll("[data-language]")) {
-  option.onclick = () => {
-    language = option.dataset.language;
-    try { localStorage.setItem("codexmaster-language", language); } catch {}
-    translatePage();
-    renderProfile();
-    render();
-  };
+  option.onclick = () => selectLanguage(option.dataset.language);
 }
 
 function drawerPage(title) {
@@ -309,73 +326,231 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-function showHelp(title) {
-  drawerPage(title);
-  board.append(node("p", tr("Swipe sideways to browse. Tap a tile to start and follow the instructions for that challenge.")));
+const appVersion = "3.3.0";
+
+function guideFor(play) {
+  if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
+  if (play === slide) return ["Move a tile next to the gap. Put the numbers in order with the gap last.", "1  2  3   /   4  5  6   /   7  8  –"];
+  if (play === timing) return ["Tap Hit when the moving marker enters the green zone. The required hits are shown in each challenge.", "│──── 🟩 ────│"];
+  if (play === order) return ["Tap the lowest remaining item, then continue in ascending order. Ace counts as low.", "A  →  2  →  3  →  4"];
+  if (play === lights) return ["Tap a light to toggle it and its edge neighbors. Turn all lights off to finish.", "○  ✦  ○   /   ✦  ✦  ✦   /   ○  ✦  ○"];
+  return ["Compare the two visible cards. Pick the higher rank or Equal. Ace counts as low.", "🐉  J♠   <   K♥  🐅"];
 }
 
-get("#menu-help").onclick = () => showHelp("How to play");
+get("#menu-help").onclick = () => {
+  drawerPage("How to play");
+  board.className = "guide-layout";
+  const topics = node("nav", "");
+  topics.className = "guide-topics";
+  topics.setAttribute("aria-label", tr("Game guides"));
+  const guide = node("section", "");
+  guide.className = "guide-content";
+  function show(active, title, description, example, theme) {
+    for (const topic of topics.children) topic.setAttribute("aria-pressed", String(topic === active));
+    const illustration = node("div", example);
+    illustration.className = "guide-example";
+    guide.replaceChildren(node("h3", title), node("p", tr(description)), illustration);
+    if (theme) guide.append(button(tr("Play {0}", title), () => openGame(theme), true));
+    guide.scrollTop = 0;
+  }
+  for (const theme of [featured, dragonTiger, ...baseGames.slice(1)]) {
+    const label = gameName(theme[0]);
+    const topic = button(label, () => show(topic, label, ...guideFor(theme[4]), theme));
+    topics.append(topic);
+  }
+  for (const [label, description, example] of [
+    ["Rummy sequences", "A sequence uses three or more consecutive cards of the same suit.", "3♥  4♥  5♥"],
+    ["Rummy sets", "A set uses three or four cards of the same rank in different suits.", "8♠  8♥  8♦"],
+  ]) {
+    const topic = button(tr(label), () => show(topic, tr(label), description, example));
+    topics.append(topic);
+  }
+  board.append(topics, guide);
+  topics.firstElementChild.click();
+};
+
 get("#menu-sort").onclick = () => {
   drawerPage("Custom sorting");
-  for (const [key, label] of [["featured", "Featured order"], ["name", "Name A–Z"], ["unfinished", "Unfinished first"]]) {
-    const choice = button(tr(label), () => {
-      sortOrder = key;
-      store("codexmaster-sort", key);
-      render();
-      dialog.close();
-    });
-    choice.disabled = sortOrder === key;
-    controls.append(choice);
+  const draft = [...orderedThemes()].slice(0, 8);
+  const slots = node("div", "");
+  slots.className = "order-slots";
+  const modes = node("select", "");
+  modes.setAttribute("aria-label", tr("Sorting mode"));
+  for (const [key, label] of [["custom", "Custom order"], ["featured", "Featured order"], ["name", "Name A–Z"], ["unfinished", "Unfinished first"]]) {
+    const option = node("option", tr(label));
+    option.value = key;
+    modes.append(option);
   }
+  modes.value = "custom";
+  modes.onchange = () => { slots.hidden = modes.value !== "custom"; };
+  const previews = [];
+  const fields = draft.map((theme, index) => {
+    const slot = node("label", tr("Slot {0}", index + 1));
+    const preview = node("span", "");
+    decorateTile(preview, theme);
+    preview.setAttribute("aria-hidden", "true");
+    previews.push(preview);
+    const select = node("select", "");
+    for (const candidate of themes) {
+      const choice = node("option", gameName(candidate[0]));
+      choice.value = candidate[0];
+      select.append(choice);
+    }
+    select.value = theme[0];
+    select.onchange = () => {
+      const replacement = themes.find(candidate => candidate[0] === select.value);
+      const other = draft.indexOf(replacement);
+      if (other !== -1 && other !== index) {
+        draft[other] = draft[index];
+        fields[other].value = draft[other][0];
+        decorateTile(previews[other], draft[other]);
+      }
+      draft[index] = replacement;
+      decorateTile(preview, replacement);
+    };
+    slot.append(preview, select);
+    slots.append(slot);
+    return select;
+  });
+  board.append(modes, slots);
+  controls.append(button(tr("Save"), () => {
+    sortOrder = modes.value;
+    customOrder = draft.map(theme => theme[0]);
+    store("codexmaster-sort", sortOrder);
+    store("codexmaster-custom-order", customOrder);
+    render();
+    dialog.close();
+  }, true), button(tr("Cancel"), () => dialog.close()));
 };
 
+const updatesUrl = "https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions";
 get("#menu-updates").onclick = () => {
-  drawerPage("Check for Updates");
-  const url = node("input", "");
-  url.readOnly = true;
-  url.className = "update-url";
-  url.value = "https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions";
-  url.setAttribute("aria-label", tr("Build page"));
-  url.onclick = () => url.select();
-  board.append(node("p", tr("Installed version: {0}", "3.2.1")),
-    node("p", tr("Open the Codexmaster build page in a browser to check for newer APKs.")), url);
+  drawerPage("Version Update");
+  const link = node("a", tr("Open build page"));
+  link.href = updatesUrl;
+  link.className = "update-link";
+  board.append(node("p", tr("Installed version: {0}", appVersion)),
+    node("p", tr("Open the Codexmaster build page in a browser to check for newer APKs.")), link);
 };
 
-get("#menu-settings").onclick = () => {
-  drawerPage("Settings");
+let soundVolume = stored("codexmaster-sound", 30);
+let musicVolume = stored("codexmaster-music", 0);
+let audio;
+let musicTimer;
+let melodyIndex = 0;
+const melody = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 293.66];
+
+function playTone(frequency, volume, duration) {
+  if (!volume || document.hidden || !window.AudioContext) return;
+  try {
+    audio ??= new window.AudioContext();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(Math.min(100, volume) / 1600, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  } catch {}
+}
+
+function syncMusic() {
+  clearInterval(musicTimer);
+  if (!musicVolume || document.hidden) return;
+  playTone(melody[melodyIndex++ % melody.length], musicVolume * .6, .48);
+  musicTimer = setInterval(() => playTone(melody[melodyIndex++ % melody.length], musicVolume * .6, .48), 700);
+}
+
+document.addEventListener("visibilitychange", syncMusic);
+document.addEventListener("click", event => {
+  if (event.target.closest("button:not(:disabled)")) playTone(480, soundVolume, .07);
+}, true);
+document.addEventListener("click", () => {
+  if (musicVolume) syncMusic();
+}, { once: true });
+
+function renderSettings() {
+  get("#title").textContent = tr("Settings");
+  const rows = [
+    ["Sound", "🔊", soundVolume, value => { soundVolume = value; store("codexmaster-sound", value); playTone(480, value, .09); }],
+    ["Music", "♫", musicVolume, value => { musicVolume = value; store("codexmaster-music", value); syncMusic(); }],
+  ];
+  board.replaceChildren(...rows.map(([name, icon, value, save]) => {
+    const label = node("label", icon + " " + tr(name));
+    label.className = "audio-row";
+    const slider = node("input", "");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.value = value;
+    slider.oninput = () => save(Number(slider.value));
+    label.append(slider);
+    return label;
+  }));
+  const languages = node("div", "");
+  languages.className = "language-options";
+  for (const [code, label] of [["en", "English"], ["hi", "हिंदी"]]) {
+    const option = button(label, () => { selectLanguage(code); renderSettings(); });
+    option.lang = code;
+    option.setAttribute("aria-pressed", String(code === language));
+    languages.append(option);
+  }
   const field = node("input", "");
   field.type = "checkbox";
   field.checked = smoothScroll;
-  field.onchange = () => {
-    smoothScroll = field.checked;
-    store("codexmaster-smooth-scroll", smoothScroll);
-  };
-  const label = node("label", tr("Smooth game shelf scrolling"));
-  label.className = "settings-toggle";
-  label.prepend(field);
-  board.append(label);
-  controls.append(button(tr("Earn Points"), showEarnPoints), button(tr("Personal Records"), showRecords));
+  field.onchange = () => { smoothScroll = field.checked; store("codexmaster-smooth-scroll", smoothScroll); };
+  const toggle = node("label", tr("Smooth game shelf scrolling"));
+  toggle.className = "settings-toggle";
+  toggle.prepend(field);
+  board.append(languages, toggle, node("p", tr("Installed version: {0}", appVersion)));
+  controls.replaceChildren(button(tr("Earn Points"), showEarnPoints), button(tr("Personal Records"), showRecords));
+}
+
+get("#menu-settings").onclick = () => {
+  drawerPage("Settings");
+  renderSettings();
 };
 
 get("#menu-account").onclick = () => {
-  drawerPage("Switch Account");
-  board.append(node("p", tr("Choose a profile saved on this device. Each profile has its own records and points.")));
-  for (const [guest, fallback] of [[false, "Player Codex"], [true, "Local Guest"]]) {
-    const account = stored(guest ? "codexmaster-guest" : "codexmaster-player", null);
-    const display = account ? (account.name === fallback ? tr(fallback) : account.name) : tr("Create guest profile");
-    const choice = button(display + (guest === guestActive ? " · " + tr("Active") : ""), () => {
-      guestActive = guest;
-      store("codexmaster-guest-active", guest);
-      loadProfile();
-      records = stored(recordsKey(), {});
-      vaultPoints = stored(vaultKey(), 0);
-      renderProfile();
-      render();
-      dialog.close();
-    });
-    choice.disabled = guest === guestActive;
-    controls.append(choice);
+  drawerPage("Select Account");
+  board.className = "account-picker";
+  const label = node("label", tr("Local profiles"));
+  const picker = node("select", "");
+  picker.setAttribute("aria-label", tr("Local profiles"));
+  const detail = node("p", "");
+  function refresh() {
+    const account = stored(picker.value === "guest" ? "codexmaster-guest" : "codexmaster-player", null);
+    detail.textContent = account ? tr("ID {0}", account.id) : tr("Create guest profile");
   }
+  for (const [key, fallback] of [["main", "Player Codex"], ["guest", "Local Guest"]]) {
+    const account = stored(key === "guest" ? "codexmaster-guest" : "codexmaster-player", null);
+    const choice = node("option", account && account.name !== fallback ? account.name : tr(fallback));
+    choice.value = key;
+    picker.append(choice);
+  }
+  picker.value = guestActive ? "guest" : "main";
+  picker.onchange = refresh;
+  label.append(picker);
+  board.append(label, detail, node("p", tr("Choose a profile saved on this device. Each profile has its own records and points.")));
+  refresh();
+  controls.append(button(tr("Continue"), () => {
+    guestActive = picker.value === "guest";
+    store("codexmaster-guest-active", guestActive);
+    loadProfile();
+    records = stored(recordsKey(), {});
+    vaultPoints = stored(vaultKey(), 0);
+    renderProfile();
+    render();
+    dialog.close();
+  }, true), button(tr("Other Account"), () => {
+    picker.value = picker.value === "guest" ? "main" : "guest";
+    refresh();
+    picker.focus();
+  }));
 };
 
 get("#edit-profile").onclick = () => {

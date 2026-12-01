@@ -56,6 +56,20 @@ const hindi = {
   "Build page":"बिल्ड पेज", "Smooth game shelf scrolling":"गेम सूची की स्मूद स्क्रॉलिंग",
   "Choose a profile saved on this device. Each profile has its own records and points.":"इस डिवाइस पर सहेजी प्रोफ़ाइल चुनें। हर प्रोफ़ाइल के अपने रिकॉर्ड और अंक हैं।",
   "Local Guest":"लोकल गेस्ट", "Create guest profile":"गेस्ट प्रोफ़ाइल बनाएँ", "Active":"सक्रिय",
+  "Game guides":"खेलों की गाइड", "Rummy sequences":"रम्मी के क्रम", "Rummy sets":"रम्मी के सेट",
+  "A sequence uses three or more consecutive cards of the same suit.":"एक क्रम में एक ही सूट के कम से कम तीन लगातार कार्ड होते हैं।",
+  "A set uses three or four cards of the same rank in different suits.":"एक सेट में अलग-अलग सूट के एक ही रैंक वाले तीन या चार कार्ड होते हैं।",
+  "Turn over two cards at a time. Remember their positions and match all pairs.":"एक बार में दो कार्ड पलटें। उनकी जगह याद रखें और सभी जोड़ियाँ मिलाएँ।",
+  "Move a tile next to the gap. Put the numbers in order with the gap last.":"खाली जगह के पास की टाइल सरकाएँ। सभी अंक क्रम में रखें और खाली जगह आखिर में छोड़ें।",
+  "Tap Hit when the moving marker enters the green zone. The required hits are shown in each challenge.":"निशान हरे हिस्से में आए तो हिट दबाएँ। ज़रूरी हिट हर चुनौती में दिखती हैं।",
+  "Tap the lowest remaining item, then continue in ascending order. Ace counts as low.":"सबसे छोटी बची चीज़ से शुरू करके बढ़ते क्रम में चुनें। इक्का सबसे छोटा है।",
+  "Tap a light to toggle it and its edge neighbors. Turn all lights off to finish.":"बत्ती दबाने से वह और उसके किनारे वाली बत्तियाँ बदलती हैं। सभी बत्तियाँ बुझाएँ।",
+  "Compare the two visible cards. Pick the higher rank or Equal. Ace counts as low.":"दोनों दिख रहे कार्ड की तुलना करें। बड़ा रैंक या बराबर चुनें। इक्का सबसे छोटा है।",
+  "Sorting mode":"क्रम का तरीका", "Custom order":"अपना क्रम", "Slot {0}":"स्थान {0}", "Cancel":"रद्द करें",
+  "Version Update":"संस्करण अपडेट", "Open build page":"बिल्ड पेज खोलें",
+  "Sound":"ध्वनि", "Music":"संगीत", "Select Account":"प्रोफ़ाइल चुनें", "Local profiles":"लोकल प्रोफ़ाइल",
+  "Continue":"जारी रखें", "Other Account":"दूसरी प्रोफ़ाइल",
+
 };
 
 let language = "en";

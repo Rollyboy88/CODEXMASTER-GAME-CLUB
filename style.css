@@ -130,3 +130,20 @@ dialog::backdrop{background:#070315df}
 #more-drawer[open]{display:flex;flex-direction:column}
 .drawer-service{margin-top:auto;display:grid;justify-items:center;gap:4px;padding-top:10px;text-align:center;color:var(--gold)}
 .drawer-service a{max-width:100%;color:#e5c3ff;font-size:.83rem;overflow-wrap:anywhere}
+
+#board.guide-layout{grid-template-columns:minmax(108px,.8fr) minmax(0,2fr);max-width:none;gap:8px}
+.guide-topics,.guide-content{max-height:59dvh;overflow:auto;overscroll-behavior:contain}
+.guide-topics{display:grid;align-content:start;gap:4px;padding:4px}
+.guide-topics button{text-align:left;font-size:.84rem}
+.guide-topics button[aria-pressed=true]{background:#613e91;color:#ffe4a6;border-color:#f9ce77}
+.guide-content{padding:8px;background:#231947;border-radius:12px}
+.guide-content h3{margin:0;color:#ffdf95}.guide-example{font-size:clamp(1rem,4vmin,1.7rem);padding:10px;margin:8px 0 12px;background:#17243f;border-radius:8px}
+.order-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.order-slots[hidden]{display:none}
+.order-slots label,.account-picker label{display:grid;gap:4px}
+#board select{width:100%;background:#241436;color:#fff5fd;border:1px solid #9e76bf;border-radius:8px;padding:7px;font:inherit}
+.audio-row{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:8px}
+.audio-row input{width:100%;accent-color:#ffd278;padding:0}
+.update-link{color:#ffe28e;justify-self:start;padding:8px;border:1px solid #b77b66;border-radius:8px}
+.order-slots label{min-width:0}.order-slots .tile{min-height:30px;aspect-ratio:2.4}
+@media(orientation:landscape){.order-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
