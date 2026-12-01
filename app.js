@@ -31,7 +31,6 @@ const splash = get("#splash");
 const board = get("#board");
 const controls = get("#controls");
 const status = get("#status");
-const categoryButtons = [...document.querySelectorAll("#categories button")];
 const search = get("#search");
 
 let cleanup = () => {};
@@ -92,9 +91,8 @@ function shuffle(values, random = Math.random) {
   return result;
 }
 function render() {
-  const category = categoryButtons.find(item => item.getAttribute("aria-pressed") === "true").dataset.category;
   const query = search.value.trim().toLowerCase();
-  const matching = themes.filter(([name,,group]) => (category === "All" || category === group) && name.toLowerCase().includes(query));
+  const matching = themes.filter(([name]) => name.toLowerCase().includes(query));
   tiles.replaceChildren(...matching.map(theme => {
     const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
@@ -130,10 +128,6 @@ previous.onclick = () => moveShelf(-1);
 next.onclick = () => moveShelf(1);
 tiles.addEventListener("scroll", updateShelfArrows, { passive: true });
 window.addEventListener("resize", updateShelfArrows);
-for (const item of categoryButtons) item.onclick = () => {
-  categoryButtons.forEach(control => control.setAttribute("aria-pressed", String(item === control)));
-  render();
-};
 search.oninput = render;
 
 function reset() {
@@ -172,17 +166,13 @@ window.closeArcadeGame = () => {
 get("#close").onclick = window.closeArcadeGame;
 dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
 get("#featured-play").onclick = () => openGame(featured);
-get("#footer-records").onclick = () => {
+function showRecords() {
   reset();
   get("#title").textContent = "Personal Records";
   Object.entries(records).forEach(([name, result]) => board.append(node("p", name + " · " + result.score + " " + result.unit)));
   if (!board.children.length) board.append(node("p", "Complete a game to set your first record."));
-  dialog.showModal();
-};
-get("#lobby-back").onclick = () => {
-  search.value = "";
-  categoryButtons[0].click();
-};
+  if (!dialog.open) dialog.showModal();
+}
 
 get("#edit-profile").onclick = () => {
   reset();
@@ -210,6 +200,7 @@ get("#edit-profile").onclick = () => {
     dialog.close();
   };
   board.append(form);
+  controls.append(button("Personal Records", showRecords));
   dialog.showModal();
   field.focus();
 };
@@ -218,13 +209,10 @@ get("#surprise").onclick = () => openGame(shuffle(themes)[0]);
 for (const shortcut of document.querySelectorAll("[data-game]")) {
   shortcut.onclick = () => openGame(themes.find(theme => theme[0] === shortcut.dataset.game));
 }
-for (const shortcut of document.querySelectorAll("[data-filter]")) {
-  shortcut.onclick = () => {
-    search.value = "";
-    categoryButtons.find(item => item.dataset.category === shortcut.dataset.filter).click();
-    get("#categories").scrollIntoView({ block: "nearest" });
-  };
-}
+get("#all-games").onclick = () => {
+  search.value = "";
+  render();
+};
 
 const rule = text => { get("#instructions").textContent = text; };
 
