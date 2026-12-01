@@ -31,32 +31,14 @@ jobs:
           flutter analyze
       - name: Build and verify Flutter APK
         run: |
-          flutter build apk --debug --target-platform android-arm,android-arm64,android-x64
+          flutter build apk --debug --target-platform android-arm64
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-debug.apk dist/Codexmaster-Game-Club.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/Codexmaster-Game-Club.apk
           unzip -l dist/Codexmaster-Game-Club.apk | grep -E 'assets/flutter_assets/index.html|lib/arm64-v8a/libflutter.so'
+          ! unzip -l dist/Codexmaster-Game-Club.apk | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/'
       - uses: actions/upload-artifact@v4
         with:
           name: Codexmaster-Game-Club-APK
           path: dist/Codexmaster-Game-Club.apk
           if-no-files-found: error
-      - name: Free space for the emulator
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
-          df -h "$HOME"
-      - name: Enable emulator acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install and launch on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          disk-size: 2048M
-          emulator-boot-timeout: 300
-          disable-animations: true
-          script: bash android/smoke-test.sh

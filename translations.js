@@ -152,6 +152,12 @@ const hindi = {
   "Help your invited players share their own invite links with friends.":"अपने आमंत्रित खिलाड़ियों को उनके खुद के लिंक शेयर करने में मदद करें।",
   "How to get commission from your affiliates?":"सहयोगियों से कमीशन कैसे पाएं?",
   "Affiliate activity automatically counts toward your daily ranking and cash rewards.":"सहयोगियों की गतिविधि अपने आप आपकी दैनिक रैंकिंग और कैश इनाम में जुड़ती है।",
+  "ADD":"जोड़ें", "Total Bet":"कुल दांव", "Player":"खिलाड़ी", "Tie":"टाई",
+  "Place your bets":"अपना दांव लगाएँ", "Bet Stops":"दांव बंद",
+  "DRAGON WIN!":"ड्रैगन जीता!", "TIGER WIN!":"टाइगर जीता!", "TIE WIN!":"टाई हुई!",
+  "You won ₹{0}!":"आप ₹{0} जीते!", "Wait for the next round to bet.":"दांव लगाने के लिए अगले राउंड का इंतज़ार करें।",
+  "Insufficient balance — choose a smaller chip or tap ADD.":"बैलेंस कम है — छोटा चिप चुनें या ADD दबाएँ।",
+  "Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!":"ड्रैगन बनाम टाइगर: ड्रैगन (2x), टाइगर (2x), या टाई (9x) चुनें। बड़ा कार्ड जीतता है!",
 };
 
 let language = "en";
