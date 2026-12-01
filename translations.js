@@ -160,6 +160,16 @@ const hindi = {
   "Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!":"ड्रैगन बनाम टाइगर: ड्रैगन (2x), टाइगर (2x), या टाई (9x) चुनें। बड़ा कार्ड जीतता है!",
   "VIP 3":"VIP 3", "Rules":"नियम", "Last Results":"पिछले नतीजे", "Lv.1":"स्तर 1",
   "DRAGON":"ड्रैगन", "TIE":"टाई", "TIGER":"टाइगर",
+  "Wallet":"वॉलेट", "Auto Bet":"ऑटो दांव", "Repeat":"दोहराएँ",
+  "Insufficient balance — choose a smaller chip or tap Wallet.":"बैलेंस कम है — छोटा चिप चुनें या वॉलेट दबाएँ।",
+  "Place a bet first to repeat next round.":"अगले राउंड में दोहराने के लिए पहले दांव लगाएँ।",
+  "Official Site":"आधिकारिक साइट", "OPEN":"खोलें", "Version":"संस्करण",
+  "Last login {0}":"अंतिम लॉगिन {0}", "New account · Rs 10":"नया अकाउंट · Rs 10",
+  "Support":"सहायता", "Offline arcade mode":"ऑफ़लाइन आर्केड मोड",
+  "By logging in You Accept That You are 18+ and Agree to Our":"लॉगिन करके आप स्वीकार करते हैं कि आपकी उम्र 18+ है और आप हमारी इन शर्तों से सहमत हैं:",
+  "and":"और", "Privacy Policy":"गोपनीयता नीति",
+  "18+ entertainment arcade. All balances stay local on this device.":"18+ मनोरंजन आर्केड। सभी बैलेंस इसी डिवाइस पर सुरक्षित रहते हैं।",
+  "Your profiles and mobile keys stay stored locally on this device.":"आपकी प्रोफ़ाइल और मोबाइल कुंजी इसी डिवाइस पर स्थानीय रूप से सहेजी जाती हैं।",
 };
 
 let language = "en";

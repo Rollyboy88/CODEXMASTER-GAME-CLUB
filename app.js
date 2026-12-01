@@ -819,11 +819,13 @@ function openDragonTigerArena() {
   const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
   const suitNames = ["spades", "hearts", "diamonds", "clubs"];
   const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
-  const chipValues = [10, 50, 100, 500, 1000, 5000, 10000];
+  const chipList = [[10, "10"], [50, "50"], [100, "100"], [500, "500"], [1000, "1K"], [5000, "5K"]];
   let selectedChip = 10;
   let phase = "betting";
   let seconds = 12;
-  const dtHistory = ["D", "T", "T", "D", "D", "T", "T", "D", "T", "D", "T", "D"];
+  let autoBet = false;
+  let prevBets = { D: 0, TIE: 0, T: 0 };
+  const dtHistory = ["D", "T", "T", "D", "D", "T", "T", "D", "D", "T", "D", "T", "T", "D", "D"];
   const myBets = { D: 0, TIE: 0, T: 0 };
   const totalBets = { D: 0, TIE: 0, T: 0 };
 
@@ -846,20 +848,7 @@ function openDragonTigerArena() {
     intervals.forEach(clearInterval);
   };
 
-  // Temple decor (curtains, hanging banners, lanterns)
-  const decor = el("div", "dt-temple-decor");
-  const dBanner = el("div", "dt-banner-hang left", "🐉");
-  const tBanner = el("div", "dt-banner-hang right", "🐅");
-  decor.append(
-    el("div", "dt-drape left"),
-    el("div", "dt-drape right"),
-    dBanner,
-    tBanner,
-    el("div", "dt-lantern left"),
-    el("div", "dt-lantern right")
-  );
-
-  // Top bar: Left ID + VIP 3 | Center Crown Dragon Tiger | Right Bonus, History, Rules, Settings
+  // Top bar: Left ID + VIP 3 | Center Dragon Tiger | Right Wallet, Bonus, History, Rules, Settings
   const topbar = el("div", "dt-topbar");
   const topLeft = el("div", "dt-top-left");
   const backBtn = button("❮", closeHubScreen);
@@ -888,6 +877,7 @@ function openDragonTigerArena() {
     showToast(`${tr("Dragon")}: ${dTotal} · ${tr("Tiger")}: ${tTotal} · ${tr("Tie")}: ${tieTotal}`);
   }
   const topActions = [
+    ["👛", tr("Wallet"), () => openAddCashScreen(500, openDragonTigerArena)],
     ["🎁", tr("Bonus"), () => { closeHubScreen(); openBonusModal(); }],
     ["🕒", tr("History"), () => showToast(roundLog.length ? roundLog.slice(0, 3).join(" | ") : tr("Last Results") + ": " + dtHistory.slice(-6).join(" "))],
     ["📄", tr("Rules"), () => showToast(tr("Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!"))],
@@ -901,77 +891,8 @@ function openDragonTigerArena() {
   }
   topbar.append(topLeft, titleCrest, topRight);
 
-  // Fighters (static glowing art matching screenshot)
-  const dragonSvg = `<svg viewBox="0 0 260 155" aria-hidden="true">
-    <defs><linearGradient id="dgNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
-    <path d="M18 140 Q58 94 102 108 Q138 118 152 84 Q166 54 196 48 L228 58 L210 74 L178 78 Q162 114 148 136 Q106 154 18 140 Z" fill="url(#dgNeon)" stroke="#bae6fd" stroke-width="2.2"/>
-    <path d="M148 52 L124 18 L156 42 L144 12 L170 40" fill="#93c5fd" stroke="#e0f2fe" stroke-width="1.6"/>
-    <path d="M178 78 L224 84 L208 98 L170 90 Z" fill="#1e3a8a" stroke="#7dd3fc" stroke-width="1.8"/>
-    <path d="M188 68 L194 78 L200 68 M206 68 L212 78 L218 68" fill="#fff"/>
-    <ellipse cx="195" cy="54" rx="5.5" ry="3.5" fill="#fef08a"/>
-    <path d="M216 58 Q240 48 252 56 M212 66 Q236 70 248 80" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-linecap="round"/>
-  </svg>`;
-
-  const tigerSvg = `<svg viewBox="0 0 260 155" aria-hidden="true">
-    <defs><linearGradient id="tgNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="45%" stop-color="#f97316"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
-    <path d="M242 140 Q200 94 156 88 Q120 82 94 64 L74 102 Q108 138 164 148 Z" fill="url(#tgNeon)" stroke="#fed7aa" stroke-width="2.2"/>
-    <path d="M126 88 L136 118 M152 90 L160 128 M178 96 L184 134" stroke="#291105" stroke-width="5" stroke-linecap="round" opacity=".82"/>
-    <path d="M114 40 Q82 24 48 44 L44 68 L98 76 Q116 62 114 40 Z" fill="url(#tgNeon)" stroke="#ffedd5" stroke-width="2"/>
-    <path d="M96 74 L48 80 L60 98 L102 90 Z" fill="#c2410c" stroke="#fed7aa" stroke-width="1.8"/>
-    <path d="M54 68 L60 78 L66 68 M74 68 L80 78 L86 68" fill="#fff"/>
-    <ellipse cx="70" cy="52" rx="5.5" ry="3.5" fill="#fef08a"/>
-    <path d="M48 64 L22 58 M48 70 L20 71 M48 76 L24 82" stroke="#fff7ed" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
-  </svg>`;
-
   const stageWrap = el("div", "dt-stage-wrap");
-  const duelRow = el("div", "dt-duel-row");
-  const dragonWrap = el("div", "dt-fighter");
-  dragonWrap.innerHTML = dragonSvg;
-  const tigerWrap = el("div", "dt-fighter");
-  tigerWrap.innerHTML = tigerSvg;
-  const vsBox = el("div", "dt-vs-box");
-  const timerPill = el("div", "dt-timer-pill", "12s");
-  vsBox.append(el("div", "dt-vs-mark", "VS"), timerPill);
-  duelRow.append(dragonWrap, vsBox, tigerWrap);
-
-  // Last Results bead bar
-  const resultsBar = el("div", "dt-results-bar");
-  const beadsRow = el("div", "dt-beads");
-  const chartBtn = button("📊", showRoundStats);
-  chartBtn.className = "dt-chart-btn";
-  chartBtn.setAttribute("aria-label", tr("History"));
-  resultsBar.append(el("span", "dt-results-label", tr("Last Results") + " ›"), beadsRow, chartBtn);
-
-  // Oval table + 3 perspective neon betting panels
-  const arenaTable = el("div", "dt-arena-table");
-  const ovalRim = el("div", "dt-oval-rim");
-  const panels = el("div", "dt-panels");
-  const panelMeta = {
-    D: { cls: "dragon", icon: "🐉", name: tr("DRAGON"), odds: "2x" },
-    TIE: { cls: "tie", icon: "♣", name: tr("TIE"), odds: "9x" },
-    T: { cls: "tiger", icon: "🐅", name: tr("TIGER"), odds: "2x" },
-  };
-  const zoneNodes = {};
-  for (const key of ["D", "TIE", "T"]) {
-    const meta = panelMeta[key];
-    const panel = el("div", `dt-panel ${meta.cls}`);
-    panel.setAttribute("role", "button");
-    panel.setAttribute("tabindex", "0");
-    panel.setAttribute("aria-label", `${meta.name} ${meta.odds}`);
-    const emblem = el("div", "dt-panel-emblem", meta.icon);
-    const title = el("div", "dt-panel-name", meta.name);
-    const betPill = el("div", "dt-panel-bet", `0 / 0 · ${meta.odds}`);
-    const pit = el("div", "dt-chip-pit");
-    panel.append(betPill, emblem, title, pit);
-    panel.onclick = () => placePlayerBet(key);
-    panel.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placePlayerBet(key); } };
-    panels.append(panel);
-    zoneNodes[key] = { zone: panel, betPill, pit, odds: meta.odds };
-  }
-  arenaTable.append(ovalRim, panels);
-
-  // Center angled black-and-gold filigree cards on front of oval table
-  const tableCards = el("div", "dt-table-cards");
+  const centerDuel = el("div", "dt-center-duel");
   function makeCard(sideCls) {
     const card = el("div", `dt-card ${sideCls}`);
     const back = el("div", "dt-face dt-back");
@@ -985,26 +906,58 @@ function openDragonTigerArena() {
   }
   const dCard = makeCard("left");
   const tCard = makeCard("right");
-  tableCards.append(dCard.card, tCard.card);
+  const vsBox = el("div", "dt-vs-box");
+  const timerPill = el("div", "dt-timer-pill", "12s");
+  vsBox.append(el("div", "dt-vs-mark", "VS"), timerPill);
+  centerDuel.append(dCard.card, vsBox, tCard.card);
 
-  stageWrap.append(duelRow, resultsBar, arenaTable, tableCards);
+  const resultsBar = el("div", "dt-results-bar");
+  const beadsRow = el("div", "dt-beads");
+  const chartBtn = button("📊", showRoundStats);
+  chartBtn.className = "dt-chart-btn";
+  chartBtn.setAttribute("aria-label", tr("History"));
+  resultsBar.append(beadsRow, chartBtn);
 
-  // Bottom bar: Lv.1 Guest profile + balance + ADD + chip buttons
+  const panels = el("div", "dt-panels");
+  const panelMeta = {
+    D: { cls: "dragon", icon: "🐉", name: tr("DRAGON"), odds: "1:1" },
+    TIE: { cls: "tie", icon: "♠", name: tr("TIE"), odds: "1:8" },
+    T: { cls: "tiger", icon: "🐅", name: tr("TIGER"), odds: "1:1" },
+  };
+  const zoneNodes = {};
+  for (const key of ["D", "TIE", "T"]) {
+    const meta = panelMeta[key];
+    const panel = el("div", `dt-panel ${meta.cls}`);
+    panel.setAttribute("role", "button");
+    panel.setAttribute("tabindex", "0");
+    panel.setAttribute("aria-label", `${meta.name} ${meta.odds}`);
+    const betPill = el("div", "dt-panel-bet", "₹0 / ₹0");
+    const emblem = el("div", "dt-panel-emblem", meta.icon);
+    const title = el("div", "dt-panel-name", meta.name);
+    const oddsEl = el("div", "dt-panel-odds", meta.odds);
+    const pit = el("div", "dt-chip-pit");
+    panel.append(betPill, emblem, title, oddsEl, pit);
+    panel.onclick = () => placePlayerBet(key, selectedChip, chipBtns[selectedChip]);
+    panel.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placePlayerBet(key, selectedChip, chipBtns[selectedChip]); } };
+    panels.append(panel);
+    zoneNodes[key] = { zone: panel, betPill, pit };
+  }
+  stageWrap.append(centerDuel, resultsBar, panels);
+
+  // Bottom bar: Lv.1 profile + balance | chips with arrows | Auto Bet + Repeat
   const bottom = el("div", "dt-bottom");
   const meBox = el("div", "dt-me");
   const meAv = el("div", "dt-id-av", (profile?.name?.[0] || "G").toUpperCase());
   const meMeta = el("div", "dt-me-meta");
   meMeta.append(el("strong", "", profile?.name || tr("Player")), el("small", "", "👑 " + tr("Lv.1")));
   const meBal = el("div", "dt-me-bal", `₹${totalRs()}`);
-  const addBtn = button("", () => openAddCashScreen(500, openDragonTigerArena));
-  addBtn.className = "dt-addbtn";
-  addBtn.append(el("span", "coin-icon", "₹"), el("span", "", tr("ADD")));
-  meBox.append(meAv, meMeta, meBal, addBtn);
+  meBox.append(meAv, meMeta, meBal);
 
+  const chipsBar = el("div", "dt-chips-bar");
   const chipsRow = el("div", "dt-chips");
   const chipBtns = {};
-  for (const val of chipValues) {
-    const b = button(String(val), () => {
+  for (const [val, label] of chipList) {
+    const b = button(label, () => {
       selectedChip = val;
       Object.entries(chipBtns).forEach(([v, btn]) => btn.classList.toggle("selected", Number(v) === val));
     });
@@ -1012,7 +965,23 @@ function openDragonTigerArena() {
     chipsRow.append(b);
     chipBtns[val] = b;
   }
-  bottom.append(meBox, chipsRow);
+  const leftChipArrow = button("◀", () => chipsRow.scrollBy({ left: -80, behavior: "smooth" }));
+  leftChipArrow.className = "dt-chip-arrow";
+  const rightChipArrow = button("▶", () => chipsRow.scrollBy({ left: 80, behavior: "smooth" }));
+  rightChipArrow.className = "dt-chip-arrow";
+  chipsBar.append(leftChipArrow, chipsRow, rightChipArrow);
+
+  const actionsBox = el("div", "dt-bottom-actions");
+  const autoBtn = button("○ " + tr("Auto Bet"), () => {
+    autoBet = !autoBet;
+    autoBtn.classList.toggle("on", autoBet);
+    autoBtn.textContent = (autoBet ? "● " : "○ ") + tr("Auto Bet");
+  });
+  autoBtn.className = "dt-autobet-btn";
+  const repeatBtn = button(tr("Repeat"), () => repeatPreviousBet());
+  repeatBtn.className = "dt-repeat-btn";
+  actionsBox.append(autoBtn, repeatBtn);
+  bottom.append(meBox, chipsBar, actionsBox);
 
   const flyLayer = el("div", "dt-fly-layer");
   const banner = el("div", "dt-banner");
@@ -1026,19 +995,19 @@ function openDragonTigerArena() {
     toastTimer = addTimer(() => { toast.hidden = true; }, 2200);
   }
 
-  hubScreen.replaceChildren(decor, topbar, stageWrap, bottom, flyLayer, banner, toast);
+  hubScreen.replaceChildren(topbar, stageWrap, bottom, flyLayer, banner, toast);
   hubScreen.hidden = false;
 
   function syncHud() {
     meBal.textContent = `₹${totalRs()}`;
     renderPoints();
     for (const k of ["D", "TIE", "T"]) {
-      zoneNodes[k].betPill.textContent = `₹${myBets[k]} / ₹${totalBets[k]} · ${zoneNodes[k].odds}`;
+      zoneNodes[k].betPill.textContent = `₹${myBets[k]} / ₹${totalBets[k]}`;
     }
   }
 
   function renderHistory() {
-    const recent = dtHistory.slice(-12);
+    const recent = dtHistory.slice(-15);
     beadsRow.replaceChildren(...recent.map((item, idx) => el("span", `dt-bead ${item}` + (idx === recent.length - 1 ? " latest" : ""), item)));
   }
 
@@ -1052,12 +1021,13 @@ function openDragonTigerArena() {
     const { pit } = zoneNodes[zoneKey];
     const pitRect = pit.getBoundingClientRect();
     if (!pitRect.width || !pitRect.height) return;
-    const srcRect = sourceEl.getBoundingClientRect();
+    const srcRect = (sourceEl || resultsBar).getBoundingClientRect();
     const coinSize = Math.max(20, Math.min(26, pitRect.width * 0.18));
     const destX = 6 + Math.random() * Math.max(8, pitRect.width - coinSize - 12);
     const destY = 14 + Math.random() * Math.max(8, pitRect.height - coinSize - 24);
+    const label = val >= 1000 ? `${val / 1000}K` : String(val);
 
-    const flyer = el("div", `dt-coin dt-fly-coin c${val}`, String(val));
+    const flyer = el("div", `dt-coin dt-fly-coin c${val}`, label);
     const startX = srcRect.left + srcRect.width / 2 - coinSize / 2;
     const startY = srcRect.top + srcRect.height / 2 - coinSize / 2;
     flyer.style.left = `${startX}px`;
@@ -1074,29 +1044,49 @@ function openDragonTigerArena() {
       flyer.remove();
       if (!alive) return;
       if (pit.children.length > 36) pit.firstChild.remove();
-      const landed = el("div", `dt-coin c${val}`, String(val));
+      const landed = el("div", `dt-coin c${val}`, label);
       landed.style.left = `${destX}px`;
       landed.style.top = `${destY}px`;
       pit.append(landed);
     }, 420);
   }
 
-  function placePlayerBet(zoneKey) {
+  function placePlayerBet(zoneKey, amount, sourceEl) {
+    if (phase !== "betting") {
+      showToast(tr("Wait for the next round to bet."));
+      return false;
+    }
+    if (totalRs() < amount) {
+      showToast(tr("Insufficient balance — choose a smaller chip or tap Wallet."));
+      return false;
+    }
+    wallet.cash -= amount;
+    myBets[zoneKey] += amount;
+    totalBets[zoneKey] += amount;
+    saveWallet();
+    syncHud();
+    spawnFlyingCoin(sourceEl, zoneKey, amount);
+    playTone(620, soundVolume, 0.05);
+    return true;
+  }
+
+  function repeatPreviousBet() {
+    const needed = prevBets.D + prevBets.TIE + prevBets.T;
+    if (needed <= 0) {
+      showToast(tr("Place a bet first to repeat next round."));
+      return;
+    }
     if (phase !== "betting") {
       showToast(tr("Wait for the next round to bet."));
       return;
     }
-    if (totalRs() < selectedChip) {
-      showToast(tr("Insufficient balance — choose a smaller chip or tap ADD."));
+    if (totalRs() < needed) {
+      showToast(tr("Insufficient balance — choose a smaller chip or tap Wallet."));
       return;
     }
-    wallet.cash -= selectedChip;
-    myBets[zoneKey] += selectedChip;
-    totalBets[zoneKey] += selectedChip;
-    saveWallet();
-    syncHud();
-    spawnFlyingCoin(chipBtns[selectedChip], zoneKey, selectedChip);
-    playTone(620, soundVolume, 0.05);
+    for (const k of ["D", "TIE", "T"]) {
+      if (prevBets[k] > 0) placePlayerBet(k, prevBets[k], repeatBtn);
+    }
   }
 
   function startRound() {
@@ -1112,7 +1102,10 @@ function openDragonTigerArena() {
     tCard.card.classList.remove("flipped", "win-glow");
     timerPill.textContent = `${seconds}s`;
     syncHud();
-    showBanner(tr("Place your bets"), 900);
+    showBanner(tr("Place your bets"), 850);
+    if (autoBet && (prevBets.D + prevBets.TIE + prevBets.T) > 0) {
+      addTimer(repeatPreviousBet, 350);
+    }
   }
 
   function resolveRound() {
@@ -1160,6 +1153,7 @@ function openDragonTigerArena() {
       }
 
       const betSum = myBets.D + myBets.TIE + myBets.T;
+      if (betSum > 0) prevBets = { D: myBets.D, TIE: myBets.TIE, T: myBets.T };
       let payout = 0;
       if (winner === "D") payout = myBets.D * 2;
       else if (winner === "T") payout = myBets.T * 2;
@@ -1439,7 +1433,7 @@ function selectLanguage(code) {
   translatePage();
   renderProfile();
   render();
-  if (!accountScreen.hidden) renderSavedPhones();
+  if (!accountScreen.hidden) renderAccountPicker();
 }
 
 for (const option of document.querySelectorAll("[data-language]")) {
@@ -1453,7 +1447,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.9.0";
+const appVersion = "3.10.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1655,22 +1649,37 @@ get("#menu-settings").onclick = () => {
 };
 
 const accountScreen = get("#account-screen");
+const accountPicker = get("#account-saved");
+const accountLastLogin = get("#account-last-login");
+const accountSelectView = get("#account-select-view");
+const accountOtherView = get("#account-other-view");
 const mobileForm = get("#mobile-form");
 const mobileNumber = get("#mobile-number");
-const savedPhonesBox = get("#saved-phones");
 const accountStatus = get("#account-status");
 const lobbySections = document.querySelectorAll(".club-header,.club-lobby,.club-footer");
+const lastLogins = stored("codexmaster-last-logins", {});
 
-function renderSavedPhones() {
-  const entries = Object.entries(savedPhones);
-  if (!entries.length) {
-    savedPhonesBox.hidden = true;
-    savedPhonesBox.replaceChildren();
-    return;
+function renderAccountPicker() {
+  const previous = accountPicker.value || activeAccount;
+  const optionsList = [];
+  for (const [id, lastDigits] of Object.entries(savedPhones)) {
+    optionsList.push([id, tr("Mobile ending {0}", lastDigits)]);
   }
-  savedPhonesBox.hidden = false;
-  savedPhonesBox.replaceChildren(...entries.map(([id, lastDigits]) => button(tr("Mobile ending {0}", lastDigits), () => enterLobby(id))));
+  optionsList.push(["guest", tr("Local Guest")]);
+  accountPicker.replaceChildren(...optionsList.map(([id, label]) => {
+    const opt = node("option", label);
+    opt.value = id;
+    return opt;
+  }));
+  accountPicker.value = optionsList.some(([id]) => id === previous) ? previous : optionsList[0][0];
+  updateLastLoginText();
 }
+
+function updateLastLoginText() {
+  const stamp = lastLogins[accountPicker.value];
+  accountLastLogin.textContent = stamp ? tr("Last login {0}", stamp) : tr("New account · Rs 10");
+}
+accountPicker.onchange = updateLastLoginText;
 
 function showAccountScreen() {
   stopCountdown();
@@ -1688,15 +1697,20 @@ function showAccountScreen() {
   syncMusic();
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
+  accountSelectView.hidden = false;
+  accountOtherView.hidden = true;
   mobileNumber.value = "";
   accountStatus.textContent = "";
-  renderSavedPhones();
+  get("#login-version").textContent = `${tr("Version")} : ${appVersion}`;
+  renderAccountPicker();
 }
 
 function enterLobby(account) {
   activeAccount = account;
   loggedIn = true;
   inGameMusic = false;
+  lastLogins[account] = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  store("codexmaster-last-logins", lastLogins);
   store("codexmaster-active-account", account);
   store("codexmaster-logged-in", true);
   loadProfile();
@@ -1714,7 +1728,23 @@ function enterLobby(account) {
 }
 
 get("#menu-account").onclick = showAccountScreen;
+get("#account-login").onclick = () => enterLobby(accountPicker.value || "guest");
+get("#account-other").onclick = () => {
+  accountSelectView.hidden = true;
+  accountOtherView.hidden = false;
+  accountStatus.textContent = "";
+  mobileNumber.focus();
+};
+get("#account-back").onclick = () => {
+  accountSelectView.hidden = false;
+  accountOtherView.hidden = true;
+  accountStatus.textContent = "";
+};
 get("#account-guest").onclick = () => enterLobby("guest");
+get("#login-support").onclick = () => { accountStatus.textContent = tr("Support") + ": raj.lvgames.shop"; };
+get("#login-site-open").onclick = () => { accountStatus.textContent = "codexmaster.com · " + tr("Offline arcade mode"); };
+get("#login-tc").onclick = () => { accountStatus.textContent = tr("18+ entertainment arcade. All balances stay local on this device."); };
+get("#login-privacy").onclick = () => { accountStatus.textContent = tr("Your profiles and mobile keys stay stored locally on this device."); };
 mobileForm.onsubmit = async event => {
   event.preventDefault();
   const digits = mobileNumber.value.trim().replace(/[\s()-]/g, "");

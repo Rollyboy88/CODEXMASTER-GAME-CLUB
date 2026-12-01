@@ -25,31 +25,59 @@
   </div>
 </dialog>
 <section id="account-screen" hidden aria-labelledby="account-title">
-  <div class="account-panel">
-    <div class="account-top">
-      <div class="account-brand"><span aria-hidden="true">♛</span><div><strong>CODEXMASTER</strong><small data-i18n="Game Club">Game Club</small></div></div>
-      <div class="language-options">
-        <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
-        <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
+  <header class="login-topbar">
+    <div class="login-top-left">
+      <button id="login-support" class="login-support-btn" type="button" aria-label="Service" data-i18n-aria="Service">🎧</button>
+      <div class="login-site-pill">
+        <span class="site-tag" data-i18n="Official Site">Official Site</span>
+        <span class="site-url">https://www.codexmaster.com</span>
+        <button id="login-site-open" class="site-open-btn" type="button" data-i18n="OPEN">OPEN</button>
       </div>
     </div>
-    <h1 id="account-title" data-i18n="Login">Login</h1>
-    <p class="account-subtitle" data-i18n="New accounts start with Rs 10.">New accounts start with Rs 10.</p>
-    <div class="login-methods">
-      <form id="mobile-form" class="login-card">
-        <label for="mobile-number" data-i18n="Mobile number">Mobile number</label>
-        <input id="mobile-number" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="10-digit mobile number" data-i18n-placeholder="10-digit mobile number" required>
-        <div id="saved-phones" class="saved-phones" hidden></div>
-        <button class="primary" type="submit" data-i18n="Login with mobile">Login with mobile</button>
-      </form>
-      <div class="login-divider"><span data-i18n="or">or</span></div>
-      <div class="login-card guest-card">
-        <p data-i18n="Play immediately with a guest profile on this device.">Play immediately with a guest profile on this device.</p>
-        <button id="account-guest" type="button" data-i18n="Login as guest">Login as guest</button>
-      </div>
+    <div class="language-options login-langs">
+      <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
     </div>
-    <p id="account-status" role="status"></p>
+  </header>
+  <div class="login-stage-grid">
+    <div class="login-hero-spacer" aria-hidden="true"></div>
+    <div class="account-panel">
+      <div class="account-head"><span aria-hidden="true">👤</span><h1 id="account-title" data-i18n="Select Account">Select Account</h1></div>
+      <div id="account-select-view" class="account-view">
+        <label class="account-picker-box" for="account-saved">
+          <span class="shield-badge" aria-hidden="true">🛡️</span>
+          <span class="picker-copy">
+            <select id="account-saved" aria-label="Select Account"></select>
+            <small id="account-last-login"></small>
+          </span>
+          <span class="picker-caret" aria-hidden="true">▼</span>
+        </label>
+        <button id="account-login" class="btn-login-green" type="button"><span>⇥</span><span data-i18n="Login">Login</span></button>
+        <div class="login-divider"><span data-i18n="or">or</span></div>
+        <button id="account-other" class="btn-login-blue" type="button"><span>👥</span><span data-i18n="Other Account">Other Account</span></button>
+      </div>
+      <div id="account-other-view" class="account-view" hidden>
+        <form id="mobile-form" class="mobile-login-box">
+          <label for="mobile-number" data-i18n="Mobile number">Mobile number</label>
+          <input id="mobile-number" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="10-digit mobile number" data-i18n-placeholder="10-digit mobile number" required>
+          <button class="btn-login-green" type="submit"><span>⇥</span><span data-i18n="Login with mobile">Login with mobile</span></button>
+        </form>
+        <div class="login-divider"><span data-i18n="or">or</span></div>
+        <button id="account-guest" class="btn-login-blue" type="button"><span>👤</span><span data-i18n="Login as guest">Login as guest</span></button>
+        <button id="account-back" class="link-ghost" type="button" data-i18n="Back">Back</button>
+      </div>
+      <p id="account-status" role="status"></p>
+    </div>
   </div>
+  <footer class="login-footer">
+    <span id="login-version">Version : 3.10.0</span>
+    <p class="login-terms">
+      <span data-i18n="By logging in You Accept That You are 18+ and Agree to Our">By logging in You Accept That You are 18+ and Agree to Our</span>
+      <button id="login-tc" type="button" data-i18n="T&amp;C">T&amp;C</button>
+      <span data-i18n="and">and</span>
+      <button id="login-privacy" type="button" data-i18n="Privacy Policy">Privacy Policy</button>
+    </p>
+  </footer>
 </section>
 <header class="club-header" hidden>
   <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile" data-i18n-aria="Edit player profile">
