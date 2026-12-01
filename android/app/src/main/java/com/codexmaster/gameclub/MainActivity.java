@@ -105,17 +105,21 @@ public final class MainActivity extends FlutterActivity {
                     String path = request.getUrl().getPath();
                     String file = path == null || path.equals("/") ? "index.html" : path.substring(1);
                     String mime;
-                    switch (file) {
-                        case "index.html": mime = "text/html"; break;
-                        case "style.css": mime = "text/css"; break;
-                        case "translations.js":
-                        case "app.js": mime = "text/javascript"; break;
-                        case "feature.webp":
-                        case "splash-stage.webp":
-                        case "tiles.webp": mime = "image/webp"; break;
-                        case "dragon-tiger.png":
-                        case "shortcut-icons.png": mime = "image/png"; break;
-                        default: return empty();
+                    if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
+                        mime = "image/svg+xml";
+                    } else {
+                        switch (file) {
+                            case "index.html": mime = "text/html"; break;
+                            case "style.css": mime = "text/css"; break;
+                            case "translations.js":
+                            case "app.js": mime = "text/javascript"; break;
+                            case "feature.webp":
+                            case "splash-stage.webp":
+                            case "tiles.webp": mime = "image/webp"; break;
+                            case "dragon-tiger.png":
+                            case "shortcut-icons.png": mime = "image/png"; break;
+                            default: return empty();
+                        }
                     }
                     try {
                         String asset = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(file);
