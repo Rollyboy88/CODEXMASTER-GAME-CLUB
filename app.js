@@ -25,6 +25,7 @@ const [featured] = themes;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
 const dialog = get("#dialog");
+const splash = get("#splash");
 const board = get("#board");
 const controls = get("#controls");
 const status = get("#status");
@@ -133,6 +134,10 @@ function openGame(theme) {
   }, level, level === 1 ? Math.random : levelRandom(art, level));
 }
 window.closeArcadeGame = () => {
+  if (splash.open) {
+    splash.close();
+    return true;
+  }
   if (!dialog.open) return false;
   reset();
   dialog.close();
@@ -331,3 +336,6 @@ function timing(width, finish, level, random) {
   cleanup = () => cancelAnimationFrame(frame);
 }
 render();
+splash.showModal();
+const introTimer = setTimeout(() => { if (splash.open) splash.close(); }, 1400);
+splash.addEventListener("close", () => clearTimeout(introTimer), { once: true });

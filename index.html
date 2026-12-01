@@ -9,6 +9,16 @@
 <script defer src="app.js"></script>
 </head>
 <body class="with-tile-art">
+<dialog id="splash" aria-labelledby="splash-name">
+  <div class="splash-spotlight" aria-hidden="true"></div>
+  <div class="splash-stage" aria-hidden="true"></div>
+  <div class="splash-lockup">
+    <span class="splash-crown" aria-hidden="true">♛</span>
+    <div class="splash-cards" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span></div>
+    <h1 id="splash-name">Codexmaster <small>Game Club</small></h1>
+  </div>
+  <form method="dialog"><button class="primary" autofocus>Enter lobby</button></form>
+</dialog>
 <header class="club-header">
   <a class="brand" href="./"><span aria-hidden="true">♛</span><strong>CODEXMASTER<small>GAME CLUB</small></strong></a>
   <div class="profile"><span aria-hidden="true">🛡️</span><strong>Player Codex<small>LOCAL PROFILE</small></strong></div>
