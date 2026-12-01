@@ -58,6 +58,10 @@ function renderProfile() {
   renderPoints();
 }
 
+const vaultKey = "codexmaster-arcade-vault";
+let vaultPoints = 0;
+try { vaultPoints = Number(localStorage.getItem(vaultKey)); } catch {}
+
 const pointsPerChallenge = 100;
 const challengesPerBonus = 5;
 const pointsPerBonus = 25;
@@ -65,12 +69,16 @@ const pointsPerBonus = 25;
 function progressTotals() {
   const completed = Object.keys(records).length;
   const bonus = Math.floor(completed / challengesPerBonus) * pointsPerBonus;
-  return { completed, bonus };
+  return { completed, bonus, total: completed * pointsPerChallenge + bonus };
 }
 
 function renderPoints() {
-  const { completed, bonus } = progressTotals();
-  get("#arcade-points").textContent = (completed * pointsPerChallenge + bonus).toLocaleString();
+  get("#arcade-points").textContent = (progressTotals().total - vaultBalance()).toLocaleString();
+}
+
+function vaultBalance() {
+  return Number.isSafeInteger(vaultPoints) && vaultPoints > 0
+    ? Math.min(vaultPoints, progressTotals().total) : 0;
 }
 
 function node(tag, label) {
@@ -185,15 +193,69 @@ function showRecords() {
   if (!dialog.open) dialog.showModal();
 }
 
-get("#earn-points").onclick = () => {
+function openVault(adding) {
+  reset();
+  const action = adding ? "Add" : "Withdraw";
+  get("#title").textContent = adding ? "Add points to vault" : "Withdraw points from vault";
+  const balance = node("p", "");
+  const form = node("form", "");
+  form.className = "profile-form";
+  const label = node("label", "Arcade points");
+  label.htmlFor = "vault-amount";
+  const amount = node("input", "");
+  amount.id = label.htmlFor;
+  amount.type = "number";
+  amount.min = "1";
+  amount.step = "1";
+  amount.required = true;
+  const confirm = node("button", action + " points");
+  confirm.type = "submit";
+  confirm.className = "primary";
+  form.append(label, amount, confirm);
+  board.append(balance, form);
+  function refresh() {
+    const saved = vaultBalance();
+    const available = progressTotals().total - saved;
+    const limit = adding ? available : saved;
+    balance.textContent = "Available " + available.toLocaleString() + " · Vault " + saved.toLocaleString();
+    amount.max = String(limit);
+    amount.disabled = confirm.disabled = limit === 0;
+    return limit;
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    const value = amount.valueAsNumber;
+    if (!Number.isSafeInteger(value) || value < 1 || value > refresh()) {
+      status.textContent = "Enter an amount within the available points.";
+      return;
+    }
+    const updated = vaultBalance() + (adding ? value : -value);
+    try { localStorage.setItem(vaultKey, String(updated)); } catch {
+      status.textContent = "Points could not be saved on this device.";
+      return;
+    }
+    vaultPoints = updated;
+    amount.value = "";
+    refresh();
+    renderPoints();
+    status.textContent = value.toLocaleString() + (adding ? " points moved to your vault." : " points moved to your balance.");
+  };
+  if (refresh() === 0) status.textContent = adding ? "Complete a challenge to earn points." : "Your vault is empty.";
+  dialog.showModal();
+}
+
+get("#add-points").onclick = () => openVault(true);
+get("#withdraw-points").onclick = () => openVault(false);
+
+function showEarnPoints() {
   const nextGame = themes.find(([name]) => !Object.hasOwn(records, name));
   reset();
   get("#title").textContent = "Earn Points";
   board.append(node("p", "Earn " + pointsPerChallenge + " arcade points the first time you complete each challenge."));
   if (nextGame) controls.append(button("Play " + nextGame[0], () => openGame(nextGame), true));
   else board.append(node("p", "You have completed every challenge."));
-  dialog.showModal();
-};
+  if (!dialog.open) dialog.showModal();
+}
 
 get("#bonus").onclick = () => {
   const { completed, bonus } = progressTotals();
@@ -214,6 +276,7 @@ get("#more").onclick = () => {
   controls.append(
     button("Player Profile", () => get("#edit-profile").click()),
     button("Personal Records", showRecords),
+    button("Earn Points", showEarnPoints),
     button("All Games", () => {
       dialog.close();
       get("#all-games").click();
