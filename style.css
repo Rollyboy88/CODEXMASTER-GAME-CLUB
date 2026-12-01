@@ -147,3 +147,16 @@ dialog::backdrop{background:#070315df}
 .update-link{color:#ffe28e;justify-self:start;padding:8px;border:1px solid #b77b66;border-radius:8px}
 .order-slots label{min-width:0}.order-slots .tile{min-height:30px;aspect-ratio:2.4}
 @media(orientation:landscape){.order-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.club-header[hidden],.club-lobby[hidden],.club-footer[hidden],#account-screen[hidden],#mobile-form[hidden]{display:none}
+#account-screen{position:fixed;inset:0;display:grid;grid-template-columns:1.4fr minmax(245px,1fr);align-items:center;gap:14px;overflow:auto;overscroll-behavior:contain;padding:clamp(10px,3vw,42px);background:linear-gradient(90deg,#160b2a22,#120927ba),url("splash-stage.webp") center/cover no-repeat}
+.account-brand{display:grid;justify-items:center;color:#ffe095;font-size:clamp(1.2rem,4.3vw,3.8rem);font-style:italic;text-shadow:0 3px #4c2053,0 0 18px #9f4ce6}
+.account-brand>span{font-size:1.6em}.account-brand small{font-size:.39em;text-transform:uppercase;letter-spacing:.15em}
+.account-panel{min-width:0;padding:clamp(9px,2vw,22px);border:2px solid #ae7bce;border-radius:18px;background:#291840f2;box-shadow:0 6px 25px #080519a0;display:grid;gap:6px}
+.account-panel h1{margin:0;color:#ffe3a2;font-size:clamp(1.05rem,2.5vw,1.8rem)}
+.account-panel .language-options{margin:0}.account-panel button{padding:.4em .65em}
+.account-saved,#mobile-form{display:grid;gap:4px;font-size:.82rem}
+#account-saved,#mobile-number{width:100%;border:1px solid #af81cb;border-radius:8px;background:#1b1135;color:#fff4fd;font:inherit;padding:6px}
+#mobile-form small{color:#ecd9fd}
+#account-status:empty{display:none}#account-status{margin:0;color:#ffe49b}
+@media(orientation:portrait){#account-screen{grid-template-columns:1fr;align-content:center}.account-brand{font-size:clamp(1.5rem,7vw,3rem)}}

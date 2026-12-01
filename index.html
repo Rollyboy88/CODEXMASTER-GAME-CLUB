@@ -19,6 +19,27 @@
   </div>
   <form method="dialog"><button class="primary" autofocus><span data-i18n="Enter lobby">Enter lobby</span></button></form>
 </dialog>
+<section id="account-screen" hidden aria-labelledby="account-title">
+  <div class="account-brand"><span aria-hidden="true">♛</span><strong>CODEXMASTER</strong><small data-i18n="Game Club">Game Club</small></div>
+  <div class="account-panel">
+    <div class="language-options">
+      <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-language="hi" lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+    <h1 id="account-title" data-i18n="Select Account">Select Account</h1>
+    <label class="account-saved"><span data-i18n="Saved profiles">Saved profiles</span><select id="account-saved"></select></label>
+    <button id="account-continue" class="primary" type="button" data-i18n="Continue">Continue</button>
+    <button id="account-mobile" type="button" data-i18n="Use mobile number">Use mobile number</button>
+    <form id="mobile-form" hidden>
+      <label for="mobile-number" data-i18n="Mobile number">Mobile number</label>
+      <input id="mobile-number" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required>
+      <small data-i18n="This number selects a profile on this device. No SMS is sent.">This number selects a profile on this device. No SMS is sent.</small>
+      <button class="primary" type="submit" data-i18n="Continue with mobile">Continue with mobile</button>
+    </form>
+    <button id="account-guest" type="button" data-i18n="Continue as guest">Continue as guest</button>
+    <p id="account-status" role="status"></p>
+  </div>
+</section>
 <header class="club-header">
   <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile" data-i18n-aria="Edit player profile">
     <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PC</span>

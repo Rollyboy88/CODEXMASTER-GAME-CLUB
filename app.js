@@ -43,22 +43,25 @@ function store(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
-let guestActive = stored("codexmaster-guest-active", false);
+let activeAccount = stored("codexmaster-active-account", stored("codexmaster-guest-active", false) ? "guest" : "main");
+const savedPhones = stored("codexmaster-phone-profiles", {});
+const phoneAccount = () => activeAccount.startsWith("phone-");
+const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Player Codex";
 let sortOrder = stored("codexmaster-sort", "featured");
 let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
-const recordsKey = () => guestActive ? "codexmaster-guest-records" : "codexmaster-arcade-records";
-const vaultKey = () => guestActive ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
+const recordsKey = () => phoneAccount() ? "codexmaster-records-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-records" : "codexmaster-arcade-records";
+const vaultKey = () => phoneAccount() ? "codexmaster-vault-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
 let records = stored(recordsKey(), {});
 let vaultPoints = stored(vaultKey(), 0);
 
-const profileKey = () => guestActive ? "codexmaster-guest" : "codexmaster-player";
+const profileKey = () => phoneAccount() ? "codexmaster-player-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest" : "codexmaster-player";
 let profile;
 function loadProfile() {
   profile = stored(profileKey(), null);
   if (profile && typeof profile.name === "string" && /^CX-[0-9A-F]{8}$/.test(profile.id)) return;
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8, "0");
-  profile = { name: guestActive ? "Local Guest" : "Player Codex", id: "CX-" + id };
+  profile = { name: defaultName(), id: "CX-" + id };
   saveProfile();
 }
 
@@ -67,7 +70,7 @@ function saveProfile() {
 }
 
 function renderProfile() {
-  get("#profile-name").textContent = ["Player Codex", "Local Guest"].includes(profile.name) ? tr(profile.name) : profile.name;
+  get("#profile-name").textContent = ["Player Codex", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
   get("#profile-id").textContent = tr("ID {0}", profile.id);
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]);
   get("#profile-avatar").textContent = initials.join("").toUpperCase();
@@ -313,6 +316,7 @@ function selectLanguage(code) {
   translatePage();
   renderProfile();
   render();
+  if (!get("#account-screen").hidden) renderAccountChoices();
 }
 
 for (const option of document.querySelectorAll("[data-language]")) {
@@ -326,7 +330,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.3.0";
+const appVersion = "3.4.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -515,42 +519,86 @@ get("#menu-settings").onclick = () => {
   renderSettings();
 };
 
-get("#menu-account").onclick = () => {
-  drawerPage("Select Account");
-  board.className = "account-picker";
-  const label = node("label", tr("Local profiles"));
-  const picker = node("select", "");
-  picker.setAttribute("aria-label", tr("Local profiles"));
-  const detail = node("p", "");
-  function refresh() {
-    const account = stored(picker.value === "guest" ? "codexmaster-guest" : "codexmaster-player", null);
-    detail.textContent = account ? tr("ID {0}", account.id) : tr("Create guest profile");
-  }
-  for (const [key, fallback] of [["main", "Player Codex"], ["guest", "Local Guest"]]) {
-    const account = stored(key === "guest" ? "codexmaster-guest" : "codexmaster-player", null);
-    const choice = node("option", account && account.name !== fallback ? account.name : tr(fallback));
-    choice.value = key;
-    picker.append(choice);
-  }
-  picker.value = guestActive ? "guest" : "main";
-  picker.onchange = refresh;
-  label.append(picker);
-  board.append(label, detail, node("p", tr("Choose a profile saved on this device. Each profile has its own records and points.")));
-  refresh();
-  controls.append(button(tr("Continue"), () => {
-    guestActive = picker.value === "guest";
-    store("codexmaster-guest-active", guestActive);
-    loadProfile();
-    records = stored(recordsKey(), {});
-    vaultPoints = stored(vaultKey(), 0);
-    renderProfile();
-    render();
-    dialog.close();
-  }, true), button(tr("Other Account"), () => {
-    picker.value = picker.value === "guest" ? "main" : "guest";
-    refresh();
-    picker.focus();
+const accountScreen = get("#account-screen");
+const accountPicker = get("#account-saved");
+const mobileForm = get("#mobile-form");
+const mobileNumber = get("#mobile-number");
+const accountStatus = get("#account-status");
+const lobbySections = document.querySelectorAll(".club-header,.club-lobby,.club-footer");
+
+function renderAccountChoices() {
+  const previous = accountPicker.value || activeAccount;
+  const saved = [["main", stored("codexmaster-player", {}).name || "Player Codex"], ["guest", "Local Guest"]];
+  for (const [id, lastDigits] of Object.entries(savedPhones)) saved.push([id, tr("Mobile ending {0}", lastDigits)]);
+  accountPicker.replaceChildren(...saved.map(([id, name]) => {
+    const option = node("option", ["Player Codex", "Local Guest"].includes(name) ? tr(name) : name);
+    option.value = id;
+    return option;
   }));
+  accountPicker.value = saved.some(([id]) => id === previous) ? previous : "main";
+  accountStatus.textContent = "";
+}
+
+function showAccountScreen() {
+  if (drawer.open) drawer.close();
+  lobbySections.forEach(section => { section.hidden = true; });
+  accountScreen.hidden = false;
+  mobileForm.hidden = true;
+  mobileNumber.value = "";
+  renderAccountChoices();
+}
+
+function enterLobby(account) {
+  activeAccount = account;
+  store("codexmaster-active-account", account);
+  loadProfile();
+  records = stored(recordsKey(), {});
+  vaultPoints = stored(vaultKey(), 0);
+  renderProfile();
+  accountScreen.hidden = true;
+  mobileForm.hidden = true;
+  mobileNumber.value = "";
+  lobbySections.forEach(section => { section.hidden = false; });
+  search.value = "";
+  render();
+}
+
+get("#menu-account").onclick = showAccountScreen;
+get("#account-continue").onclick = () => enterLobby(accountPicker.value);
+get("#account-guest").onclick = () => enterLobby("guest");
+get("#account-mobile").onclick = () => {
+  mobileForm.hidden = !mobileForm.hidden;
+  accountStatus.textContent = "";
+  if (!mobileForm.hidden) mobileNumber.focus();
+};
+mobileForm.onsubmit = async event => {
+  event.preventDefault();
+  const digits = mobileNumber.value.trim().replace(/[\s()-]/g, "");
+  const local = /^(?:\+91|91)?([6-9][0-9]{9})$/.exec(digits)?.[1];
+  if (!local) {
+    accountStatus.textContent = tr("Enter a valid 10-digit Indian mobile number.");
+    return;
+  }
+  const submit = mobileForm.querySelector("button");
+  submit.disabled = true;
+  try {
+    let salt = stored("codexmaster-phone-salt", null);
+    if (!salt) {
+      salt = [...crypto.getRandomValues(new Uint8Array(16))].join(".");
+      if (!store("codexmaster-phone-salt", salt)) throw new Error("Storage unavailable");
+    }
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + local));
+    const key = "phone-" + [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    if (accountScreen.hidden || mobileForm.hidden) return;
+    const lastDigits = local.slice(-4);
+    if (!store("codexmaster-phone-profiles", { ...savedPhones, [key]: lastDigits })) throw new Error("Storage unavailable");
+    savedPhones[key] = lastDigits;
+    enterLobby(key);
+  } catch {
+    accountStatus.textContent = tr("Could not save this profile on this device. Try Guest.");
+  } finally {
+    submit.disabled = false;
+  }
 };
 
 get("#edit-profile").onclick = () => {
@@ -798,7 +846,7 @@ function rankDuel(_, finish, level, random) {
 loadProfile();
 translatePage();
 renderProfile();
-render();
+showAccountScreen();
 splash.showModal();
 const introTimer = setTimeout(() => { if (splash.open) splash.close(); }, 1400);
 splash.addEventListener("close", () => clearTimeout(introTimer), { once: true });

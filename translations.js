@@ -70,6 +70,13 @@ const hindi = {
   "Sound":"ध्वनि", "Music":"संगीत", "Select Account":"प्रोफ़ाइल चुनें", "Local profiles":"लोकल प्रोफ़ाइल",
   "Continue":"जारी रखें", "Other Account":"दूसरी प्रोफ़ाइल",
 
+  "Saved profiles":"सेव की गई प्रोफ़ाइल", "Use mobile number":"मोबाइल नंबर इस्तेमाल करें",
+  "Mobile number":"मोबाइल नंबर", "Continue with mobile":"मोबाइल से जारी रखें", "Continue as guest":"गेस्ट के तौर पर जारी रखें",
+  "This number selects a profile on this device. No SMS is sent.":"यह नंबर इस डिवाइस पर प्रोफ़ाइल चुनता है। कोई SMS नहीं भेजा जाता।",
+  "Mobile ending {0}":"मोबाइल •••• {0}", "Mobile Player":"मोबाइल प्लेयर",
+  "Enter a valid 10-digit Indian mobile number.":"10 अंकों का सही भारतीय मोबाइल नंबर भरें।",
+  "Could not save this profile on this device. Try Guest.":"इस डिवाइस पर प्रोफ़ाइल सेव नहीं हो सकी। गेस्ट विकल्प आज़माएँ।",
+
 };
 
 let language = "en";
