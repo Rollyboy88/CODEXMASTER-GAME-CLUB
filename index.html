@@ -68,10 +68,10 @@
 </header>
 <main class="club-lobby" hidden>
   <nav class="side-rail" aria-label="Arcade side shortcuts" data-i18n-aria="Arcade side shortcuts">
-    <button type="button" disabled><span class="shortcut-icon icon-cards" aria-hidden="true"></span><span data-i18n="30 Cards">30 Cards</span></button>
-    <button type="button" disabled><span class="shortcut-icon icon-daily" aria-hidden="true"></span><span data-i18n="7-Daily">7-Daily</span></button>
-    <button type="button" disabled><span class="shortcut-icon icon-free" aria-hidden="true"></span><span data-i18n="FREE">FREE</span></button>
-    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="Rs 1,000">Rs 1,000</span></button>
+    <button id="rail-cards" type="button"><span class="shortcut-icon icon-cards" aria-hidden="true"></span><span data-i18n="30 Cards">30 Cards</span></button>
+    <button id="rail-daily" type="button"><span class="shortcut-icon icon-daily" aria-hidden="true"></span><span data-i18n="7-Daily">7-Daily</span></button>
+    <button id="rail-free" type="button"><span class="shortcut-icon icon-free" aria-hidden="true"></span><span data-i18n="FREE">FREE</span></button>
+    <button id="rail-cashback" type="button"><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="Rs 1,000">Rs 1,000</span></button>
     <button class="rail-arrow" type="button" aria-label="More shortcuts" data-i18n-aria="More shortcuts" disabled><span aria-hidden="true">»</span></button>
   </nav>
   <section class="featured with-art" aria-labelledby="featured-title">
@@ -94,14 +94,14 @@
   </section>
 </main>
 <footer class="club-footer" hidden aria-label="Arcade footer preview" data-i18n-aria="Arcade footer preview">
-  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-refer" aria-hidden="true"></span><span data-i18n="Refer &amp; Earn">Refer &amp; Earn</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Rs">Free Rs</span></button>
+  <button id="footer-refer" class="primary footer-highlight" type="button"><span class="shortcut-icon icon-refer" aria-hidden="true"></span><span data-i18n="Refer &amp; Earn">Refer &amp; Earn</span></button>
+  <button id="footer-vip" type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
+  <button id="footer-free" type="button"><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Rs">Free Rs</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span><span data-i18n="Service">Service</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span><span data-i18n="Email">Email</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Activity">Activity</span></button>
   <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span><span data-i18n="Card Challenge">Card Challenge</span></button>
-  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD RS">ADD RS</span></button>
+  <button id="footer-add" class="primary footer-highlight" type="button"><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD RS">ADD RS</span></button>
 </footer>
 <dialog id="more-drawer" aria-labelledby="more-title">
   <div class="drawer-heading"><h2 id="more-title" data-i18n="More">More</h2><form method="dialog"><button type="submit" aria-label="Close" data-i18n-aria="Close">✕</button></form></div>
@@ -129,5 +129,7 @@
 <div id="board"></div>
 <div id="controls"></div>
 </dialog>
+<dialog id="feature-modal" aria-label="Club dialog"></dialog>
+<section id="hub-screen" hidden aria-label="Club feature"></section>
 </body>
 </html>

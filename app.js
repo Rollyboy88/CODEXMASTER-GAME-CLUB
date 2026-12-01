@@ -54,8 +54,40 @@ let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
 const recordsKey = () => phoneAccount() ? "codexmaster-records-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-records" : "codexmaster-arcade-records";
 const vaultKey = () => phoneAccount() ? "codexmaster-vault-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-vault" : "codexmaster-arcade-vault";
+const walletKey = () => phoneAccount() ? "codexmaster-wallet-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest-wallet" : "codexmaster-arcade-wallet";
 let records = {};
 let vaultPoints = 0;
+
+function defaultWallet() {
+  return {
+    cash: 10,
+    deposit: 0,
+    bonus: 0,
+    bonusCash: 0,
+    referCash: 0,
+    invites: 0,
+    xp: 0,
+    depositHistory: [],
+    withdrawHistory: [],
+    kyc: null,
+    dailyLastClaim: 0,
+    dailyStreak: 0,
+    gullakStartedAt: Date.now(),
+    newcomerClaimed: [false, false, false, false],
+    freeTaskDone: { invite: false, withdraw: false, winAmount: 0 },
+    freeClaimed: false,
+  };
+}
+let wallet = defaultWallet();
+function loadWallet() {
+  const saved = stored(walletKey(), null);
+  wallet = saved && typeof saved === "object" ? { ...defaultWallet(), ...saved } : defaultWallet();
+  if (!wallet.freeTaskDone) wallet.freeTaskDone = { invite: false, withdraw: false, winAmount: 0 };
+  if (!Array.isArray(wallet.newcomerClaimed) || wallet.newcomerClaimed.length < 4) wallet.newcomerClaimed = [false, false, false, false];
+}
+function saveWallet() {
+  store(walletKey(), wallet);
+}
 
 const profileKey = () => phoneAccount() ? "codexmaster-player-" + activeAccount : activeAccount === "guest" ? "codexmaster-guest" : "codexmaster-player";
 let profile;
@@ -80,7 +112,6 @@ function renderProfile() {
   renderPoints();
 }
 
-const welcomeRs = 10;
 const pointsPerChallenge = 100;
 const challengesPerBonus = 5;
 const pointsPerBonus = 25;
@@ -88,16 +119,26 @@ const pointsPerBonus = 25;
 function progressTotals() {
   const completed = Object.keys(records).length;
   const bonus = Math.floor(completed / challengesPerBonus) * pointsPerBonus;
-  return { completed, bonus, total: welcomeRs + completed * pointsPerChallenge + bonus };
+  return { completed, bonus, total: completed * pointsPerChallenge + bonus };
+}
+
+function totalRs() {
+  return Math.max(0, Math.round((wallet.cash + progressTotals().total - vaultBalance()) * 100) / 100);
 }
 
 function renderPoints() {
-  get("#arcade-points").textContent = tr("Rs {0}", (progressTotals().total - vaultBalance()).toLocaleString());
+  get("#arcade-points").textContent = tr("Rs {0}", totalRs().toLocaleString());
 }
 
 function vaultBalance() {
   return Number.isSafeInteger(vaultPoints) && vaultPoints > 0
-    ? Math.min(vaultPoints, progressTotals().total) : 0;
+    ? Math.min(vaultPoints, Math.max(0, wallet.cash + progressTotals().total)) : 0;
+}
+
+function el(tag, className, text = "") {
+  const item = node(tag, text);
+  if (className) item.className = className;
+  return item;
 }
 
 function node(tag, label) {
@@ -202,14 +243,45 @@ function openGame(theme) {
   play(variant, (score, unit) => {
     const best = Math.min(score, records[name]?.score ?? Infinity);
     records[name] = { score: best, unit };
+    wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + 25);
+    if (wallet.bonus > 0) {
+      const converted = Math.min(wallet.bonus, Math.max(1, Math.round(wallet.bonus * 0.1)));
+      wallet.bonus = Math.max(0, wallet.bonus - converted);
+      wallet.bonusCash += converted;
+    }
+    saveWallet();
     renderPoints();
     try { localStorage.setItem(recordsKey(), JSON.stringify(records)); } catch {}
     status.textContent = tr("Complete · {0} {1} · best {2}", score, tr(unit), best);
   }, level, level === 1 ? Math.random : levelRandom(art, level));
 }
+const featureModal = get("#feature-modal");
+const hubScreen = get("#hub-screen");
+let hubBackHandler = null;
+let countdownTimer = null;
+
+function stopCountdown() {
+  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+}
+featureModal.addEventListener("close", stopCountdown);
+
+function closeHubScreen() {
+  stopCountdown();
+  if (typeof hubBackHandler === "function") {
+    const next = hubBackHandler;
+    hubBackHandler = null;
+    next();
+    return;
+  }
+  hubScreen.hidden = true;
+  hubScreen.replaceChildren();
+}
+
 window.closeArcadeGame = () => {
   if (drawer.open) { drawer.close(); return true; }
   if (splash.open) return true;
+  if (featureModal.open) { featureModal.close(); return true; }
+  if (!hubScreen.hidden) { closeHubScreen(); return true; }
   if (!dialog.open) return false;
   reset();
   dialog.close();
@@ -226,59 +298,6 @@ function showRecords() {
   if (!dialog.open) dialog.showModal();
 }
 
-function openVault(adding) {
-  reset();
-  get("#title").textContent = tr(adding ? "Add Rs to vault" : "Withdraw Rs from vault");
-  const balance = node("p", "");
-  const form = node("form", "");
-  form.className = "profile-form";
-  const label = node("label", tr("Amount (Rs)"));
-  label.htmlFor = "vault-amount";
-  const amount = node("input", "");
-  amount.id = label.htmlFor;
-  amount.type = "number";
-  amount.min = "1";
-  amount.step = "1";
-  amount.required = true;
-  const confirm = node("button", tr(adding ? "Add Rs" : "Withdraw Rs"));
-  confirm.type = "submit";
-  confirm.className = "primary";
-  form.append(label, amount, confirm);
-  board.append(balance, form);
-  function refresh() {
-    const saved = vaultBalance();
-    const available = progressTotals().total - saved;
-    const limit = adding ? available : saved;
-    balance.textContent = tr("Available Rs {0} · Vault Rs {1}", available.toLocaleString(), saved.toLocaleString());
-    amount.max = String(limit);
-    amount.disabled = confirm.disabled = limit === 0;
-    return limit;
-  }
-  form.onsubmit = event => {
-    event.preventDefault();
-    const value = amount.valueAsNumber;
-    if (!Number.isSafeInteger(value) || value < 1 || value > refresh()) {
-      status.textContent = tr("Enter an amount within the available Rs.");
-      return;
-    }
-    const updated = vaultBalance() + (adding ? value : -value);
-    try { localStorage.setItem(vaultKey(), String(updated)); } catch {
-      status.textContent = tr("Rs could not be saved on this device.");
-      return;
-    }
-    vaultPoints = updated;
-    amount.value = "";
-    refresh();
-    renderPoints();
-    status.textContent = tr(adding ? "Rs {0} moved to your vault." : "Rs {0} moved to your balance.", value.toLocaleString());
-  };
-  if (refresh() === 0) status.textContent = tr(adding ? "Complete a challenge to earn more Rs." : "Your vault is empty.");
-  dialog.showModal();
-}
-
-get("#add-points").onclick = () => openVault(true);
-get("#withdraw-points").onclick = () => openVault(false);
-
 function showEarnPoints() {
   const nextGame = themes.find(([name]) => !Object.hasOwn(records, name));
   reset();
@@ -289,17 +308,697 @@ function showEarnPoints() {
   if (!dialog.open) dialog.showModal();
 }
 
-get("#bonus").onclick = () => {
-  const { completed, bonus } = progressTotals();
-  reset();
-  get("#title").textContent = tr("Completion Bonus");
-  board.append(node("p", tr("Each group of {0} completed challenges earns Rs {1} bonus automatically.", challengesPerBonus, pointsPerBonus)));
-  board.append(node("p", tr("Bonus earned: Rs {0}", bonus)));
-  if (completed < themes.length) {
-    const remaining = challengesPerBonus - completed % challengesPerBonus;
-    board.append(node("p", tr(remaining === 1 ? "{0} challenge to your next bonus." : "{0} challenges to your next bonus.", remaining)));
+function formatDuration(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+function openPromoModal(buildContent, extraClass = "") {
+  stopCountdown();
+  if (drawer.open) drawer.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  const card = el("div", ("promo-card " + extraClass).trim());
+  const closeBtn = button("✕", () => featureModal.close());
+  closeBtn.className = "promo-close";
+  closeBtn.setAttribute("aria-label", tr("Close"));
+  card.append(closeBtn);
+  buildContent(card);
+  featureModal.replaceChildren(card);
+  if (!featureModal.open) featureModal.showModal();
+}
+
+function openBonusModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const badge = el("div", "promo-badge", tr("BONUS"));
+    const lead = el("p", "promo-lead", tr("When you lose the game, the bonus will be converted into cash at 10% of the lost amount"));
+    const stage = el("div", "bonus-stage");
+    const left = el("div", "bonus-pedestal");
+    const bonusAmt = el("div", "bonus-amount", `₹${wallet.bonus}`);
+    left.append(el("div", "bonus-icon", "🏺"), el("strong", "", tr("Bonus")), bonusAmt);
+    const right = el("div", "bonus-pedestal");
+    const cashAmt = el("div", "bonus-amount", `₹${wallet.bonusCash}`);
+    const collectBtn = button(tr("COLLECT"), () => {
+      if (wallet.bonusCash <= 0) {
+        statusLine.textContent = tr("No bonus cash ready to collect yet.");
+        return;
+      }
+      const collected = wallet.bonusCash;
+      wallet.cash += collected;
+      wallet.bonusCash = 0;
+      saveWallet();
+      renderPoints();
+      cashAmt.textContent = "₹0";
+      statusLine.textContent = tr("Collected ₹{0} into your cash balance!", collected);
+    });
+    collectBtn.className = "btn-green";
+    right.append(el("div", "bonus-icon", "🪙"), el("strong", "", tr("Cash")), cashAmt, collectBtn);
+    stage.append(left, el("div", "bonus-arrow", "»"), right);
+    card.append(badge, lead, stage, statusLine);
+  });
+}
+
+function openCashbackModal() {
+  openPromoModal(card => {
+    card.append(
+      el("div", "promo-badge", tr("SUPER CASH BACK")),
+      el("div", "cashback-pill", tr("Get 200%")),
+      el("div", "bonus-icon", "🧰"),
+      (() => {
+        const box = el("div", "cashback-box");
+        for (const [label, value] of [[tr("Cash"), "₹500"], [tr("Task Cashback"), "₹1000"], [tr("Total Get"), "₹1500"]]) {
+          const col = el("div", "");
+          col.append(el("small", "", label), el("strong", "", value));
+          box.append(col);
+        }
+        return box;
+      })(),
+      (() => {
+        const btn = button(tr("Add Cash ₹500"), () => { featureModal.close(); openAddCashScreen(500); });
+        btn.className = "btn-green";
+        return btn;
+      })(),
+      (() => {
+        const other = button(tr("Other Amount>>"), () => { featureModal.close(); openAddCashScreen(100); });
+        other.className = "link-ghost";
+        return other;
+      })()
+    );
+  });
+}
+
+function openFreeBonusModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const inviteDone = wallet.freeTaskDone.invite || wallet.invites > 0 ? 1 : 0;
+    const withdrawDone = wallet.freeTaskDone.withdraw || wallet.withdrawHistory.length > 0 ? 1 : 0;
+    const winAmt = Math.min(50, wallet.freeTaskDone.winAmount || 0);
+    const list = el("div", "task-list");
+    const tasks = [
+      [tr("Successfully invite 1 player to register for the game ({0}/1)", inviteDone), () => { featureModal.close(); openReferScreen("earn"); }],
+      [tr("Make a withdrawal in Refer&Earn ({0}/1)", withdrawDone), () => { featureModal.close(); openReferScreen("cash"); }],
+      [tr("Win 50 rupees at Dragon Tiger / Arcade ({0}/50)", winAmt), () => { featureModal.close(); openGame(dragonTiger); }],
+    ];
+    for (const [label, action] of tasks) {
+      const row = el("div", "task-row");
+      const go = button(tr("Go"), action);
+      go.className = "btn-green";
+      row.append(el("span", "", label), go);
+      list.append(row);
+    }
+    const claimBtn = button(wallet.freeClaimed ? tr("Claimed ₹100") : tr("Claim ₹100"), () => {
+      if (wallet.freeClaimed) return;
+      if (!inviteDone || !withdrawDone || winAmt < 50) {
+        statusLine.textContent = tr("Complete all 3 tasks first to claim ₹100.");
+        return;
+      }
+      wallet.freeClaimed = true;
+      wallet.cash += 100;
+      saveWallet();
+      renderPoints();
+      claimBtn.disabled = true;
+      claimBtn.textContent = tr("Claimed ₹100");
+      statusLine.textContent = tr("₹100 free bonus added to your balance!");
+    });
+    claimBtn.className = "btn-green";
+    if (wallet.freeClaimed) claimBtn.disabled = true;
+    card.append(
+      el("div", "promo-badge", tr("FREE BONUS")),
+      el("p", "promo-lead", tr("Get a free bonus if you complete all the tasks · ₹100")),
+      list,
+      claimBtn,
+      statusLine
+    );
+  });
+}
+
+function openDailyRewardsModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const rewards = [5, 8, 10, 12, 15, 20, 25];
+    const dayMs = 24 * 60 * 60 * 1000;
+    const reels = [el("div", "daily-reel", "?"), el("div", "daily-reel", "?"), el("div", "daily-reel", "?")];
+    const reelsWrap = el("div", "daily-reels");
+    reelsWrap.append(...reels);
+    const actionWrap = el("div", "");
+    function refreshDaily() {
+      const remaining = (wallet.dailyLastClaim + dayMs) - Date.now();
+      if (remaining > 0) {
+        const timer = el("div", "daily-timer", `${tr("Get next time")} ${formatDuration(remaining)}`);
+        actionWrap.replaceChildren(timer);
+      } else {
+        const spinBtn = button(tr("Claim Daily Reward"), () => {
+          const reward = rewards[wallet.dailyStreak % rewards.length];
+          wallet.dailyLastClaim = Date.now();
+          wallet.dailyStreak += 1;
+          wallet.cash += reward;
+          saveWallet();
+          renderPoints();
+          reels.forEach(r => { r.textContent = `₹${reward}`; });
+          statusLine.textContent = tr("Day {0} reward: ₹{1} added!", ((wallet.dailyStreak - 1) % 7) + 1, reward);
+          refreshDaily();
+        });
+        spinBtn.className = "btn-green";
+        actionWrap.replaceChildren(spinBtn);
+      }
+    }
+    refreshDaily();
+    countdownTimer = setInterval(refreshDaily, 1000);
+    card.append(
+      el("div", "promo-badge", tr("7 Daily Rewards")),
+      reelsWrap,
+      actionWrap,
+      statusLine
+    );
+  }, "daily-marquee");
+}
+
+function openNewcomerModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const grid = el("div", "chest-grid");
+    const prizes = [15, 10, 20, 25];
+    prizes.forEach((amt, idx) => {
+      const box = el("div", "chest-card");
+      const claimed = wallet.newcomerClaimed[idx];
+      const icon = el("span", "", claimed ? "🪙" : "🧰");
+      const btn = button(claimed ? `₹${amt}` : idx === 1 || idx === 0 ? tr("Claim") : "?", () => {
+        if (wallet.newcomerClaimed[idx]) return;
+        if (idx > 0 && !wallet.newcomerClaimed[idx - 1]) {
+          statusLine.textContent = tr("Claim the previous treasure chest first.");
+          return;
+        }
+        wallet.newcomerClaimed[idx] = true;
+        wallet.cash += amt;
+        wallet.referCash += amt;
+        saveWallet();
+        renderPoints();
+        btn.textContent = `₹${amt}`;
+        btn.disabled = true;
+        icon.textContent = "🪙";
+        statusLine.textContent = tr("Claimed ₹{0} newcomer reward!", amt);
+      });
+      btn.className = claimed ? "" : "btn-green";
+      btn.disabled = claimed;
+      box.append(icon, btn);
+      grid.append(box);
+    });
+    const shareBtn = button(tr("Share To WhatsApp"), () => {
+      wallet.freeTaskDone.invite = true;
+      wallet.invites += 1;
+      saveWallet();
+      statusLine.textContent = tr("Invite shared! Referral progress updated.");
+    });
+    shareBtn.className = "btn-green";
+    card.append(
+      el("div", "promo-badge", tr("Newcomer Rewards")),
+      el("p", "promo-lead", tr("Open the four treasure chests to collect rewards up to ₹70.")),
+      grid,
+      shareBtn,
+      statusLine
+    );
+  });
+}
+
+function openHubSheet(title, backFn, buildBody, rightControl = null) {
+  stopCountdown();
+  if (drawer.open) drawer.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = backFn;
+  hubScreen.className = "hub-sheet";
+  const bar = el("div", "hub-bar");
+  const backBtn = button("❮", closeHubScreen);
+  backBtn.className = "hub-back";
+  backBtn.setAttribute("aria-label", tr("Back"));
+  const left = el("div", "hub-bar-left");
+  left.append(backBtn, el("strong", "", title));
+  const right = el("div", "hub-bar-right");
+  if (rightControl) right.append(rightControl);
+  bar.append(left, right);
+  const body = el("div", "hub-body");
+  buildBody(body);
+  hubScreen.replaceChildren(bar, body);
+  hubScreen.hidden = false;
+}
+
+function openAddCashScreen(preselect = 500) {
+  const tiers = [
+    [11, 0], [30, 0], [50, 0], [100, 5], [300, 15], [500, 20],
+    [1000, 25], [3000, 30], [5000, 35], [10000, 35], [20000, 35]
+  ];
+  const methods = [["UPI-VIP", "+20% Extra"], ["UPI-PA", ""], ["UPI-RA", ""], ["UPI-GL", ""], ["UPI-SE", ""], ["UPI-CS", ""]];
+  let selectedAmt = preselect;
+  let selectedBonusPct = tiers.find(([a]) => a === preselect)?.[1] ?? 20;
+  let selectedMethod = "UPI-VIP";
+
+  const histBtn = button(tr("History"), () => openDepositHistoryScreen(() => openAddCashScreen(selectedAmt)));
+  histBtn.className = "hub-pill";
+
+  openHubSheet(tr("Add Cash"), null, body => {
+    const statusLine = el("p", "hub-status");
+    const banner = el("div", "sheet-banner");
+    const totalEl = el("strong", "", "");
+    const cashEl = el("strong", "", "");
+    const bonusEl = el("strong", "", "");
+    const cta = button("", () => {
+      const bonusAmt = Math.round((selectedAmt * selectedBonusPct) / 100);
+      const orderId = String(Date.now()).slice(-9);
+      wallet.cash += selectedAmt;
+      wallet.deposit += selectedAmt;
+      wallet.bonus += bonusAmt;
+      wallet.depositHistory.unshift({ id: orderId, amount: selectedAmt, bonus: bonusAmt, method: selectedMethod, date: new Date().toLocaleString(), status: "Completed" });
+      saveWallet();
+      renderPoints();
+      statusLine.textContent = tr("Added Rs {0} (+₹{1} bonus) via {2}. Order #{3}", selectedAmt, bonusAmt, selectedMethod, orderId);
+    });
+    cta.className = "btn-blue sheet-cta";
+
+    function syncSummary() {
+      const bonusAmt = Math.round((selectedAmt * selectedBonusPct) / 100);
+      totalEl.textContent = `₹${selectedAmt + bonusAmt}`;
+      cashEl.textContent = `₹${selectedAmt}`;
+      bonusEl.textContent = `₹${bonusAmt}`;
+      cta.textContent = tr("Add Cash ₹{0}", selectedAmt);
+    }
+
+    for (const [label, strong] of [[tr("TOTAL GET"), totalEl], [tr("CASH"), cashEl], [tr("BONUS"), bonusEl]]) {
+      const col = el("div", "");
+      col.append(el("small", "", label), strong);
+      banner.append(col);
+    }
+
+    const amtCard = el("div", "sheet-card");
+    const amtGrid = el("div", "amount-grid");
+    const amtButtons = tiers.map(([amt, pct]) => {
+      const chip = button("", () => {
+        selectedAmt = amt;
+        selectedBonusPct = pct;
+        amtButtons.forEach(b => b.classList.toggle("active", b === chip));
+        syncSummary();
+      });
+      chip.className = amt === selectedAmt ? "amount-chip active" : "amount-chip";
+      if (pct > 0) chip.append(el("small", "", tr("Bonus {0}%", pct)));
+      chip.append(el("span", "", `₹${amt}`));
+      return chip;
+    });
+    amtGrid.append(...amtButtons);
+    amtCard.append(el("strong", "", tr("Select payment amount")), amtGrid);
+
+    const methodCard = el("div", "sheet-card");
+    const methodGrid = el("div", "amount-grid");
+    const methodButtons = methods.map(([name, tag]) => {
+      const chip = button("", () => {
+        selectedMethod = name;
+        methodButtons.forEach(b => b.classList.toggle("active", b === chip));
+      });
+      chip.className = name === selectedMethod ? "amount-chip active" : "amount-chip";
+      if (tag) chip.append(el("small", "", tag));
+      chip.append(el("span", "", name));
+      return chip;
+    });
+    methodGrid.append(...methodButtons);
+    methodCard.append(el("strong", "", tr("Select payment method")), methodGrid);
+
+    syncSummary();
+    body.append(banner, amtCard, methodCard, cta, statusLine);
+  }, histBtn);
+}
+
+function openHistoryScreen(title, notice, compTitle, compLabels, items, emptyText, backFn) {
+  openHubSheet(`${title} (${tr("ID {0}", profile?.id || "LOCAL")})`, backFn, body => {
+    const comp = el("div", "comp-bar");
+    const steps = el("div", "comp-steps");
+    for (const [t, v] of compLabels) {
+      const d = el("div", "");
+      d.append(el("strong", "", t), el("div", "", v));
+      steps.append(d);
+    }
+    comp.append(el("strong", "", compTitle), steps);
+    body.append(el("p", "sheet-note", notice), comp);
+    if (!items.length) {
+      body.append(el("div", "sheet-card", emptyText));
+      return;
+    }
+    for (const item of items) {
+      const row = el("div", "history-row");
+      row.append(
+        el("div", "", `₹${item.amount} · ${item.method || "KYC"}`),
+        el("small", "", `${tr("Order ID")} ${item.id} · ${item.date}`),
+        el("strong", "", item.status)
+      );
+      body.append(row);
+    }
+  });
+}
+
+function openDepositHistoryScreen(backFn) {
+  openHistoryScreen(
+    tr("Deposit History"),
+    tr("Deposits are usually credited within minutes."),
+    tr("Deposit Delay Compensation"),
+    [["0-60min", tr("No compensation")], ["1-12h", "+₹50"], ["12-24h", "+₹100"], ["1d+", "+₹200"]],
+    wallet.depositHistory,
+    tr("No deposit records yet."),
+    backFn
+  );
+}
+
+function openWithdrawHistoryScreen(backFn) {
+  openHistoryScreen(
+    tr("Withdraw History"),
+    tr("Withdrawals are usually processed within minutes."),
+    tr("Withdraw Delay Compensation"),
+    [["0-60min", tr("No compensation")], ["1-12h", "+₹4"], ["12-24h", "+1%"], ["1d+", "+3%"]],
+    wallet.withdrawHistory,
+    tr("No withdrawal records yet."),
+    backFn
+  );
+}
+
+function openVerifyKycScreen(backFn) {
+  openHubSheet(tr("VERIFY KYC"), backFn, body => {
+    const statusLine = el("p", "hub-status");
+    const form = el("form", "kyc-form sheet-card");
+    const phoneInput = node("input", "");
+    phoneInput.type = "tel";
+    phoneInput.required = true;
+    phoneInput.placeholder = tr("10-digit mobile number");
+    phoneInput.value = wallet.kyc?.phone || "";
+    const nameInput = node("input", "");
+    nameInput.required = true;
+    nameInput.placeholder = tr("Enter your name");
+    nameInput.value = wallet.kyc?.name || profile?.name || "";
+    const emailInput = node("input", "");
+    emailInput.type = "email";
+    emailInput.required = true;
+    emailInput.placeholder = tr("Enter your email");
+    emailInput.value = wallet.kyc?.email || "";
+    const okBtn = button(tr("OK"), () => {});
+    okBtn.type = "submit";
+    okBtn.className = "btn-blue sheet-cta";
+    form.append(
+      (() => { const l = node("label", "🇮🇳 " + tr("Mobile number")); l.append(phoneInput); return l; })(),
+      el("small", "", tr("You can use your phone number to log in.")),
+      (() => { const l = node("label", tr("Name")); l.append(nameInput); return l; })(),
+      (() => { const l = node("label", tr("Email")); l.append(emailInput); return l; })(),
+      okBtn,
+      statusLine
+    );
+    form.onsubmit = event => {
+      event.preventDefault();
+      const digits = phoneInput.value.trim().replace(/[\s()-]/g, "");
+      if (!/^(?:\+91|91)?([6-9][0-9]{9})$/.test(digits)) {
+        statusLine.textContent = tr("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
+      wallet.kyc = { phone: digits.slice(-10), name: nameInput.value.trim(), email: emailInput.value.trim() };
+      saveWallet();
+      backFn();
+    };
+    body.append(form);
+  });
+}
+
+function openWithdrawScreen(backFn = null) {
+  const amounts = [100, 300, 500, 1000, 2000, 3000, 5000, 10000, 20000];
+  let selectedAmt = 100;
+  const histBtn = button(tr("History"), () => openWithdrawHistoryScreen(() => openWithdrawScreen(backFn)));
+  histBtn.className = "hub-pill";
+
+  openHubSheet(tr("Withdraw"), backFn, body => {
+    const statusLine = el("p", "hub-status");
+    const bal = totalRs();
+    const banner = el("div", "sheet-banner");
+    for (const [label, value] of [
+      [tr("Withdrawable Balance"), `₹${bal}`],
+      [tr("Deposit Amount"), `₹${wallet.deposit}`],
+      [tr("Total Balance"), `₹${bal}`]
+    ]) {
+      const col = el("div", "");
+      col.append(el("small", "", label), el("strong", "", value));
+      banner.append(col);
+    }
+
+    const card = el("div", "sheet-card");
+    const grid = el("div", "amount-grid");
+    const cta = button(wallet.kyc ? tr("Withdraw ₹{0}", selectedAmt) : tr("Verify KYC"), () => {
+      if (!wallet.kyc) {
+        openVerifyKycScreen(() => openWithdrawScreen(backFn));
+        return;
+      }
+      if (selectedAmt > totalRs()) {
+        statusLine.textContent = tr("Insufficient balance for ₹{0}. Play challenges or Add Cash first.", selectedAmt);
+        return;
+      }
+      const orderId = String(Date.now()).slice(-9);
+      wallet.cash -= selectedAmt;
+      wallet.deposit = Math.max(0, wallet.deposit - selectedAmt);
+      wallet.freeTaskDone.withdraw = true;
+      wallet.withdrawHistory.unshift({ id: orderId, amount: selectedAmt, method: "KYC-UPI", date: new Date().toLocaleString(), status: "Processing" });
+      saveWallet();
+      renderPoints();
+      openWithdrawScreen(backFn);
+    });
+    cta.className = "btn-blue sheet-cta";
+
+    const chips = amounts.map(amt => {
+      const chip = button(`₹${amt}`, () => {
+        selectedAmt = amt;
+        chips.forEach(c => c.classList.toggle("active", c === chip));
+        if (wallet.kyc) cta.textContent = tr("Withdraw ₹{0}", selectedAmt);
+      });
+      chip.className = amt === selectedAmt ? "amount-chip active" : "amount-chip";
+      return chip;
+    });
+    grid.append(...chips);
+    card.append(
+      el("strong", "", tr("Select Withdraw Amount")),
+      grid,
+      el("small", "", tr("1. No fees. What you withdraw is what you get.")),
+      el("small", "", tr("2. Withdrawals are usually processed within 1 min."))
+    );
+    const note = !wallet.kyc ? el("p", "", tr("Please verify your information before withdrawing.")) : null;
+    body.append(banner, card, ...(note ? [note] : []), cta, statusLine);
+  }, histBtn);
+}
+
+function openReferScreen(initialTab = "earn") {
+  stopCountdown();
+  if (drawer.open) drawer.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-refer";
+  let currentTab = initialTab;
+  const tabs = [
+    ["earn", tr("Earn Money")],
+    ["cash", tr("My Cash")],
+    ["upgrade", tr("Upgrade Reward")],
+    ["gullak", tr("Gullak")],
+    ["ranking", tr("Ranking")],
+    ["tutorials", tr("Tutorials")],
+    ["tc", tr("T&C")],
+  ];
+
+  const bar = el("div", "hub-bar");
+  const backBtn = button("↩", closeHubScreen);
+  backBtn.className = "hub-back";
+  const left = el("div", "hub-bar-left");
+  left.append(backBtn, el("strong", "", tr("Refer & Earn")));
+  const right = el("div", "hub-bar-right");
+  const balChip = el("span", "hub-pill", `🪙 ₹${totalRs()}`);
+  const wdBtn = button(tr("Withdraw"), () => openWithdrawScreen(() => openReferScreen(currentTab)));
+  wdBtn.className = "hub-pill";
+  right.append(balChip, wdBtn);
+  bar.append(left, right);
+
+  const layout = el("div", "refer-layout");
+  const nav = el("nav", "refer-nav");
+  const main = el("div", "refer-main");
+  const inviteLink = `https://codexmaster.club/invite/${profile?.id || "CLUB"}`;
+
+  function renderTab() {
+    stopCountdown();
+    balChip.textContent = `🪙 ₹${totalRs()}`;
+    nav.replaceChildren(...tabs.map(([id, label]) => {
+      const b = button(label, () => { currentTab = id; renderTab(); });
+      if (id === currentTab) b.className = "active";
+      return b;
+    }));
+    main.replaceChildren();
+    const statusLine = el("p", "hub-status");
+
+    if (currentTab === "earn") {
+      const hero = el("div", "refer-hero");
+      const stats = el("div", "refer-stats");
+      stats.append(
+        (() => { const b = el("div", "refer-box"); b.append(el("strong", "", tr("Earn ₹20")), el("small", "", tr("Friends Install"))); return b; })(),
+        (() => { const b = el("div", "refer-box"); b.append(el("strong", "", tr("Earn Up To 30%")), el("small", "", tr("Friends' Recharge Amount"))); return b; })()
+      );
+      hero.append(el("h2", "", tr("You Can Earn ₹3200 Within One Week")), stats);
+      const strip = el("div", "share-strip");
+      const copyBtn = button(tr("Copy"), () => {
+        navigator.clipboard?.writeText(inviteLink).catch(() => {});
+        wallet.freeTaskDone.invite = true;
+        wallet.invites += 1;
+        saveWallet();
+        statusLine.textContent = tr("Invite link copied!");
+      });
+      copyBtn.className = "primary";
+      const shareBtns = ["WhatsApp", "Facebook", "Telegram", "Instagram"].map(name => button(name, () => {
+        wallet.freeTaskDone.invite = true;
+        wallet.invites += 1;
+        saveWallet();
+        statusLine.textContent = tr("Shared invite via {0}!", name);
+      }));
+      const chestBtn = button("🧰 " + tr("Newcomer Rewards ₹25"), openNewcomerModal);
+      chestBtn.className = "btn-green";
+      strip.append(el("strong", "", tr("EARN CASH")), el("code", "", inviteLink), copyBtn, ...shareBtns);
+      main.append(hero, strip, chestBtn, statusLine);
+    } else if (currentTab === "cash") {
+      const card = el("div", "refer-box");
+      const goWd = button(tr("Withdraw"), () => openWithdrawScreen(() => openReferScreen("cash")));
+      goWd.className = "btn-green";
+      card.append(
+        el("h2", "", tr("My Cash")),
+        el("p", "", tr("Referral earnings: ₹{0}", wallet.referCash)),
+        el("p", "", tr("Total invites shared: {0}", wallet.invites)),
+        el("p", "", tr("Withdrawable Balance: ₹{0}", totalRs())),
+        goWd
+      );
+      main.append(card);
+    } else if (currentTab === "upgrade") {
+      const card = el("div", "refer-box");
+      const timerLine = el("small", "", "");
+      const tick = () => { timerLine.textContent = `${tr("The rewards end in")} 4d ${formatDuration(12 * 3600000)}`; };
+      tick();
+      const waBtn = button(tr("WhatsApp"), () => {
+        wallet.freeTaskDone.invite = true;
+        wallet.invites += 1;
+        saveWallet();
+        statusLine.textContent = tr("Upgrade invite shared on WhatsApp!");
+      });
+      waBtn.className = "btn-green";
+      card.append(
+        el("h2", "", tr("Total Rewards ₹56,150")),
+        el("p", "", tr("BRONZE 1 → BRONZE 2 · {0}/500 · Next Chest ₹100", wallet.xp)),
+        el("p", "", tr("Tiers: ₹900 · ₹1,250 · ₹4,000 · ₹50,000")),
+        waBtn,
+        timerLine,
+        statusLine
+      );
+      main.append(card);
+    } else if (currentTab === "gullak") {
+      const gullakAmt = () => Math.max(0, Math.floor((Date.now() - wallet.gullakStartedAt) / 3600000));
+      const box = el("div", "gullak-card");
+      const amtPill = el("div", "gullak-amount", `₹${gullakAmt()}`);
+      const breakBtn = button(tr("BREAK GULLAK"), () => {
+        const amt = gullakAmt();
+        if (amt < 10) {
+          statusLine.textContent = tr("Collect at least ₹10 in Gullak (earns ₹1/hour automatically). Current: ₹{0}", amt);
+          return;
+        }
+        wallet.cash += amt;
+        wallet.gullakStartedAt = Date.now();
+        saveWallet();
+        renderPoints();
+        balChip.textContent = `🪙 ₹${totalRs()}`;
+        amtPill.textContent = "₹0";
+        statusLine.textContent = tr("Gullak broken! ₹{0} added to cash.", amt);
+      });
+      breakBtn.className = "primary";
+      const invBtn = button(tr("INVITE"), () => { currentTab = "earn"; renderTab(); });
+      invBtn.className = "btn-blue";
+      box.append(
+        el("div", "gullak-pot", "🏺"),
+        amtPill,
+        breakBtn,
+        el("strong", "", tr("What is Gullak?")),
+        el("p", "", tr("Gullak helps you earn ₹1 per hour automatically. Break it once ₹10 is collected.")),
+        invBtn,
+        statusLine
+      );
+      main.append(box);
+    } else if (currentTab === "ranking") {
+      const card = el("div", "refer-box");
+      const table = el("table", "rank-table");
+      table.innerHTML = "";
+      const head = el("tr", "");
+      head.append(el("th", "", tr("Top 100")), el("th", "", tr("Promoter")), el("th", "", tr("Commission")));
+      table.append(head);
+      const rows = [
+        [tr("100+"), tr("PLAYER (ME)"), `₹${wallet.referCash}`, true],
+        ["1", "G****T", "₹119,037", false],
+        ["2", "G****T", "₹82,047", false],
+        ["3", "G****T", "₹72,918", false],
+        ["4", "G****T", "₹63,034", false],
+        ["5", "G****T", "₹60,913", false],
+        ["6", "P****R", "₹57,860", false],
+      ];
+      for (const [rank, name, comm, isMe] of rows) {
+        const trEl = el("tr", isMe ? "me" : "");
+        trEl.append(el("td", "", rank), el("td", "", name), el("td", "", comm));
+        table.append(trEl);
+      }
+      card.append(el("h2", "", tr("Daily Ranking")), table);
+      main.append(card);
+    } else if (currentTab === "tutorials") {
+      for (const [title, desc, views] of [
+        [tr("Strategy for Beginners"), tr("Target: invite as many friends as possible to download and play games"), "15,222,878"],
+        [tr("Strategy for Advanced Promoters"), tr("Target: build your own club group and develop more affiliates"), "1,905,917"]
+      ]) {
+        const card = el("div", "refer-box");
+        card.append(el("strong", "", title), el("p", "", desc), el("small", "", `👁 ${views}`));
+        main.append(card);
+      }
+    } else if (currentTab === "tc") {
+      const faqs = [
+        [tr("How to earn commission?"), tr("Invite your friends to download the App; you can earn commission from invitations and activity.")],
+        [tr("How to invite your friends?"), tr("Copy your invite link in Earn Money and share it via WhatsApp, Telegram, Facebook, or Instagram.")],
+        [tr("What's the purpose of divisions?"), tr("Higher divisions unlock larger tier rewards from Bronze up to Diamond.")],
+        [tr("How to upgrade your division?"), tr("Earn experience points as your referrals join and play in the club.")],
+        [tr("How to develop your referrals into affiliates?"), tr("Help your invited players share their own invite links with friends.")],
+        [tr("How to get commission from your affiliates?"), tr("Affiliate activity automatically counts toward your daily ranking and cash rewards.")],
+      ];
+      const answer = el("div", "refer-box");
+      const faqGrid = el("div", "faq-grid");
+      let activeIdx = 0;
+      function renderFaq() {
+        const [q, a] = faqs[activeIdx];
+        answer.replaceChildren(el("h2", "", q), el("p", "", a));
+        faqGrid.replaceChildren(...faqs.map(([label], idx) => {
+          const b = button(label, () => { activeIdx = idx; renderFaq(); });
+          if (idx === activeIdx) b.className = "active";
+          return b;
+        }));
+      }
+      renderFaq();
+      main.append(faqGrid, answer);
+    }
   }
-  dialog.showModal();
+
+  renderTab();
+  layout.append(nav, main);
+  hubScreen.replaceChildren(bar, layout);
+  hubScreen.hidden = false;
+}
+
+get("#add-points").onclick = () => openAddCashScreen(500);
+get("#footer-add").onclick = () => openAddCashScreen(500);
+get("#withdraw-points").onclick = () => openWithdrawScreen(null);
+get("#bonus").onclick = openBonusModal;
+get("#rail-daily").onclick = openDailyRewardsModal;
+get("#rail-free").onclick = openFreeBonusModal;
+get("#footer-free").onclick = openFreeBonusModal;
+get("#rail-cashback").onclick = openCashbackModal;
+get("#footer-refer").onclick = () => openReferScreen("earn");
+get("#rail-cards").onclick = () => {
+  search.value = "";
+  sortOrder = "featured";
+  render();
+  openGame(featured);
 };
 
 get("#more").onclick = () => drawer.showModal();
@@ -330,7 +1029,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.5.0";
+const appVersion = "3.6.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -538,7 +1237,12 @@ function renderSavedPhones() {
 }
 
 function showAccountScreen() {
+  stopCountdown();
   if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  hubScreen.hidden = true;
+  hubScreen.replaceChildren();
+  hubBackHandler = null;
   if (dialog.open) { reset(); dialog.close(); }
   loggedIn = false;
   store("codexmaster-logged-in", false);
@@ -555,6 +1259,7 @@ function enterLobby(account) {
   store("codexmaster-active-account", account);
   store("codexmaster-logged-in", true);
   loadProfile();
+  loadWallet();
   records = stored(recordsKey(), {});
   vaultPoints = stored(vaultKey(), 0);
   renderProfile();
