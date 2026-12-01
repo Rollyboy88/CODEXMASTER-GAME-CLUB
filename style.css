@@ -71,3 +71,11 @@ dialog::backdrop{background:#070315df}
 #splash-name small{display:block;margin-top:.32em;color:#fff2fe;font-size:.35em;letter-spacing:.24em}
 #splash form{position:absolute;bottom:3%;left:0;right:0}
 #splash form button{border-radius:99px;padding:.28em .85em;font-size:clamp(.65rem,2.4vmin,.92rem)}
+
+.with-tile-art .duel-tile::before{background:radial-gradient(ellipse at 24% 25%,#0c838e,transparent 63%),radial-gradient(ellipse at 76% 28%,#9c501a,#270d47 72%)}
+.with-tile-art .duel-tile span{display:block;font-size:clamp(1.1rem,3.1vw,3rem);transform:none}
+#board.duel-board{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
+.duel-side{display:grid;gap:7px;justify-items:center;padding:9px;border:1px solid #6acdcd;border-radius:12px;background:#153d51}
+.duel-side:last-child{border-color:#f5b76d;background:#592c37}
+.duel-side strong{padding:.35em .55em;border-radius:8px;background:#fff3e5;color:#26192f;font-size:clamp(1.15rem,5vmin,2.4rem)}
+.duel-side:last-child strong{color:#a5254a}

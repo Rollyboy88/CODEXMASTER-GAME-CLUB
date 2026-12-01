@@ -1,6 +1,6 @@
 # Codexmaster Arcade
 
-A landscape-first offline arcade with an illustrated purple-and-gold lobby, quick play, a two-row scrolling shelf with arrow and swipe navigation, category filters, search, and local personal records. The 99 challenges, including 12 base games and 87 levels, cover memory matching, sequencing, sliding tiles, light grids, and reaction timing.
+A landscape-first offline arcade with an illustrated purple-and-gold lobby, quick play, a two-row scrolling shelf with arrow and swipe navigation, category filters, search, and local personal records. The 100 challenges, including 13 base games and 87 levels, cover memory matching, sequencing, sliding tiles, light grids, and reaction timing.
 
 Open `index.html` in a browser to try the arcade. Android opens in landscape. The Back button closes the active challenge and returns to the lobby.
 

@@ -22,6 +22,8 @@ const themes = [...baseGames, ...Array.from({ length: challengeCount - baseGames
   return [name + " " + level, icon, category, color, play, variant, art, level];
 })];
 const [featured] = themes;
+const dragonTiger = ["Dragon Tiger", "🐉 🐅", "Cards", "#25768a", rankDuel, null, 0];
+themes.splice(1, 0, dragonTiger);
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
 const dialog = get("#dialog");
@@ -72,7 +74,7 @@ function render() {
   tiles.replaceChildren(...matching.map(theme => {
     const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
-    tile.className = "tile";
+    tile.className = theme === dragonTiger ? "tile duel-tile" : "tile";
     tile.style.setProperty("--tone", color);
     tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
     tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
@@ -335,6 +337,48 @@ function timing(width, finish, level, random) {
   frame = requestAnimationFrame(tick);
   cleanup = () => cancelAnimationFrame(frame);
 }
+function rankDuel(_, finish, level, random) {
+  rule("Both cards are visible. Choose the side with the higher rank, or Equal. Ace is low.");
+  board.className = "duel-board";
+  const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const outcomes = shuffle([0, 0, 0, 1, 1, 1, 2, 2], random);
+  let round = 0;
+  let misses = 0;
+  const dragonCard = node("strong", "");
+  const tigerCard = node("strong", "");
+  for (const [label, card] of [["🐉 Dragon", dragonCard], ["🐅 Tiger", tigerCard]]) {
+    const side = node("div", "");
+    side.className = "duel-side";
+    side.append(node("span", label), card);
+    board.append(side);
+  }
+  const choices = ["Dragon", "Tiger", "Equal"].map((label, index) => button(label, () => {
+    choices.forEach(choice => { choice.disabled = true; });
+    const answer = outcomes[round];
+    if (index !== answer) misses++;
+    status.textContent = index === answer ? "Correct!" : answer === 2 ? "The ranks are equal." : (answer === 0 ? "Dragon" : "Tiger") + " has the higher rank.";
+    const done = ++round === outcomes.length;
+    const advance = button(done ? "See result" : "Next pair", () => {
+      advance.remove();
+      if (done) finish(misses, "mistakes");
+      else deal();
+    }, true);
+    controls.append(advance);
+  }));
+  controls.prepend(...choices);
+  function deal() {
+    const low = Math.floor(random() * (outcomes[round] === 2 ? 13 : 12));
+    const high = low + 1 + Math.floor(random() * (12 - low));
+    const dragonRank = outcomes[round] === 0 ? high : low;
+    const tigerRank = outcomes[round] === 1 ? high : low;
+    dragonCard.textContent = ranks[dragonRank] + " ♠";
+    tigerCard.textContent = ranks[tigerRank] + " ♥";
+    choices.forEach(choice => { choice.disabled = false; });
+    status.textContent = "Round " + (round + 1) + " / " + outcomes.length;
+  }
+  deal();
+}
+
 render();
 splash.showModal();
 const introTimer = setTimeout(() => { if (splash.open) splash.close(); }, 1400);
