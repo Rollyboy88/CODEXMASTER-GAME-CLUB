@@ -13,4 +13,5 @@ for attempt in {1..12}; do
     sleep 2
 done
 adb shell cat /sdcard/arcade-window.xml
+adb logcat -d -b crash
 exit 1
