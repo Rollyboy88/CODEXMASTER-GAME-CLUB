@@ -58,8 +58,19 @@ function renderProfile() {
   renderPoints();
 }
 
+const pointsPerChallenge = 100;
+const challengesPerBonus = 5;
+const pointsPerBonus = 25;
+
+function progressTotals() {
+  const completed = Object.keys(records).length;
+  const bonus = Math.floor(completed / challengesPerBonus) * pointsPerBonus;
+  return { completed, bonus };
+}
+
 function renderPoints() {
-  get("#arcade-points").textContent = (Object.keys(records).length * 100).toLocaleString();
+  const { completed, bonus } = progressTotals();
+  get("#arcade-points").textContent = (completed * pointsPerChallenge + bonus).toLocaleString();
 }
 
 function node(tag, label) {
@@ -174,6 +185,43 @@ function showRecords() {
   if (!dialog.open) dialog.showModal();
 }
 
+get("#earn-points").onclick = () => {
+  const nextGame = themes.find(([name]) => !Object.hasOwn(records, name));
+  reset();
+  get("#title").textContent = "Earn Points";
+  board.append(node("p", "Earn " + pointsPerChallenge + " arcade points the first time you complete each challenge."));
+  if (nextGame) controls.append(button("Play " + nextGame[0], () => openGame(nextGame), true));
+  else board.append(node("p", "You have completed every challenge."));
+  dialog.showModal();
+};
+
+get("#bonus").onclick = () => {
+  const { completed, bonus } = progressTotals();
+  reset();
+  get("#title").textContent = "Completion Bonus";
+  board.append(node("p", "Each group of " + challengesPerBonus + " completed challenges earns " + pointsPerBonus + " bonus points automatically."));
+  board.append(node("p", "Bonus earned: " + bonus + " points"));
+  if (completed < themes.length) {
+    const remaining = challengesPerBonus - completed % challengesPerBonus;
+    board.append(node("p", remaining + (remaining === 1 ? " challenge" : " challenges") + " to your next bonus."));
+  }
+  dialog.showModal();
+};
+
+get("#more").onclick = () => {
+  reset();
+  get("#title").textContent = "More";
+  controls.append(
+    button("Player Profile", () => get("#edit-profile").click()),
+    button("Personal Records", showRecords),
+    button("All Games", () => {
+      dialog.close();
+      get("#all-games").click();
+    }),
+  );
+  dialog.showModal();
+};
+
 get("#edit-profile").onclick = () => {
   reset();
   get("#title").textContent = "Player profile";
@@ -201,7 +249,7 @@ get("#edit-profile").onclick = () => {
   };
   board.append(form);
   controls.append(button("Personal Records", showRecords));
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   field.focus();
 };
 
