@@ -23,6 +23,7 @@ const controls = get("#controls");
 const status = get("#status");
 const categoryButtons = [...document.querySelectorAll("#categories button")];
 const search = get("#search");
+const pageSize = 12;
 let page = 0;
 let cleanup = () => {};
 let records = {};
@@ -52,13 +53,17 @@ function render() {
   const category = categoryButtons.find(item => item.getAttribute("aria-pressed") === "true").dataset.category;
   const query = search.value.trim().toLowerCase();
   const matching = themes.filter(([name,,group]) => (category === "All" || category === group) && name.toLowerCase().includes(query));
-  const total = Math.max(1, Math.ceil(matching.length / 8));
+  get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
+  const total = Math.max(1, Math.ceil(matching.length / pageSize));
   page = Math.min(total - 1, Math.max(0, page));
-  tiles.replaceChildren(...matching.slice(page * 8, page * 8 + 8).map(theme => {
+  tiles.replaceChildren(...matching.slice(page * pageSize, page * pageSize + pageSize).map(theme => {
     const [name, icon, type, color] = theme;
     const tile = button("", () => openGame(theme));
     tile.className = "tile";
     tile.style.setProperty("--tone", color);
+    const index = themes.indexOf(theme);
+    tile.style.setProperty("--art-x", (index % 4) * 100 / 3 + "%");
+    tile.style.setProperty("--art-y", Math.floor(index / 4) * 50 + "%");
     const artwork = node("span", icon);
     artwork.setAttribute("aria-hidden", "true");
     tile.append(artwork, node("strong", name), node("small", type));
@@ -66,6 +71,7 @@ function render() {
   }));
   if (!matching.length) tiles.append(node("p", "No matching games."));
   get("#page").textContent = (page + 1) + " / " + total;
+  get(".pagination").hidden = total <= 1;
   get("#previous").disabled = page === 0;
   get("#next").disabled = page + 1 >= total;
 }
@@ -114,6 +120,7 @@ function openGame(theme) {
   play(variant, (score, unit) => {
     const best = Math.min(score, records[name]?.score ?? Infinity);
     records[name] = { score: best, unit };
+    get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
     try { localStorage.setItem("codexmaster-arcade-records", JSON.stringify(records)); } catch {}
     status.textContent = "Complete · " + score + " " + unit + " · best " + best;
   });
@@ -134,6 +141,19 @@ get("#records").onclick = () => {
   if (!board.children.length) board.append(node("p", "Complete a game to set your first record."));
   dialog.showModal();
 };
+get("#footer-records").onclick = () => get("#records").click();
+get("#surprise").onclick = () => openGame(shuffle(themes)[0]);
+for (const shortcut of document.querySelectorAll("[data-game]")) {
+  shortcut.onclick = () => openGame(themes.find(theme => theme[0] === shortcut.dataset.game));
+}
+for (const shortcut of document.querySelectorAll("[data-filter]")) {
+  shortcut.onclick = () => {
+    search.value = "";
+    categoryButtons.find(item => item.dataset.category === shortcut.dataset.filter).click();
+    get("#categories").scrollIntoView({ block: "nearest" });
+  };
+}
+
 const rule = text => { get("#instructions").textContent = text; };
 
 function memory(symbols, finish) {

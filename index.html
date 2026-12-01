@@ -3,30 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e1028">
-<title>Codexmaster Arcade</title>
+<meta name="theme-color" content="#160825">
+<title>Codexmaster Game Club</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="app.js"></script>
 </head>
-<body>
-<header>
-<a class="brand" href="./"><span>✦</span> CODEXMASTER <small>ARCADE</small></a>
-<button id="records">🏆 Records</button>
+<body class="with-tile-art">
+<header class="club-header">
+  <a class="brand" href="./"><span aria-hidden="true">♛</span><strong>CODEXMASTER<small>GAME CLUB</small></strong></a>
+  <div class="profile"><span aria-hidden="true">🛡️</span><strong>Player Codex<small>LOCAL PROFILE</small></strong></div>
+  <div class="counter"><span aria-hidden="true">💎</span><strong id="completed">0 / 12</strong> <small>Completed</small></div>
+  <button id="records" class="shortcut"><span aria-hidden="true">🏆</span> Records</button>
 </header>
-<main>
-<section class="featured" aria-labelledby="featured-title">
-<div><p>FEATURED CHALLENGE</p><h1 id="featured-title">Crown<br>Table</h1><p>Find every matching pair.</p><button class="primary" id="featured-play">Play Crown Table</button></div>
-<span aria-hidden="true" class="hero-cards">◆♛</span>
-</section>
-<section class="catalog" aria-labelledby="catalog-title">
-<div class="catalog-head"><h2 id="catalog-title">Game Library</h2><label><span class="sr-only">Search games</span><input id="search" type="search" placeholder="Search games"></label></div>
-<nav aria-label="Game categories" id="categories">
-<button data-category="All" aria-pressed="true">All</button><button data-category="Cards" aria-pressed="false">Cards</button><button data-category="Reflex" aria-pressed="false">Reflex</button><button data-category="Puzzle" aria-pressed="false">Puzzle</button>
-</nav>
-<div id="tiles"></div>
-<div class="pagination"><button id="previous" aria-label="Previous game page">←</button><span id="page" aria-live="polite"></span><button id="next" aria-label="Next game page">→</button></div>
-</section>
+<main class="club-lobby">
+  <nav class="side-rail" aria-label="Quick play">
+    <button data-game="Crown Table"><span aria-hidden="true">👑</span>Crown Table</button>
+    <button data-game="Gem Shift"><span aria-hidden="true">💎</span>Gem Shift</button>
+    <button data-game="Track Signal"><span aria-hidden="true">🏎️</span>Track Signal</button>
+    <button data-game="Circuit Grid"><span aria-hidden="true">⚡</span>Circuit Grid</button>
+  </nav>
+  <section class="featured with-art" aria-labelledby="featured-title">
+    <div class="feature-label">✦ FEATURED</div>
+    <span aria-hidden="true" class="hero-cards">♛</span>
+    <div class="feature-copy"><h1 id="featured-title">Crown Table</h1><button class="primary" id="featured-play">▶ Play Crown Table</button></div>
+  </section>
+  <section class="catalog" aria-labelledby="catalog-title">
+    <div class="catalog-head">
+      <h2 class="sr-only" id="catalog-title">Game Library</h2>
+      <nav aria-label="Game categories" id="categories">
+        <button data-category="All" aria-pressed="true">🎮 All Games</button><button data-category="Cards" aria-pressed="false">🃏 Cards</button><button data-category="Reflex" aria-pressed="false">⚡ Reflex</button><button data-category="Puzzle" aria-pressed="false">🧩 Puzzles</button>
+      </nav>
+      <label><span class="sr-only">Search games</span><input id="search" type="search" placeholder="Search games…"></label>
+    </div>
+    <div id="tiles"></div>
+    <div class="pagination"><button id="previous" aria-label="Previous game page">←</button><span id="page" aria-live="polite"></span><button id="next" aria-label="Next game page">→</button></div>
+  </section>
 </main>
+<footer class="club-footer" aria-label="Lobby navigation">
+  <button data-filter="All" class="primary"><span aria-hidden="true">🎮</span> All Games</button>
+  <div class="footer-nav">
+    <button data-filter="Cards"><span aria-hidden="true">🃏</span>Cards</button>
+    <button data-filter="Puzzle"><span aria-hidden="true">🧩</span>Puzzles</button>
+    <button data-filter="Reflex"><span aria-hidden="true">⚡</span>Reflex</button>
+    <button id="footer-records"><span aria-hidden="true">🏆</span>Records</button>
+  </div>
+  <button id="surprise" class="primary"><span aria-hidden="true">✦</span> Random Game</button>
+</footer>
 <dialog id="dialog" aria-labelledby="title">
 <div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="Return to lobby">✕</button></div>
 <p id="instructions"></p>

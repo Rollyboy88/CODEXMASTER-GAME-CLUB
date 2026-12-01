@@ -1,6 +1,6 @@
 # Codexmaster Arcade
 
-A landscape-first offline arcade with two swipeable lobby pages, category filters, search, and local personal records. The 12 challenges cover memory matching, sequencing, sliding tiles, light grids, and reaction timing.
+A landscape-first offline arcade with an illustrated purple-and-gold lobby, quick play, category filters, search, and local personal records. The 12 challenges cover memory matching, sequencing, sliding tiles, light grids, and reaction timing.
 
 Open `index.html` in a browser to try the arcade. Android opens in landscape. The Back button closes the active challenge and returns to the lobby.
 
