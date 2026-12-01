@@ -317,9 +317,6 @@ get("#edit-profile").onclick = () => {
   field.focus();
 };
 
-for (const shortcut of document.querySelectorAll("[data-game]")) {
-  shortcut.onclick = () => openGame(themes.find(theme => theme[0] === shortcut.dataset.game));
-}
 const rule = text => { get("#instructions").textContent = text; };
 
 function memory(symbols, finish, level, random) {

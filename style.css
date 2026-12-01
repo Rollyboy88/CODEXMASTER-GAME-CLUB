@@ -9,7 +9,8 @@ button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visib
 .side-rail{display:grid;align-content:center;gap:clamp(5px,1vw,13px)}
 .side-rail button{background:linear-gradient(#582371,#270939 55%,#3c0c51);border-color:#bc74e9;box-shadow:inset 0 1px 3px #f3a4ff75,0 2px 7px #cf26eb35;font-weight:800}
 .side-rail button{border-width:2px;display:grid;justify-items:center;border-radius:13px;gap:1px;color:#ffeb9c;font-size:clamp(.56rem,1.1vw,.88rem);padding:.45em .2em;line-height:1.08}
-.side-rail span{font-size:2em}
+.side-rail button:disabled{opacity:1}
+.side-rail .rail-arrow{justify-self:center;width:clamp(28px,4vw,53px);aspect-ratio:1;padding:0;align-content:center;border-radius:50%;border-color:#e6bc71;background:linear-gradient(#5e5cba,#2a286c);font-size:clamp(1rem,3vw,2rem);color:#fff3b5}
 .featured{position:relative;isolation:isolate;overflow:hidden;border:clamp(3px,.38vw,6px) solid #ffe177;border-radius:31px 17px 24px 23px;background:#371454 radial-gradient(ellipse at 52% 33%,#8044bd,#291041 66%);box-shadow:0 2px 0 #a25319,0 0 17px #ffbb527e,inset 0 0 0 2px #fff0b49e;min-height:220px;display:grid;align-items:end;text-align:center}
 .featured.with-art{background-image:linear-gradient(0deg,#270727 0%,#39082399 24%,transparent 61%),url("feature.webp");background-position:center; background-size:cover}
 .feature-label{position:absolute;top:8px;left:50%;transform:translateX(-50%);border-radius:99px;border:1px solid #ffd56a;background:#360d3add;color:#ffe99d;padding:.35em .7em;font-size:clamp(.5rem,1vw,.78rem);font-weight:900;white-space:nowrap}
@@ -23,12 +24,12 @@ h2{margin:0;font-size:1.1rem}
 input{width:clamp(78px,14vw,235px);padding:.48em .65em;background:#200d3c;border:1px solid #ab68d4;border-radius:99px;font-size:clamp(.58rem,1.15vw,.95rem)}
 #tiles{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(62px,1fr));grid-auto-columns:calc((100% - 3 * var(--shelf-gap))/4);gap:var(--shelf-gap);overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#a35cb5 #27103b;scroll-snap-type:x proximity}
 .tile{isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0;min-height:clamp(59px,8.2vw,150px);padding:3px;color:white;text-align:center;border:clamp(3px,.29vw,5px) solid #ffe17d;border-radius:clamp(8px,1.45vw,22px);background:linear-gradient(0deg,#180920 0%,transparent 58%),repeating-conic-gradient(from 18deg at 50% 30%,#ffffff14 0deg 12deg,transparent 12deg 32deg),radial-gradient(ellipse at 50% 22%,var(--tone),#29103e 83%);box-shadow:inset 0 0 0 1px #fff5bd,0 2px 0 #a75b22,0 3px 9px #ce23ff50}
-.tile:hover,.side-rail button:hover{filter:brightness(1.18)}
+.tile:hover{filter:brightness(1.18)}
 .tile span{position:absolute;inset:0 0 auto;font-size:clamp(1.5rem,4vw,5rem);line-height:1.13;filter:drop-shadow(0 0 8px #ffdf805c);transform:rotate(-9deg);z-index:-1}
 .tile strong{font-size:clamp(.63rem,1.63vw,1.5rem);font-style:italic;font-weight:950;line-height:1.08;paint-order:stroke fill;-webkit-text-stroke:clamp(2px,.23vw,4px) #23102c;text-shadow:0 2px 2px #020108,0 0 7px #020108;overflow-wrap:anywhere}.tile small{display:none}
 .club-footer{display:grid;grid-template-columns:1.45fr repeat(6,minmax(0,1fr)) 1.45fr;gap:clamp(3px,.55vw,10px);margin:0 2% 8px;padding:4px;border:1px solid #945ab5;border-radius:15px;background:linear-gradient(#522961,#230c37)}
 .club-footer>button{min-width:0;padding:.27em .15em;font-size:clamp(.5rem,1.05vw,.92rem);font-weight:800;white-space:nowrap}
-.club-footer>button span{display:block;font-size:clamp(.85rem,1.55vw,1.45rem);line-height:1.05}
+.club-footer .shortcut-icon{margin:0 auto .12em}
 .club-footer>button:not(.primary){background:#2c123e;border-color:#83509e;color:#f6dbff}
 .club-footer>.footer-highlight{font-weight:950}.club-footer>button:disabled{opacity:1}
 @media(orientation:portrait) and (max-width:690px){.club-footer{grid-template-columns:repeat(4,minmax(0,1fr))}.club-footer>button{font-size:clamp(.58rem,2.3vw,.8rem)}}
@@ -94,3 +95,11 @@ dialog::backdrop{background:#070315df}
 #add-points{font-size:clamp(.82rem,1.55vw,1.22rem);font-weight:950;padding:.36em .85em}
 @media(max-width:570px) and (orientation:portrait){.club-header{flex-wrap:wrap}.header-actions{margin-left:0}}
 @media(max-width:380px){.points small{font-size:.54rem}.points-group{gap:3px}}
+
+.shortcut-icon{display:block;width:clamp(23px,3.4vw,51px);aspect-ratio:1;background:url("shortcut-icons.png") var(--icon-x,0%) var(--icon-y,0%)/400% 300% no-repeat;filter:drop-shadow(0 1px 4px #daa7337a)}
+.icon-daily,.icon-gift,.icon-activity{--icon-x:33.3333%}
+.icon-free,.icon-gems,.icon-challenge{--icon-x:66.6667%}
+.icon-points,.icon-service,.icon-add{--icon-x:100%}
+.icon-refer,.icon-gift,.icon-gems,.icon-service{--icon-y:50%}
+.icon-email,.icon-activity,.icon-challenge,.icon-add{--icon-y:100%}
+@media(orientation:landscape) and (max-height:430px){.side-rail{gap:4px}.side-rail .shortcut-icon{width:clamp(20px,6.8vh,43px)}.club-footer .shortcut-icon{width:clamp(20px,6vh,39px)}}

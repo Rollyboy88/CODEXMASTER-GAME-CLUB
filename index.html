@@ -34,11 +34,12 @@
   </nav>
 </header>
 <main class="club-lobby">
-  <nav class="side-rail" aria-label="Quick play">
-    <button data-game="Crown Table"><span aria-hidden="true">👑</span>Crown Table</button>
-    <button data-game="Gem Shift"><span aria-hidden="true">💎</span>Gem Shift</button>
-    <button data-game="Track Signal"><span aria-hidden="true">🏎️</span>Track Signal</button>
-    <button data-game="Circuit Grid"><span aria-hidden="true">⚡</span>Circuit Grid</button>
+  <nav class="side-rail" aria-label="Arcade side shortcuts">
+    <button type="button" disabled><span class="shortcut-icon icon-cards" aria-hidden="true"></span>30 Cards</button>
+    <button type="button" disabled><span class="shortcut-icon icon-daily" aria-hidden="true"></span>7-Daily</button>
+    <button type="button" disabled><span class="shortcut-icon icon-free" aria-hidden="true"></span>FREE</button>
+    <button type="button" disabled><span class="shortcut-icon icon-points" aria-hidden="true"></span>1,000 Points</button>
+    <button class="rail-arrow" type="button" aria-label="More shortcuts" disabled><span aria-hidden="true">»</span></button>
   </nav>
   <section class="featured with-art" aria-labelledby="featured-title">
     <div class="feature-label">✦ FEATURED</div>
@@ -60,14 +61,14 @@
   </section>
 </main>
 <footer class="club-footer" aria-label="Arcade footer preview">
-  <button class="primary footer-highlight" type="button" disabled><span aria-hidden="true">↗</span>Refer &amp; Earn</button>
-  <button type="button" disabled><span aria-hidden="true">🎁</span>VIP GIFT</button>
-  <button type="button" disabled><span aria-hidden="true">✦</span>Free Points</button>
-  <button type="button" disabled><span aria-hidden="true">🎧</span>Service</button>
-  <button type="button" disabled><span aria-hidden="true">✉</span>Email</button>
-  <button type="button" disabled><span aria-hidden="true">📋</span>Activity</button>
-  <button type="button" disabled><span aria-hidden="true">♛</span>Card Challenge</button>
-  <button class="primary footer-highlight" type="button" disabled><span aria-hidden="true">✚</span>ADD POINTS</button>
+  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-refer" aria-hidden="true"></span>Refer &amp; Earn</button>
+  <button type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span>VIP GIFT</button>
+  <button type="button" disabled><span class="shortcut-icon icon-gems" aria-hidden="true"></span>Free Points</button>
+  <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span>Service</button>
+  <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span>Email</button>
+  <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span>Activity</button>
+  <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span>Card Challenge</button>
+  <button class="primary footer-highlight" type="button" disabled><span class="shortcut-icon icon-add" aria-hidden="true"></span>ADD POINTS</button>
 </footer>
 <dialog id="dialog" aria-labelledby="title">
 <div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="Return to lobby">✕</button></div>
