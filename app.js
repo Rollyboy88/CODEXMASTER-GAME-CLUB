@@ -38,6 +38,31 @@ let cleanup = () => {};
 let records = {};
 try { records = JSON.parse(localStorage.getItem("codexmaster-arcade-records")) || {}; } catch {}
 
+const profileKey = "codexmaster-player";
+let profile;
+try { profile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
+if (!profile || typeof profile.name !== "string" || !/^CX-[0-9A-F]{8}$/.test(profile.id)) {
+  const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8, "0");
+  profile = { name: "Player Codex", id: "CX-" + id };
+  saveProfile();
+}
+
+function saveProfile() {
+  try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
+}
+
+function renderProfile() {
+  get("#profile-name").textContent = profile.name;
+  get("#profile-id").textContent = "ID " + profile.id;
+  const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]);
+  get("#profile-avatar").textContent = initials.join("").toUpperCase();
+  renderPoints();
+}
+
+function renderPoints() {
+  get("#arcade-points").textContent = (Object.keys(records).length * 100).toLocaleString();
+}
+
 function node(tag, label) {
   const item = document.createElement(tag);
   item.textContent = label;
@@ -70,7 +95,6 @@ function render() {
   const category = categoryButtons.find(item => item.getAttribute("aria-pressed") === "true").dataset.category;
   const query = search.value.trim().toLowerCase();
   const matching = themes.filter(([name,,group]) => (category === "All" || category === group) && name.toLowerCase().includes(query));
-  get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
   tiles.replaceChildren(...matching.map(theme => {
     const [name, icon, type, color,,, art = baseGames.indexOf(theme)] = theme;
     const tile = button("", () => openGame(theme));
@@ -130,7 +154,7 @@ function openGame(theme) {
   play(variant, (score, unit) => {
     const best = Math.min(score, records[name]?.score ?? Infinity);
     records[name] = { score: best, unit };
-    get("#completed").textContent = Object.keys(records).length + " / " + themes.length;
+    renderPoints();
     try { localStorage.setItem("codexmaster-arcade-records", JSON.stringify(records)); } catch {}
     status.textContent = "Complete · " + score + " " + unit + " · best " + best;
   }, level, level === 1 ? Math.random : levelRandom(art, level));
@@ -148,14 +172,48 @@ window.closeArcadeGame = () => {
 get("#close").onclick = window.closeArcadeGame;
 dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
 get("#featured-play").onclick = () => openGame(featured);
-get("#records").onclick = () => {
+get("#footer-records").onclick = () => {
   reset();
   get("#title").textContent = "Personal Records";
   Object.entries(records).forEach(([name, result]) => board.append(node("p", name + " · " + result.score + " " + result.unit)));
   if (!board.children.length) board.append(node("p", "Complete a game to set your first record."));
   dialog.showModal();
 };
-get("#footer-records").onclick = () => get("#records").click();
+get("#lobby-back").onclick = () => {
+  search.value = "";
+  categoryButtons[0].click();
+};
+
+get("#edit-profile").onclick = () => {
+  reset();
+  get("#title").textContent = "Player profile";
+  const form = node("form", "");
+  form.className = "profile-form";
+  const field = node("input", "");
+  field.id = "profile-display-name";
+  field.maxLength = 24;
+  field.required = true;
+  field.value = profile.name;
+  const label = node("label", "Display name");
+  label.htmlFor = field.id;
+  const save = node("button", "Save");
+  save.type = "submit";
+  save.className = "primary";
+  form.append(label, field, node("small", "ID " + profile.id), save);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const name = field.value.trim();
+    if (!name) { status.textContent = "Enter a display name."; return; }
+    profile.name = name;
+    saveProfile();
+    renderProfile();
+    dialog.close();
+  };
+  board.append(form);
+  dialog.showModal();
+  field.focus();
+};
+
 get("#surprise").onclick = () => openGame(shuffle(themes)[0]);
 for (const shortcut of document.querySelectorAll("[data-game]")) {
   shortcut.onclick = () => openGame(themes.find(theme => theme[0] === shortcut.dataset.game));
@@ -379,6 +437,7 @@ function rankDuel(_, finish, level, random) {
   deal();
 }
 
+renderProfile();
 render();
 splash.showModal();
 const introTimer = setTimeout(() => { if (splash.open) splash.close(); }, 1400);

@@ -4,11 +4,7 @@ body{max-width:1800px;min-height:100dvh;margin:0 auto;color:var(--ink);backgroun
 button,input{font:inherit;color:inherit}button{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);cursor:pointer}
 button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .primary{background:linear-gradient(#fff0a6 0%,#ffd159 44%,#d88916 51%,#ffce57);color:#2c130d;border:1px solid #fff1a8;font-weight:900;box-shadow:inset 0 0 0 2px #f3b63c,0 0 12px #ef941955}
-.club-header{display:flex;gap:2vw;align-items:center;justify-content:space-between;padding:7px 2vw 10px;background:linear-gradient(110deg,#351354,#1b0931 43%,#37164c);border-bottom:3px solid #f1a6ff;box-shadow:inset 0 -2px #843ca7,0 3px 0 #71318b,0 6px 17px #bc27fa70;border-radius:0 0 28px 28px}
-.brand{display:flex;align-items:center;gap:.45em;white-space:nowrap;text-decoration:none;color:#fff8df;font-size:clamp(.85rem,2.5vw,2.35rem);line-height:.95;font-style:italic;text-shadow:0 2px #762e16,0 0 12px #fd893a}
-.brand span{font-size:1.9em;color:#ffcf43}.brand small{display:block;color:#ffdc66;font-size:.45em;letter-spacing:.28em;margin-top:.35em}
-.profile,.counter,.shortcut{display:flex;align-items:center;gap:.5em;border:1px solid #c784eb;border-radius:99px;padding:.35em .65em;background:linear-gradient(#361458,#100418 48%,#250d3b);white-space:nowrap;line-height:1.08;box-shadow:inset 0 1px 3px #e18ffd6e}
-.profile span,.counter span,.shortcut span{font-size:1.45em}.profile small{display:block;margin-top:.27em;font-size:.53em;letter-spacing:.13em;color:#e4c3ff}.counter{color:#fff2b0}.counter small{color:#edcaf8}.shortcut{font-weight:750}
+.club-header{display:flex;gap:clamp(5px,1.3vw,24px);align-items:center;padding:7px 2vw 10px;background:linear-gradient(110deg,#351354,#1b0931 43%,#37164c);border-bottom:3px solid #f1a6ff;box-shadow:inset 0 -2px #843ca7,0 3px 0 #71318b,0 6px 17px #bc27fa70;border-radius:0 0 28px 28px}
 .club-lobby{display:grid;grid-template-columns:minmax(50px,.42fr) minmax(128px,1.2fr) minmax(0,3.8fr);gap:clamp(5px,1vw,16px);padding:9px 2%}
 .side-rail{display:grid;align-content:center;gap:clamp(5px,1vw,13px)}
 .side-rail button,.footer-nav button,#categories button{background:linear-gradient(#582371,#270939 55%,#3c0c51);border-color:#bc74e9;box-shadow:inset 0 1px 3px #f3a4ff75,0 2px 7px #cf26eb35;font-weight:800}
@@ -47,7 +43,7 @@ dialog::backdrop{background:#070315df}
 .meter{position:relative;height:42px;border:1px solid #987ab9;border-radius:9px;background:#24213f;overflow:hidden}
 .zone,.marker{height:100%;position:absolute;top:0}.zone{background:#497b64}.marker{width:4px;background:#fff5c9}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (orientation:portrait) and (max-width:690px){.club-header{flex-wrap:wrap;font-size:.79rem}.profile{display:none}.club-lobby{grid-template-columns:1fr 2.5fr;gap:8px}.side-rail{grid-column:1;grid-row:1}.featured{grid-column:2;grid-row:1;min-height:245px}.featured.with-art{background-position:center 31%}.featured h1{font-size:2.1rem}.catalog{grid-column:1/-1}.tile{min-height:64px}.tile span{font-size:2.1rem}.tile strong{font-size:.7rem}}
+@media (orientation:portrait) and (max-width:690px){.club-header{font-size:.79rem}.club-lobby{grid-template-columns:1fr 2.5fr;gap:8px}.side-rail{grid-column:1;grid-row:1}.featured{grid-column:2;grid-row:1;min-height:245px}.featured.with-art{background-position:center 31%}.featured h1{font-size:2.1rem}.catalog{grid-column:1/-1}.tile{min-height:64px}.tile span{font-size:2.1rem}.tile strong{font-size:.7rem}}
 @media (orientation:landscape) and (max-height:480px){.club-header{font-size:.78rem}.club-lobby{padding-block:6px}.tile{min-height:clamp(48px,16vh,78px)}.featured{min-height:190px}.tile span{font-size:clamp(1.5rem,8vh,3rem)}.club-footer{padding-top:1px;padding-bottom:5px}}
 .with-tile-art .tile::before{content:"";position:absolute;inset:0;z-index:-2;background:url("tiles.webp") var(--art-x) var(--art-y)/400% 300% no-repeat}
 .with-tile-art .tile::after{content:"";position:absolute;inset:20% 0 0;z-index:-1;background:linear-gradient(transparent 42%,#100519 100%)}
@@ -78,3 +74,15 @@ dialog::backdrop{background:#070315df}
 .duel-side:last-child{border-color:#f5b76d;background:#592c37}
 .duel-side strong{padding:.35em .55em;border-radius:8px;background:#fff3e5;color:#26192f;font-size:clamp(1.15rem,5vmin,2.4rem)}
 .duel-side:last-child strong{color:#a5254a}
+
+.player-profile{display:flex;align-items:center;gap:.55em;text-align:left;min-width:0;max-width:55%;padding:.28em .55em .28em .32em;border:2px solid #d883f4;border-radius:999px;background:linear-gradient(#4c215f,#200b35);box-shadow:inset 0 1px 4px #f8b4ff70}
+.profile-avatar{display:grid;place-items:center;flex:none;width:clamp(30px,4.5vw,62px);aspect-ratio:1;border:2px solid #ffdf83;border-radius:50%;background:radial-gradient(circle at 35% 15%,#ab62dc,#421857 72%);color:#ffe594;font-weight:950;text-shadow:0 2px #270537}
+.profile-copy{display:grid;min-width:0;gap:.15em}.profile-copy strong{font-size:clamp(.74rem,1.9vw,1.52rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-copy small{font-size:clamp(.56rem,1.15vw,.92rem);color:#ecd1fb;white-space:nowrap}
+.points{display:flex;align-items:center;gap:.35em;white-space:nowrap;background:linear-gradient(#331748,#160925);border:2px solid #a462bd;border-radius:999px;padding:.3em .55em;color:#ffe49b}
+.points span{font-size:1.4em;text-shadow:0 0 10px #ffad43}.points strong{font-size:clamp(.8rem,2vw,1.52rem)}
+.points small{color:#eacdf7;font-size:clamp(.55rem,1.1vw,.87rem)}
+.lobby-back{margin-left:auto;display:flex;align-items:center;gap:.23em;font-weight:850;border:2px solid #d6a45e;border-radius:999px;padding:.2em .6em;background:linear-gradient(#603577,#281540);color:#ffebbc}
+.lobby-back span{font-size:1.7em;line-height:.9}
+.profile-form{display:grid;gap:8px}.profile-form input{width:100%;border-radius:8px;font-size:1rem;padding:8px}
+.profile-form small{color:#e5c0f2}.profile-form .primary{justify-self:start}

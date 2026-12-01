@@ -19,10 +19,12 @@
   <form method="dialog"><button class="primary" autofocus>Enter lobby</button></form>
 </dialog>
 <header class="club-header">
-  <a class="brand" href="./"><span aria-hidden="true">♛</span><strong>CODEXMASTER<small>GAME CLUB</small></strong></a>
-  <div class="profile"><span aria-hidden="true">🛡️</span><strong>Player Codex<small>LOCAL PROFILE</small></strong></div>
-  <div class="counter"><span aria-hidden="true">💎</span><strong id="completed">0 / 100</strong> <small>Completed</small></div>
-  <button id="records" class="shortcut"><span aria-hidden="true">🏆</span> Records</button>
+  <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile">
+    <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PC</span>
+    <span class="profile-copy"><strong id="profile-name">Player Codex</strong><small id="profile-id">Local player ID</small></span>
+  </button>
+  <div class="points"><span aria-hidden="true">✦</span><strong id="arcade-points">0</strong><small>Arcade points</small></div>
+  <button id="lobby-back" class="lobby-back" type="button"><span aria-hidden="true">‹</span> Back</button>
 </header>
 <main class="club-lobby">
   <nav class="side-rail" aria-label="Quick play">
