@@ -543,6 +543,7 @@ function showAccountScreen() {
   if (drawer.open) drawer.close();
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
+  accountPicker.selectedIndex = -1;
   mobileForm.hidden = true;
   mobileNumber.value = "";
   renderAccountChoices();
