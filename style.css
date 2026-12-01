@@ -115,7 +115,7 @@ dialog::backdrop{background:#070315df}
 .icon-email,.icon-activity,.icon-challenge,.icon-add{--icon-y:100%}
 @media(orientation:landscape) and (max-height:430px){.side-rail{gap:4px}.side-rail .shortcut-icon{width:clamp(20px,6.8vh,43px)}.club-footer .shortcut-icon{width:clamp(20px,6vh,39px)}}
 
-#more-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(360px,92vw);height:100%;max-height:none;max-width:none;border-radius:16px 0 0 16px;background:linear-gradient(160deg,#342357,#1e1536);border-color:#9470bc;padding:clamp(8px,2vw,20px)}
+#more-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(clamp(205px,25vw,300px),84vw);height:100%;max-height:none;max-width:none;border-radius:16px 0 0 16px;background:linear-gradient(160deg,#342357,#1e1536);border-color:#9470bc;padding:clamp(8px,2vw,20px)}
 .drawer-heading,.language-options{display:flex;align-items:center;gap:7px;justify-content:space-between}
 .drawer-heading button{padding:3px 8px}
 .language-options{margin:8px 0}
@@ -126,3 +126,7 @@ dialog::backdrop{background:#070315df}
 .drawer-items button span:first-child{width:1.3em;text-align:center;color:#ffe294;font-size:1.1em}
 .settings-toggle{display:flex;gap:.4em;align-items:center}.settings-toggle input{width:auto}
 .update-url{width:100%;border-radius:8px}
+
+#more-drawer[open]{display:flex;flex-direction:column}
+.drawer-service{margin-top:auto;display:grid;justify-items:center;gap:4px;padding-top:10px;text-align:center;color:var(--gold)}
+.drawer-service a{max-width:100%;color:#e5c3ff;font-size:.83rem;overflow-wrap:anywhere}

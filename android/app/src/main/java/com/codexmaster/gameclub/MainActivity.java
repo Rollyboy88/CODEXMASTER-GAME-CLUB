@@ -1,6 +1,9 @@
 package com.codexmaster.gameclub;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -20,6 +23,7 @@ import io.flutter.plugin.platform.PlatformViewFactory;
 
 public final class MainActivity extends FlutterActivity {
     private static final String HOST = "arcade.invalid";
+    private static final Uri SUPPORT_URL = Uri.parse("https://raj.lvgames.shop/");
     private ArcadeView arcade;
 
     @Override
@@ -47,6 +51,20 @@ public final class MainActivity extends FlutterActivity {
             });
     }
 
+    private void openInBrowser(Uri url) {
+        Intent browser = new Intent(Intent.ACTION_VIEW, url);
+        browser.addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(browser.setPackage("com.android.chrome"));
+        } catch (ActivityNotFoundException noChrome) {
+            try {
+                startActivity(browser.setPackage(null));
+            } catch (ActivityNotFoundException noBrowser) {
+                android.widget.Toast.makeText(this, "No browser available", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
     private static boolean isArcade(WebResourceRequest request) {
         return "https".equals(request.getUrl().getScheme())
             && HOST.equals(request.getUrl().getHost()) && request.getUrl().getPort() == -1;
@@ -71,7 +89,13 @@ public final class MainActivity extends FlutterActivity {
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    return !isArcade(request);
+                    if (isArcade(request)) return false;
+                    Uri url = request.getUrl();
+                    if (request.isForMainFrame() && request.hasGesture()
+                            && SUPPORT_URL.equals(url)) {
+                        openInBrowser(url);
+                    }
+                    return true;
                 }
 
                 @Override

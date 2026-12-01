@@ -315,7 +315,6 @@ function showHelp(title) {
 }
 
 get("#menu-help").onclick = () => showHelp("How to play");
-get("#menu-service").onclick = () => showHelp("Service");
 get("#menu-sort").onclick = () => {
   drawerPage("Custom sorting");
   for (const [key, label] of [["featured", "Featured order"], ["name", "Name A–Z"], ["unfinished", "Unfinished first"]]) {
@@ -338,7 +337,7 @@ get("#menu-updates").onclick = () => {
   url.value = "https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions";
   url.setAttribute("aria-label", tr("Build page"));
   url.onclick = () => url.select();
-  board.append(node("p", tr("Installed version: {0}", "3.2.0")),
+  board.append(node("p", tr("Installed version: {0}", "3.2.1")),
     node("p", tr("Open the Codexmaster build page in a browser to check for newer APKs.")), url);
 };
 
