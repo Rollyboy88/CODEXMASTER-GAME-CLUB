@@ -83,7 +83,10 @@ dialog::backdrop{background:#070315df}
 .catalog-head{justify-content:flex-end}
 
 .header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:clamp(4px,1vw,14px);margin-left:auto}
-.header-actions button{white-space:nowrap;border-radius:999px;padding:.38em .68em;font-size:clamp(.68rem,1.25vw,1.05rem);font-weight:800}
-.header-actions button:not(.primary){background:linear-gradient(#552b70,#260d3e);border:2px solid #b771cf;color:#fff2ff}
+.header-actions button,.points-group button{white-space:nowrap;border-radius:999px;padding:.38em .68em;font-size:clamp(.68rem,1.25vw,1.05rem);font-weight:800}
+.header-actions button,#withdraw-points{background:linear-gradient(#552b70,#260d3e);border:2px solid #b771cf;color:#fff2ff}
 .header-actions span{font-size:1.17em}
-@media(max-width:570px) and (orientation:portrait){.club-header{flex-wrap:wrap}.header-actions{flex-basis:100%;justify-content:flex-start;margin-left:0}}
+.points-group{display:flex;align-items:center;gap:clamp(3px,.55vw,10px)}
+#add-points{font-size:clamp(.82rem,1.55vw,1.22rem);font-weight:950;padding:.36em .85em}
+@media(max-width:570px) and (orientation:portrait){.club-header{flex-wrap:wrap}.header-actions{margin-left:0}}
+@media(max-width:380px){.points small{font-size:.54rem}.points-group{gap:3px}}
