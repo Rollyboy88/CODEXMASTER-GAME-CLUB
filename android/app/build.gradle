@@ -10,15 +10,15 @@ android {
         applicationId 'com.codexmaster.gameclub'
         minSdk 23
         targetSdk 34
-        versionCode 8
-        versionName '2.6'
+        versionCode 9
+        versionName '2.7'
     }
     sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/arcadeAssets'))
 }
 
 def copyArcadeAssets = tasks.register('copyArcadeAssets', Sync) {
     from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'style.css', 'app.js', 'feature.webp', 'tiles.webp'
+        include 'index.html', 'style.css', 'app.js', 'feature.webp', 'tiles.webp', 'splash-stage.webp'
         into 'arcade'
     }
     into layout.buildDirectory.dir('generated/arcadeAssets')

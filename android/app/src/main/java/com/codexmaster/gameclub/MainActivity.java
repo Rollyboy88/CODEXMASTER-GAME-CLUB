@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
                     case "style.css": mime = "text/css"; break;
                     case "app.js": mime = "text/javascript"; break;
                     case "feature.webp":
+                    case "splash-stage.webp":
                     case "tiles.webp": mime = "image/webp"; break;
                     default: return empty();
                 }
