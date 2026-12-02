@@ -4211,14 +4211,30 @@ function openCarRouletteArena() {
     { brand: "mercedes",    x: 9.3,  y: 77.5 }
   ];
 
-  const sidePlayers = [
-    { name: "player_qzcAt", score: 525895, av: "car_roulette/avatar_1.png", badge: "winner" },
+  const botPool = [
+    { name: "player_qzcAt", score: 525895, av: "car_roulette/avatar_7.png" },
     { name: "player_gQwJh", score: 49030,  av: "car_roulette/avatar_2.png" },
     { name: "Mr Lalit",     score: 21990,  av: "car_roulette/avatar_3.png" },
-    { name: "S.G.K",        score: 52427,  av: "car_roulette/avatar_4.png", badge: "lucky" },
+    { name: "S.G.K",        score: 52427,  avIdx: 1 },
     { name: "player_SEKTs", score: 90383,  av: "car_roulette/avatar_5.png" },
-    { name: "player_W0oXQ", score: 49298,  av: "car_roulette/avatar_6.png" }
-  ];
+    { name: "player_W0oXQ", score: 49298,  av: "car_roulette/avatar_6.png" },
+    { name: "Raja_777",     score: 148200, avIdx: 0 },
+    { name: "Karan_VIP",    score: 83640,  avIdx: 2 },
+    { name: "Neha_Queen",   score: 112450, avIdx: 3 },
+    { name: "Vikram_Pro",   score: 67890,  avIdx: 4 },
+    { name: "Aman_Star",    score: 38420,  avIdx: 5 },
+    { name: "Rohan_Boss",   score: 219600, avIdx: 6 },
+    { name: "Priya_Luck",   score: 94110,  avIdx: 7 },
+    { name: "Arjun_88",     score: 41350,  avIdx: 8 },
+    { name: "Dev_King",     score: 165900, avIdx: 9 },
+    { name: "Simran_K",     score: 72540,  avIdx: 10 },
+    { name: "Aryan_99",     score: 58300,  avIdx: 11 }
+  ].map(b => ({ ...b, bets: {} }));
+
+  const sidePlayers = botPool.slice(0, 6);
+  let onlineCount = 1018 + Math.floor(Math.random() * 19);
+  const botChips = [10, 50, 100, 1000];
+  const betBrands = brands.map(b => b.id);
 
   let phase = "betting"; // betting | spinning | result
   let timeLeft = 10;
@@ -4251,26 +4267,48 @@ function openCarRouletteArena() {
   topRight.append(gearBtn, menuBtn);
 
   // Side Columns (Left 3 Players, Right 3 Players)
-  function buildPlayerCol(list, cls) {
+  function renderPlayerSlot(slot) {
+    const pl = slot.pl;
+    if (pl.av) {
+      slot.avImg.src = pl.av;
+      slot.avImg.hidden = false;
+      slot.avSpr.hidden = true;
+    } else {
+      slot.avImg.hidden = true;
+      slot.avSpr.hidden = false;
+      applyAvatar(slot.avSpr, { avatarIndex: pl.avIdx ?? 0 });
+    }
+    slot.nm.textContent = pl.name;
+    slot.sc.textContent = `★ ${pl.score}`;
+  }
+
+  function buildPlayerCol(startIdx, cls) {
     const col = el("aside", `cr-players-col ${cls}`);
+    const badgeMap = { 0: "car_roulette/badge_winner.png", 3: "car_roulette/badge_lucky.png" };
     return {
       col,
-      els: list.map(pl => {
+      els: [0, 1, 2].map(offset => {
+        const slotIdx = startIdx + offset;
+        const pl = sidePlayers[slotIdx];
         const card = el("div", "cr-pcard");
-        if (pl.badge) {
-          card.append(mkImg(pl.badge === "winner" ? "car_roulette/badge_winner.png" : "car_roulette/badge_lucky.png", "cr-pbadge"));
+        if (badgeMap[slotIdx]) {
+          card.append(mkImg(badgeMap[slotIdx], "cr-pbadge"));
         }
-        const av = mkImg(pl.av, "cr-pav");
+        const avImg = mkImg(pl.av || "car_roulette/avatar_2.png", "cr-pav");
+        const avSpr = el("span", "avatar-sprite cr-pav");
         const nm = el("span", "cr-pname", pl.name);
         const sc = el("strong", "cr-pscore", `★ ${pl.score}`);
-        card.append(av, nm, sc);
+        card.append(avImg, avSpr, nm, sc);
         col.append(card);
-        return { pl, sc };
+        const slot = { slotIdx, card, avImg, avSpr, nm, sc, pl };
+        renderPlayerSlot(slot);
+        return slot;
       })
     };
   }
-  const leftCol = buildPlayerCol(sidePlayers.slice(0, 3), "is-left");
-  const rightCol = buildPlayerCol(sidePlayers.slice(3, 6), "is-right");
+  const leftCol = buildPlayerCol(0, "is-left");
+  const rightCol = buildPlayerCol(3, "is-right");
+  const sideSlots = [...leftCol.els, ...rightCol.els];
 
   // Center Column: Oval Track + History Strip + 2x4 Bet Board
   const center = el("main", "cr-center");
@@ -4336,9 +4374,10 @@ function openCarRouletteArena() {
   const chatBtn = button("", () => showToast(tr("Place your bets!")));
   chatBtn.className = "cr-foot-ico";
   chatBtn.append(mkImg("car_roulette/btn_chat.png"));
-  const playersBtn = button("", () => showToast(`${tr("Online Players")}: 1026`));
+  const onlineCntEl = el("b", "cr-online-cnt", String(onlineCount));
+  const playersBtn = button("", () => showToast(`${tr("Online Players")}: ${onlineCount}`));
   playersBtn.className = "cr-foot-ico";
-  playersBtn.append(mkImg("car_roulette/btn_players.png"), el("b", "cr-online-cnt", "1026"));
+  playersBtn.append(mkImg("car_roulette/btn_players.png"), onlineCntEl);
 
   const mePill = button("", () => openAddCashScreen(500, openCarRouletteArena));
   mePill.className = "cr-me-pill";
@@ -4396,6 +4435,51 @@ function openCarRouletteArena() {
     spinNowBtn.textContent = hasBet ? tr("SPIN NOW") : tr("SPIN");
   }
 
+  function throwChip(fromEl, brandId, chipVal) {
+    const targetCard = cardMap[brandId]?.c;
+    if (!overlay.isConnected || !fromEl || !targetCard) return;
+    const fr = fromEl.getBoundingClientRect();
+    const trRect = targetCard.getBoundingClientRect();
+    if (!fr.width || !trRect.width) return;
+    const chip = mkImg(`car_roulette/chip_${chipVal}.png`, "cr-fly-chip");
+    const sx = fr.left + fr.width * 0.5 - 12;
+    const sy = fr.top + fr.height * 0.5 - 12;
+    const ex = trRect.left + trRect.width * (0.38 + Math.random() * 0.24) - 12;
+    const ey = trRect.top + trRect.height * (0.45 + Math.random() * 0.28) - 12;
+    overlay.append(chip);
+    const anim = chip.animate([
+      { transform: `translate3d(${sx}px,${sy}px,0) scale(.62)`, opacity: 0.95 },
+      { transform: `translate3d(${ex}px,${ey}px,0) scale(.82)`, opacity: 1 },
+      { transform: `translate3d(${ex}px,${ey}px,0) scale(.42)`, opacity: 0 }
+    ], { duration: 420, easing: "cubic-bezier(.2,.72,.24,1)", fill: "forwards" });
+    anim.onfinish = () => chip.remove();
+    after(() => { if (chip.isConnected) chip.remove(); }, 480);
+  }
+
+  function pulseToss(node) {
+    if (!node) return;
+    node.classList.remove("is-toss");
+    void node.offsetWidth;
+    node.classList.add("is-toss");
+    after(() => node.classList.remove("is-toss"), 240);
+  }
+
+  function rotateSidePlayers() {
+    const activeSet = new Set(sideSlots.map(s => s.pl));
+    const bench = botPool.filter(b => !activeSet.has(b));
+    if (!bench.length) return;
+    // Rotate 2 to 3 slots each round so side players visibly swap and stay fresh
+    const idxs = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));
+    for (const i of idxs) {
+      if (!bench.length) break;
+      const incoming = bench.splice(Math.floor(Math.random() * bench.length), 1)[0];
+      if (incoming.score < 8000) incoming.score += 25000 + Math.floor(Math.random() * 35000);
+      incoming.bets = {};
+      sideSlots[i].pl = incoming;
+      renderPlayerSlot(sideSlots[i]);
+    }
+  }
+
   function placeBet(brandId) {
     if (phase !== "betting") {
       showToast(tr("Spinning..."));
@@ -4411,6 +4495,7 @@ function openCarRouletteArena() {
     myBets[brandId] += activeChip;
     poolTotals[brandId] += activeChip;
     playCoinDrop();
+    throwChip(chipBtns.find(x => x.v === activeChip)?.b || mePill, brandId, activeChip);
     syncUi();
   }
 
@@ -4479,10 +4564,16 @@ function openCarRouletteArena() {
       hudPhase.textContent = `${bObj.name} ${bObj.mult}x`;
     }
 
-    // Update side player leaderboards lightly
-    [...leftCol.els, ...rightCol.els].forEach(({ pl, sc }, idx) => {
-      if (Math.random() < 0.45) pl.score += (idx === 0 ? 120 : 60) * bObj.mult;
-      sc.textContent = `★ ${pl.score}`;
+    // Settle actual round bets for all 6 side players
+    sideSlots.forEach(slot => {
+      const won = (slot.pl.bets?.[brandId] || 0) * bObj.mult;
+      if (won > 0) {
+        slot.pl.score += won;
+        pulseToss(slot.card);
+      } else if (slot.pl.score < 5000) {
+        slot.pl.score += 18000;
+      }
+      slot.sc.textContent = `★ ${slot.pl.score}`;
     });
 
     syncUi();
@@ -4497,10 +4588,16 @@ function openCarRouletteArena() {
       myBets[b.id] = 0;
       poolTotals[b.id] = b.base + Math.floor(Math.random() * 600);
     }
+    sideSlots.forEach(slot => {
+      slot.pl.bets = {};
+      slot.sc.textContent = `★ ${slot.pl.score}`;
+    });
+    rotateSidePlayers();
     hudPhase.textContent = `${tr("Betting")} ${timeLeft}s`;
     syncUi();
   }
 
+  // Round countdown
   every(() => {
     if (phase !== "betting") return;
     if (timeLeft <= 1) {
@@ -4509,9 +4606,44 @@ function openCarRouletteArena() {
     }
     timeLeft--;
     hudPhase.textContent = `${tr("Betting")} ${timeLeft}s`;
-    for (const b of brands) poolTotals[b.id] += 10 * Math.floor(Math.random() * 5);
     syncUi();
   }, 1000);
+
+  // Live side-player + online-crowd flying chip bets (chips + pool numbers only, no names)
+  every(() => {
+    if (phase !== "betting") return;
+    // 1. Side players tossing chips onto random car boxes
+    const activeTurnCount = 1 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < activeTurnCount; k++) {
+      const slot = sideSlots[Math.floor(Math.random() * sideSlots.length)];
+      const chip = botChips[Math.floor(Math.random() * (slot.pl.score > 20000 ? 4 : 3))];
+      if (slot.pl.score >= chip) {
+        const brandId = betBrands[Math.floor(Math.random() * betBrands.length)];
+        slot.pl.score -= chip;
+        slot.pl.bets[brandId] = (slot.pl.bets[brandId] || 0) + chip;
+        poolTotals[brandId] += chip;
+        slot.sc.textContent = `★ ${slot.pl.score}`;
+        pulseToss(slot.card);
+        throwChip(slot.card, brandId, chip);
+      }
+    }
+    // 2. Online players (1026 crowd button) tossing chips onto car boxes
+    if (Math.random() < 0.85) {
+      const crowdBrand = betBrands[Math.floor(Math.random() * betBrands.length)];
+      const crowdChip = botChips[Math.floor(Math.random() * 3)];
+      poolTotals[crowdBrand] += crowdChip;
+      pulseToss(playersBtn);
+      throwChip(playersBtn, crowdBrand, crowdChip);
+    }
+    syncUi();
+  }, 460);
+
+  // Live fluctuating online player count
+  every(() => {
+    const delta = Math.floor(Math.random() * 11) - 5; // -5 .. +5
+    onlineCount = Math.max(960, Math.min(1140, onlineCount + delta));
+    onlineCntEl.textContent = String(onlineCount);
+  }, 1400);
 
   function openCrTrend() {
     const p = el("dialog", "ra-popup ra-settings-popup");
@@ -4661,7 +4793,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.35.0";
+const appVersion = "3.36.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
