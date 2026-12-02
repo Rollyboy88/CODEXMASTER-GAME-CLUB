@@ -1856,6 +1856,7 @@ function openJackpot3Patti() {
   const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
   const suitNames = ["spades", "hearts", "diamonds", "clubs"];
   const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
+  const jpCardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="8" fill="#ffffff"/><rect x="6" y="6" width="88" height="128" rx="5" fill="#b91c1c"/><rect x="11" y="11" width="78" height="118" rx="3" fill="none" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="50" cy="70" r="18" fill="#991b1b" stroke="#fde68a" stroke-width="2"/><text x="50" y="74" text-anchor="middle" fill="#fde68a" font-family="serif" font-weight="bold" font-size="13">GAME</text></svg>');
   const boxDefs = [
     ["SET", tr("SET"), tr("Jackpot 20%"), 0.2],
     ["PURE", tr("PURE SEQ"), "10X", 10],
@@ -1864,11 +1865,21 @@ function openJackpot3Patti() {
     ["PAIR", tr("PAIR"), "4X", 4],
     ["HIGH", tr("HIGH CARD"), "3X", 3],
   ];
-  let jackpot = 2884693;
-  let seconds = 14;
+  const winnerNames = ["player_NgqKT", "player_zAbhT", "player_FuWal", "player_VFzKx", "player_H01xZ", "player_c1LvM", "player_EwkWR", "player_NSNXB"];
+  let jackpot = 5000000;
+  let seconds = 10;
   let phase = "betting";
   let selectedChip = 10;
-  const jpHistory = ["COLOR", "PURE", "PAIR", "SEQ", "COLOR", "PAIR", "COLOR", "HIGH"];
+  const jpHistory = ["PAIR", "HIGH", "PAIR", "HIGH", "PURE", "PAIR", "PURE", "PAIR", "SEQ", "PAIR", "PAIR"];
+  const jackpotLogs = [
+    { time: "11:46AM 02Dec", reward: 745692, cards: [{ r: 12, s: 0 }, { r: 12, s: 1 }, { r: 12, s: 2 }], name: "player_NgqKT", av: 3, bet: 460, get: 90268, winners: 92 },
+    { time: "10:26AM 02Dec", reward: 721526, cards: [{ r: 8, s: 1 }, { r: 8, s: 0 }, { r: 8, s: 3 }], name: "player_zAbhT", av: 7, bet: 410, get: 82173, winners: 78 },
+    { time: "07:59AM 02Dec", reward: 580452, cards: [{ r: 6, s: 2 }, { r: 6, s: 0 }, { r: 6, s: 1 }], name: "player_FuWal", av: 2, bet: 310, get: 81054, winners: 60 },
+    { time: "07:34AM 02Dec", reward: 685260, cards: [{ r: 3, s: 0 }, { r: 3, s: 1 }, { r: 3, s: 3 }], name: "player_VFzKx", av: 9, bet: 290, get: 69516, winners: 64 },
+    { time: "06:27AM 02Dec", reward: 755757, cards: [{ r: 7, s: 3 }, { r: 7, s: 0 }, { r: 7, s: 2 }], name: "player_H01xZ", av: 1, bet: 270, get: 115285, winners: 36 },
+    { time: "02:39AM 02Dec", reward: 730494, cards: [{ r: 11, s: 1 }, { r: 11, s: 0 }, { r: 11, s: 3 }], name: "player_c1LvM", av: 5, bet: 370, get: 135820, winners: 40 }
+  ];
+  let bigWinner = { name: "player_Ngq...", cash: 90268, av: 3 };
   const myBets = { SET: 0, PURE: 0, SEQ: 0, COLOR: 0, PAIR: 0, HIGH: 0 };
   const totBets = { SET: 0, PURE: 0, SEQ: 0, COLOR: 0, PAIR: 0, HIGH: 0 };
 
@@ -1879,15 +1890,37 @@ function openJackpot3Patti() {
   const addInterval = (fn, ms) => { const id = setInterval(() => { if (alive) fn(); }, ms); intervals.push(id); return id; };
   hubCleanup = () => { alive = false; timers.forEach(clearTimeout); intervals.forEach(clearInterval); };
 
-  const top = el("div", "jp-top");
-  const backBtn = button("❮", closeHubScreen);
-  backBtn.className = "hub-back";
-  const jpPill = el("div", "jp-jackpot", `${tr("JACKPOT")} ₹${jackpot.toLocaleString()}`);
-  const timerBox = el("div", "dt-timer-pill", `${tr("Betting")} 14s`);
+  const cabinet = el("div", "jp-cabinet");
+  const closeX = button("✕", closeHubScreen);
+  closeX.className = "jp-close-x";
+  closeX.setAttribute("aria-label", tr("Close"));
+
+  // Top 3-column showcase
+  const topGrid = el("div", "jp-top-grid");
+
+  // Left: JACKPOT
+  const jpCard = el("div", "jp-panel jp-panel-left");
+  const jpHead = el("div", "jp-panel-head");
+  const jpHistBtn = button("▤", openJackpotRecords);
+  jpHistBtn.className = "jp-mini-icon";
+  jpHistBtn.setAttribute("aria-label", tr("History"));
+  jpHead.append(el("span", "", tr("JACKPOT")), jpHistBtn);
+  const jpAmountEl = el("div", "jp-jackpot-val", `₹${jackpot.toLocaleString("en-IN").replace(/,/g, "")}`);
+  jpCard.append(jpHead, jpAmountEl);
+
+  // Center: Status/Timer + 3 cards
+  const centerCard = el("div", "jp-panel jp-panel-center");
+  const centerStatus = el("div", "jp-center-status", `${tr("Betting")} 10s`);
+  const cardsStage = el("div", "jp-cards-stage");
   const cardsBox = el("div", "jp-cards");
   const cardNodes = [0, 1, 2].map(() => {
     const c = el("div", "dt-card");
-    const back = el("div", "dt-face dt-back");
+    const back = el("div", "dt-face dt-back jp-card-back");
+    const backImg = document.createElement("img");
+    backImg.className = "dt-card-img";
+    backImg.src = jpCardBackSvg;
+    backImg.alt = tr("Hidden card");
+    back.append(backImg);
     const front = el("div", "dt-face dt-front");
     const img = document.createElement("img");
     img.className = "dt-card-img";
@@ -1897,49 +1930,92 @@ function openJackpot3Patti() {
     cardsBox.append(c);
     return { c, img };
   });
-  top.append(backBtn, jpPill, timerBox, cardsBox);
+  const betStopsRibbon = el("div", "jp-stops-ribbon", tr("Bet Stops"));
+  betStopsRibbon.hidden = true;
+  cardsStage.append(cardsBox, betStopsRibbon);
+  centerCard.append(centerStatus, cardsStage);
 
+  // Right: BIG WINNER
+  const bwCard = el("div", "jp-panel jp-panel-right");
+  const bwHead = el("div", "jp-panel-head");
+  const bwHistBtn = button("🕒", openJackpotRecords);
+  bwHistBtn.className = "jp-mini-icon";
+  bwHistBtn.setAttribute("aria-label", tr("History"));
+  bwHead.append(el("span", "", tr("BIG WINNER")), bwHistBtn);
+  const bwBody = el("div", "jp-bw-body");
+  const bwAv = el("span", "avatar-sprite jp-bw-av");
+  applyAvatar(bwAv, { avatarIndex: bigWinner.av });
+  const bwInfo = el("div", "jp-bw-info");
+  const bwName = el("b", "", bigWinner.name);
+  const bwCash = el("small", "", `₹${bigWinner.cash}`);
+  bwInfo.append(bwName, bwCash);
+  bwBody.append(bwAv, bwInfo);
+  bwCard.append(bwHead, bwBody);
+
+  topGrid.append(jpCard, centerCard, bwCard);
+
+  // Middle history strip
+  const histBar = el("div", "jp-strip-row");
   const histRow = el("div", "jp-history");
+  const trendBtn = button("↗", openJackpotRecords);
+  trendBtn.className = "jp-trend-btn";
+  trendBtn.setAttribute("aria-label", tr("Trend"));
+  histBar.append(histRow, trendBtn);
+
   function renderHist() {
-    histRow.replaceChildren(...jpHistory.slice(-10).map(t => el("span", `jp-tag ${t}`, t)));
+    const items = jpHistory.slice(-11);
+    histRow.replaceChildren(...items.map((t, idx) => {
+      const wrap = el("span", "jp-tag-wrap");
+      wrap.append(el("span", `jp-tag ${t}`, t));
+      if (idx === items.length - 1) wrap.append(el("em", "jp-new-badge", tr("NEW")));
+      return wrap;
+    }));
   }
 
+  // 6-column table
   const boxesGrid = el("div", "jp-boxes");
   const boxNodes = {};
   for (const [key, label, odds] of boxDefs) {
-    const box = el("div", "jp-box");
-    const totEl = el("small", "", "₹0");
-    const myEl = el("strong", "", "₹0");
-    const oddsEl = el("span", "jp-odds", odds);
-    box.append(el("strong", "", label), totEl, myEl, oddsEl);
+    const box = el("button", "jp-box");
+    box.type = "button";
+    const head = el("div", "jp-box-head", label);
+    const totWrap = el("div", "jp-box-tot");
+    const totEl = el("span", "", "0");
+    const plusEl = el("em", "jp-box-plus", "");
+    plusEl.hidden = true;
+    totWrap.append(totEl, plusEl);
+    const myEl = el("div", "jp-box-my", "0");
+    const oddsEl = el("div", "jp-odds", odds);
+    box.append(head, totWrap, myEl, oddsEl);
     box.onclick = () => placeJpBet(key);
     boxesGrid.append(box);
-    boxNodes[key] = { box, totEl, myEl };
+    boxNodes[key] = { box, totEl, plusEl, myEl };
   }
 
-  const bottom = el("div", "dt-bottom");
-  const balEl = el("div", "dt-me-bal", `₹${totalRs()}`);
+  // Bottom bar
+  const bottom = el("div", "jp-bottom");
+  const walletGroup = el("div", "jp-wallet-group");
+  const coinIcon = el("span", "jp-coin-icon", "₹");
+  const balEl = el("div", "jp-bal-pill", totalRs().toFixed(2));
   const addBtn = button(tr("ADD"), () => openAddCashScreen(500, openJackpot3Patti));
-  addBtn.className = "dt-addbtn";
+  addBtn.className = "jp-add-btn";
   const helpBtn = button("?", () => showToast(tr("Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.")));
-  helpBtn.className = "hub-pill";
-  const leftB = el("div", "dt-me");
-  leftB.append(balEl, addBtn, helpBtn);
+  helpBtn.className = "jp-help-btn";
+  walletGroup.append(coinIcon, balEl, addBtn, helpBtn);
 
-  const chipsRow = el("div", "dt-chips");
+  const chipsDock = el("div", "jp-chips-dock");
   const chipBtns = {};
-  for (const val of [10, 50, 100, 500, 1000, 5000]) {
-    const b = button(val >= 1000 ? `${val / 1000}K` : String(val), () => {
+  for (const val of [10, 50, 100, 1000, 5000]) {
+    const b = button(String(val), () => {
       selectedChip = val;
       Object.entries(chipBtns).forEach(([v, btn]) => btn.classList.toggle("selected", Number(v) === val));
     });
-    b.className = `dt-chip-btn c${val}` + (val === selectedChip ? " selected" : "");
-    chipsRow.append(b);
+    b.className = `dt-chip-btn jp-chip c${val}` + (val === selectedChip ? " selected" : "");
+    chipsDock.append(b);
     chipBtns[val] = b;
   }
-  bottom.append(leftB, chipsRow);
+  bottom.append(walletGroup, chipsDock);
 
-  const banner = el("div", "dt-banner");
   const toast = el("div", "dt-toast");
   toast.hidden = true;
   function showToast(msg) {
@@ -1947,23 +2023,74 @@ function openJackpot3Patti() {
     toast.hidden = false;
     addTimer(() => { toast.hidden = true; }, 2200);
   }
-  function showBanner(msg, ms = 900) {
-    banner.textContent = msg;
-    banner.classList.add("show");
-    addTimer(() => banner.classList.remove("show"), ms);
+
+  function openJackpotRecords() {
+    const popup = el("dialog", "jp-records-modal");
+    const head = el("div", "jp-rec-head");
+    const titleWrap = el("div", "jp-rec-title");
+    titleWrap.append(el("span", "jp-rec-coin", "₹"), el("strong", "", `${tr("JACKPOT")} : ${jackpot}`));
+    const recClose = button("✕", () => popup.close());
+    recClose.className = "jp-close-x jp-rec-close";
+    head.append(titleWrap, recClose);
+
+    const colHead = el("div", "jp-rec-cols");
+    for (const h of [tr("Time"), tr("Rewards"), tr("Type"), tr("Big winner"), tr("Winners")]) {
+      colHead.append(el("span", "", h));
+    }
+
+    const list = el("div", "jp-rec-list");
+    for (const row of jackpotLogs) {
+      const trRow = el("div", "jp-rec-row");
+      const [t1, t2] = row.time.split(" ");
+      const timeCol = el("div", "jp-rec-time");
+      timeCol.append(el("span", "", t1), el("small", "", t2 || ""));
+      const rewCol = el("div", "jp-rec-rew", `₹${row.reward}`);
+      const typeCol = el("div", "jp-rec-cards");
+      for (const c of row.cards) {
+        const im = document.createElement("img");
+        im.src = cardSvgPath(c.r, c.s);
+        im.alt = "Card";
+        typeCol.append(im);
+      }
+      const winCol = el("div", "jp-rec-winner");
+      const av = el("span", "avatar-sprite jp-rec-av");
+      applyAvatar(av, { avatarIndex: row.av });
+      const txt = el("div", "jp-rec-wtxt");
+      txt.append(el("b", "", row.name), el("small", "", `${tr("BET")}:₹${row.bet} ${tr("GET")}:₹${row.get}`));
+      winCol.append(av, txt);
+      const cntCol = el("div", "jp-rec-cnt", String(row.winners));
+      trRow.append(timeCol, rewCol, typeCol, winCol, cntCol);
+      list.append(trRow);
+    }
+
+    popup.append(head, colHead, list);
+    cabinet.append(popup);
+    popup.addEventListener("close", () => popup.remove(), { once: true });
+    popup.showModal();
   }
 
-  hubScreen.replaceChildren(top, histRow, boxesGrid, bottom, banner, toast);
+  cabinet.append(closeX, topGrid, histBar, boxesGrid, bottom);
+  hubScreen.replaceChildren(cabinet, toast);
   hubScreen.hidden = false;
 
   function syncJp() {
-    balEl.textContent = `₹${totalRs()}`;
+    balEl.textContent = totalRs().toFixed(2).replace(/\.00$/, "");
     renderPoints();
-    jpPill.textContent = `${tr("JACKPOT")} ₹${jackpot.toLocaleString()}`;
+    jpAmountEl.textContent = `₹${jackpot}`;
     for (const [key] of boxDefs) {
-      boxNodes[key].totEl.textContent = `₹${totBets[key]}`;
-      boxNodes[key].myEl.textContent = `₹${myBets[key]}`;
+      boxNodes[key].totEl.textContent = String(totBets[key]);
+      boxNodes[key].myEl.textContent = String(myBets[key]);
     }
+  }
+
+  function showBoxPlus(key, delta) {
+    const p = boxNodes[key].plusEl;
+    p.textContent = `+${delta}`;
+    p.hidden = false;
+    p.style.animation = "none";
+    void p.offsetWidth;
+    p.style.animation = "";
+    addTimer(() => { p.hidden = true; }, 700);
   }
 
   function placeJpBet(key) {
@@ -1974,7 +2101,8 @@ function openJackpot3Patti() {
     totBets[key] += selectedChip;
     saveWallet();
     syncJp();
-    playTone(620, soundVolume, 0.05);
+    showBoxPlus(key, selectedChip);
+    playCoinDrop();
   }
 
   function eval3Patti(cards) {
@@ -1990,63 +2118,112 @@ function openJackpot3Patti() {
     return "HIGH";
   }
 
+  function formatTimer(s) {
+    return `${tr("Betting")} ${String(Math.max(0, s)).padStart(2, "0")}s`;
+  }
+
   function startJpRound() {
     phase = "betting";
-    seconds = 14;
+    seconds = 10;
+    cabinet.classList.remove("is-reveal");
+    centerCard.classList.remove("is-won");
+    centerStatus.className = "jp-center-status";
+    centerStatus.textContent = formatTimer(seconds);
+    betStopsRibbon.hidden = true;
     for (const [k] of boxDefs) {
-      myBets[k] = 0; totBets[k] = 0;
+      myBets[k] = 0;
+      totBets[k] = 120 + Math.floor(Math.random() * 90) * 10;
       boxNodes[k].box.classList.remove("winner");
+      boxNodes[k].plusEl.hidden = true;
     }
     cardNodes.forEach(({ c }) => c.classList.remove("flipped", "win-glow"));
-    timerBox.textContent = `${tr("Betting")} ${seconds}s`;
     syncJp();
-    showBanner(tr("Bet Begins"), 800);
   }
 
   function resolveJpRound() {
     phase = "reveal";
-    showBanner(tr("Bet Stops"), 850);
+    cabinet.classList.add("is-reveal");
+    centerStatus.textContent = formatTimer(0);
+    betStopsRibbon.hidden = false;
     const deck = [];
     for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
     const picked = shuffle(deck).slice(0, 3);
     picked.forEach((c, i) => {
       cardNodes[i].img.src = cardSvgPath(c.r, c.s);
-      addTimer(() => { cardNodes[i].c.classList.add("flipped"); playTone(520 + i * 70, soundVolume, 0.07); }, 650 + i * 350);
+      addTimer(() => {
+        betStopsRibbon.hidden = true;
+        cardNodes[i].c.classList.add("flipped");
+        playTone(520 + i * 70, soundVolume, 0.07);
+      }, 650 + i * 280);
     });
     addTimer(() => {
       const outcome = eval3Patti(picked);
       jpHistory.push(outcome);
       renderHist();
       boxNodes[outcome].box.classList.add("winner");
+      centerCard.classList.add("is-won");
       cardNodes.forEach(({ c }) => c.classList.add("win-glow"));
+      const fullLabel = boxDefs.find(([k]) => k === outcome)?.[1] || outcome;
+      centerStatus.className = `jp-center-status tag-${outcome}`;
+      centerStatus.textContent = fullLabel;
+
       const mult = boxDefs.find(([k]) => k === outcome)?.[3] ?? 3;
       const bet = myBets[outcome];
       const win = outcome === "SET" && bet > 0 ? Math.max(bet * 20, 500) : bet * mult;
       if (win > 0) {
         wallet.cash += win;
         saveWallet();
-        playTone(880, soundVolume, 0.15);
-        showToast(tr("You won ₹{0}!", win));
+        playTone(880, soundVolume, 0.16);
+        showToast(`${tr("YOU WIN")} +₹${win.toLocaleString()}`);
+      } else {
+        const idx = Math.floor(Math.random() * winnerNames.length);
+        const wName = winnerNames[idx];
+        const wBet = [250, 320, 460, 520][Math.floor(Math.random() * 4)];
+        const wGet = wBet * (mult >= 3 ? mult * 28 : 42);
+        bigWinner = { name: wName.slice(0, 10) + "...", cash: wGet, av: idx % 12 };
+        bwName.textContent = bigWinner.name;
+        bwCash.textContent = `₹${bigWinner.cash}`;
+        applyAvatar(bwAv, { avatarIndex: bigWinner.av });
       }
-      showBanner(boxDefs.find(([k]) => k === outcome)?.[1] || outcome, 1300);
+      if (outcome === "SET" || outcome === "PURE") {
+        const now = new Date();
+        const hh = now.getHours() % 12 || 12;
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ampm = now.getHours() >= 12 ? "PM" : "AM";
+        jackpotLogs.unshift({
+          time: `${String(hh).padStart(2, "0")}:${mm}${ampm} ${String(now.getDate()).padStart(2, "0")}Dec`,
+          reward: Math.round(jackpot * 0.12),
+          cards: picked,
+          name: winnerNames[Math.floor(Math.random() * winnerNames.length)],
+          av: bigWinner.av,
+          bet: 460,
+          get: bigWinner.cash,
+          winners: 35 + Math.floor(Math.random() * 90)
+        });
+        if (jackpotLogs.length > 15) jackpotLogs.pop();
+      }
       syncJp();
-    }, 2000);
-    addTimer(startJpRound, 4600);
+    }, 1850);
+    addTimer(startJpRound, 4700);
   }
 
   addInterval(() => {
     if (phase !== "betting") return;
-    jackpot += 120 + Math.floor(Math.random() * 240);
+    jackpot += 50 + Math.floor(Math.random() * 140);
     for (const [k] of boxDefs) {
-      if (Math.random() < 0.55) totBets[k] += [100, 300, 500, 1000][Math.floor(Math.random() * 4)];
+      if (Math.random() < 0.6) {
+        const delta = [700, 1400, 2310, 4600, 10610][Math.floor(Math.random() * 5)];
+        totBets[k] += delta;
+        showBoxPlus(k, delta);
+      }
     }
     syncJp();
-  }, 800);
+  }, 950);
 
   addInterval(() => {
     if (phase !== "betting") return;
     seconds -= 1;
-    timerBox.textContent = `${tr("Betting")} ${Math.max(0, seconds)}s`;
+    centerStatus.textContent = formatTimer(seconds);
     if (seconds <= 0) resolveJpRound();
   }, 1000);
 
@@ -2110,7 +2287,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.19.0";
+const appVersion = "3.20.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
