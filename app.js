@@ -843,398 +843,113 @@ function openDragonTigerArena() {
   if (featureModal.open) featureModal.close();
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
-  hubScreen.className = "hub-dt";
+  hubCleanup = () => {};
   inGameMusic = true;
   syncMusic();
-
-  const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
-  const suitNames = ["spades", "hearts", "diamonds", "clubs"];
-  const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
-  const chipList = [[10, "10"], [50, "50"], [100, "100"], [500, "500"], [1000, "1K"], [5000, "5K"]];
-  let selectedChip = 10;
-  let phase = "betting";
-  let seconds = 12;
-  let autoBet = false;
-  let prevBets = { D: 0, TIE: 0, T: 0 };
-  const dtHistory = ["D", "T", "T", "D", "D", "T", "T", "D", "D", "T", "D", "T", "T", "D", "D"];
-  const myBets = { D: 0, TIE: 0, T: 0 };
-  const totalBets = { D: 0, TIE: 0, T: 0 };
-
-  const timers = [];
-  const intervals = [];
-  let alive = true;
-  const addTimer = (fn, ms) => {
-    const id = setTimeout(() => { if (alive) fn(); }, ms);
-    timers.push(id);
-    return id;
-  };
-  const addInterval = (fn, ms) => {
-    const id = setInterval(() => { if (alive) fn(); }, ms);
-    intervals.push(id);
-    return id;
-  };
-  hubCleanup = () => {
-    alive = false;
-    timers.forEach(clearTimeout);
-    intervals.forEach(clearInterval);
-  };
-
-  // Top bar: Left ID + VIP 3 | Center Dragon Tiger | Right Wallet, Bonus, History, Rules, Settings
-  const topbar = el("div", "dt-topbar");
-  const topLeft = el("div", "dt-top-left");
-  const backBtn = button("❮", closeHubScreen);
-  backBtn.className = "hub-back";
-  backBtn.setAttribute("aria-label", tr("Return to lobby"));
-  const idCard = el("div", "dt-id-card");
-  const idAv = el("div", "dt-id-av avatar-sprite");
-  applyAvatar(idAv);
-  idCard.append(
-    idAv,
-    (() => {
-      const m = el("div", "dt-id-meta");
-      m.append(el("strong", "", profile?.name || tr("Player")), el("small", "", tr("ID {0}", profile?.id || "8265019")));
-      return m;
-    })()
-  );
-  topLeft.append(backBtn, idCard, el("div", "dt-vip-badge", tr("VIP 3")));
-
-  const titleCrest = el("div", "dt-title-crest");
-  titleCrest.append(el("span", "dt-title-crown", "👑"), el("div", "dt-title-plaque", tr("Dragon Tiger")));
-
-  const topRight = el("div", "dt-top-right");
-  const roundLog = [];
-  function showRoundStats() {
-    const dTotal = dtHistory.filter(x => x === "D").length;
-    const tTotal = dtHistory.filter(x => x === "T").length;
-    const tieTotal = dtHistory.filter(x => x === "TIE").length;
-    showToast(`${tr("Dragon")}: ${dTotal} · ${tr("Tiger")}: ${tTotal} · ${tr("Tie")}: ${tieTotal}`);
-  }
-  const topActions = [
-    ["👛", tr("Wallet"), () => openAddCashScreen(500, openDragonTigerArena)],
-    ["🎁", tr("Bonus"), () => { closeHubScreen(); openBonusModal(); }],
-    ["🕒", tr("History"), () => showToast(roundLog.length ? roundLog.slice(0, 3).join(" | ") : tr("Last Results") + ": " + dtHistory.slice(-6).join(" "))],
-    ["📄", tr("Rules"), () => showToast(tr("Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!"))],
-    ["⚙", tr("Settings"), () => { closeHubScreen(); drawerPage("Settings"); renderSettings(); }],
-  ];
-  for (const [icon, label, action] of topActions) {
-    const btn = button("", action);
-    btn.className = "dt-icon-btn";
-    btn.append(el("span", "", icon), el("span", "", label));
-    topRight.append(btn);
-  }
-  topbar.append(topLeft, titleCrest, topRight);
-
-  const stageWrap = el("div", "dt-stage-wrap");
-  const centerDuel = el("div", "dt-center-duel");
-  function makeCard(sideCls) {
-    const card = el("div", `dt-card ${sideCls}`);
-    const back = el("div", "dt-face dt-back");
-    const front = el("div", "dt-face dt-front");
-    const img = document.createElement("img");
-    img.className = "dt-card-img";
-    img.alt = "Playing card";
-    front.append(img);
-    card.append(back, front);
-    return { card, img };
-  }
-  const dCard = makeCard("left");
-  const tCard = makeCard("right");
-  const vsBox = el("div", "dt-vs-box");
-  const timerPill = el("div", "dt-timer-pill", "12s");
-  vsBox.append(el("div", "dt-vs-mark", "VS"), timerPill);
-  centerDuel.append(dCard.card, vsBox, tCard.card);
-
-  const resultsBar = el("div", "dt-results-bar");
-  const beadsRow = el("div", "dt-beads");
-  const chartBtn = button("📊", showRoundStats);
-  chartBtn.className = "dt-chart-btn";
-  chartBtn.setAttribute("aria-label", tr("History"));
-  resultsBar.append(beadsRow, chartBtn);
-
-  const panels = el("div", "dt-panels");
-  const panelMeta = {
-    D: { cls: "dragon", icon: "🐉", name: tr("DRAGON"), odds: "1:1" },
-    TIE: { cls: "tie", icon: "♠", name: tr("TIE"), odds: "1:8" },
-    T: { cls: "tiger", icon: "🐅", name: tr("TIGER"), odds: "1:1" },
-  };
-  const zoneNodes = {};
-  for (const key of ["D", "TIE", "T"]) {
-    const meta = panelMeta[key];
-    const panel = el("div", `dt-panel ${meta.cls}`);
-    panel.setAttribute("role", "button");
-    panel.setAttribute("tabindex", "0");
-    panel.setAttribute("aria-label", `${meta.name} ${meta.odds}`);
-    const betPill = el("div", "dt-panel-bet", "₹0 / ₹0");
-    const emblem = el("div", "dt-panel-emblem", meta.icon);
-    const title = el("div", "dt-panel-name", meta.name);
-    const oddsEl = el("div", "dt-panel-odds", meta.odds);
-    const pit = el("div", "dt-chip-pit");
-    panel.append(betPill, emblem, title, oddsEl, pit);
-    panel.onclick = () => placePlayerBet(key, selectedChip, chipBtns[selectedChip]);
-    panel.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placePlayerBet(key, selectedChip, chipBtns[selectedChip]); } };
-    panels.append(panel);
-    zoneNodes[key] = { zone: panel, betPill, pit };
-  }
-  stageWrap.append(centerDuel, resultsBar, panels);
-
-  // Bottom bar: Lv.1 profile + balance | chips with arrows | Auto Bet + Repeat
-  const bottom = el("div", "dt-bottom");
-  const meBox = el("div", "dt-me");
-  const meAv = el("div", "dt-id-av avatar-sprite");
-  applyAvatar(meAv);
-  const meMeta = el("div", "dt-me-meta");
-  meMeta.append(el("strong", "", profile?.name || tr("Player")), el("small", "", "👑 " + tr("Lv.1")));
-  const meBal = el("div", "dt-me-bal", `₹${totalRs()}`);
-  meBox.append(meAv, meMeta, meBal);
-
-  const chipsBar = el("div", "dt-chips-bar");
-  const chipsRow = el("div", "dt-chips");
-  const chipBtns = {};
-  for (const [val, label] of chipList) {
-    const b = button(label, () => {
-      selectedChip = val;
-      Object.entries(chipBtns).forEach(([v, btn]) => btn.classList.toggle("selected", Number(v) === val));
-    });
-    b.className = `dt-chip-btn c${val}` + (val === selectedChip ? " selected" : "");
-    chipsRow.append(b);
-    chipBtns[val] = b;
-  }
-  const leftChipArrow = button("◀", () => chipsRow.scrollBy({ left: -80, behavior: "smooth" }));
-  leftChipArrow.className = "dt-chip-arrow";
-  const rightChipArrow = button("▶", () => chipsRow.scrollBy({ left: 80, behavior: "smooth" }));
-  rightChipArrow.className = "dt-chip-arrow";
-  chipsBar.append(leftChipArrow, chipsRow, rightChipArrow);
-
-  const actionsBox = el("div", "dt-bottom-actions");
-  const autoBtn = button("○ " + tr("Auto Bet"), () => {
-    autoBet = !autoBet;
-    autoBtn.classList.toggle("on", autoBet);
-    autoBtn.textContent = (autoBet ? "● " : "○ ") + tr("Auto Bet");
-  });
-  autoBtn.className = "dt-autobet-btn";
-  const repeatBtn = button(tr("Repeat"), () => repeatPreviousBet());
-  repeatBtn.className = "dt-repeat-btn";
-  actionsBox.append(autoBtn, repeatBtn);
-  bottom.append(meBox, chipsBar, actionsBox);
-
-  const flyLayer = el("div", "dt-fly-layer");
-  const banner = el("div", "dt-banner");
-  const toast = el("div", "dt-toast");
-  toast.hidden = true;
-  let toastTimer = null;
-  function showToast(msg) {
-    toast.textContent = msg;
-    toast.hidden = false;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = addTimer(() => { toast.hidden = true; }, 2200);
-  }
-
-  hubScreen.replaceChildren(topbar, stageWrap, bottom, flyLayer, banner, toast);
+  hubScreen.className = "rank-arena";
+  hubScreen.replaceChildren();
   hubScreen.hidden = false;
-
-  function syncHud() {
-    meBal.textContent = `₹${totalRs()}`;
-    renderPoints();
-    for (const k of ["D", "TIE", "T"]) {
-      zoneNodes[k].betPill.textContent = `₹${myBets[k]} / ₹${totalBets[k]}`;
-    }
+  const labels = ["Dragon", "Tie", "Tiger"];
+  const symbols = ["D", "=", "T"];
+  const names = ["player123z", "player82k", "player9r", "player44x", "player6m"];
+  const storageKey = recordsKey() + "-rank-arena-v1";
+  let history = [];
+  let points = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Number.isSafeInteger(saved?.points) && saved.points >= 0) points = saved.points;
+    if (Array.isArray(saved?.history)) history = saved.history.filter(n => [0,1,2].includes(n)).slice(-30);
+  } catch {}
+  let session = 0;
+  let answer;
+  let settled;
+  const header = el("header","ra-hero");
+  const back = button("❮", closeHubScreen);
+  back.setAttribute("aria-label",tr("Return to lobby"));
+  const pair = el("div","ra-pair");
+  const cards = [el("b","ra-card"),el("b","ra-card")];
+  pair.append(cards[0],el("strong","","VS"),cards[1]);
+  header.append(back,pair);
+  const body = el("div","ra-body");
+  const left = el("aside","ra-seats"), right = el("aside","ra-seats");
+  const botScores = names.map(() => 0);
+  const botLabels = names.map((name,i) => {
+    const seat = el("div","ra-seat");
+    const portrait = el("span","avatar-sprite ra-avatar");
+    applyAvatar(portrait,{avatarIndex:[1,6,9,4,11][i]});
+    const score = el("small","","0 PTS");
+    seat.append(portrait,el("b","",name),el("small","","BOT"),score);
+    (i < 3 ? left : right).append(seat);
+    return score;
+  });
+  const table = el("main","ra-table");
+  const strip = el("div","ra-strip");
+  const recent = el("div","ra-recent");
+  const trend = button("↗ Trend",() => {
+    const popup = el("dialog","ra-popup");
+    popup.append(el("h2","",tr("Round history")),el("p","",history.length ? history.map(n => tr(labels[n])).join("  ·  ") : tr("Play a round to see results.")),button(tr("Close"),() => popup.close()));
+    hubScreen.append(popup);
+    popup.addEventListener("close",() => popup.remove(),{once:true});
+    popup.showModal();
+  });
+  strip.append(recent,trend);
+  const lanes = el("div","ra-lanes");
+  const picks = labels.map((label,i) => {
+    const pick = button("",() => resolve(i));
+    pick.className = "ra-lane ra-lane-" + i;
+    pick.append(el("strong","",tr(label)),el("span","ra-picks"));
+    lanes.append(pick);
+    return pick;
+  });
+  table.append(strip,lanes);
+  body.append(left,table,right);
+  const footer = el("footer","ra-foot");
+  const avatar = el("span","avatar-sprite ra-avatar");
+  applyAvatar(avatar);
+  const total = el("strong","");
+  const message = el("span","ra-message");
+  message.setAttribute("aria-live","polite");
+  const next = button(tr("Next pair"),deal);
+  footer.append(avatar,el("b","",profile?.name || tr("Player")),total,message,next);
+  hubScreen.append(header,body,footer);
+  function renderScores() {
+    total.textContent = "★ " + points + " PTS";
+    recent.replaceChildren(...history.slice(-10).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
   }
-
-  function renderHistory() {
-    const recent = dtHistory.slice(-15);
-    beadsRow.replaceChildren(...recent.map((item, idx) => el("span", `dt-bead ${item}` + (idx === recent.length - 1 ? " latest" : ""), item)));
-  }
-
-  function showBanner(text, ms = 1000) {
-    banner.textContent = text;
-    banner.classList.add("show");
-    addTimer(() => banner.classList.remove("show"), ms);
-  }
-
-  function spawnFlyingCoin(sourceEl, zoneKey, val) {
-    const { pit } = zoneNodes[zoneKey];
-    const pitRect = pit.getBoundingClientRect();
-    if (!pitRect.width || !pitRect.height) return;
-    const srcRect = (sourceEl || resultsBar).getBoundingClientRect();
-    const coinSize = Math.max(20, Math.min(26, pitRect.width * 0.18));
-    const destX = 6 + Math.random() * Math.max(8, pitRect.width - coinSize - 12);
-    const destY = 14 + Math.random() * Math.max(8, pitRect.height - coinSize - 24);
-    const label = val >= 1000 ? `${val / 1000}K` : String(val);
-
-    const flyer = el("div", `dt-coin dt-fly-coin c${val}`, label);
-    const startX = srcRect.left + srcRect.width / 2 - coinSize / 2;
-    const startY = srcRect.top + srcRect.height / 2 - coinSize / 2;
-    flyer.style.left = `${startX}px`;
-    flyer.style.top = `${startY}px`;
-    flyLayer.append(flyer);
-
-    const targetX = pitRect.left + destX - startX;
-    const targetY = pitRect.top + destY - startY;
-    requestAnimationFrame(() => {
-      flyer.style.transform = `translate(${targetX}px, ${targetY}px)`;
+  function deal() {
+    const deck = shuffle(Array.from({length:52},(_,i) => i));
+    const ranks = deck.slice(0,2).map(id => id % 13);
+    answer = ranks[0] > ranks[1] ? 0 : ranks[0] === ranks[1] ? 1 : 2;
+    cards.forEach((card,i) => {
+      const suit = Math.floor(deck[i]/13);
+      card.textContent = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"][ranks[i]] + ["♠","♥","♦","♣"][suit];
+      card.style.color = suit === 1 || suit === 2 ? "#bb1739" : "#141322";
     });
-
-    addTimer(() => {
-      flyer.remove();
-      if (!alive) return;
-      if (pit.children.length > 36) pit.firstChild.remove();
-      const landed = el("div", `dt-coin c${val}`, label);
-      landed.style.left = `${destX}px`;
-      landed.style.top = `${destY}px`;
-      pit.append(landed);
-    }, 420);
+    settled = false;
+    next.hidden = true;
+    picks.forEach(p => { p.disabled = false; p.lastChild.replaceChildren(); });
+    message.textContent = tr("Choose the higher card. Ace is low.") + " · +10 PTS";
+    renderScores();
   }
-
-  function placePlayerBet(zoneKey, amount, sourceEl) {
-    if (phase !== "betting") {
-      showToast(tr("Wait for the next round to bet."));
-      return false;
-    }
-    if (totalRs() < amount) {
-      showToast(tr("Insufficient balance — choose a smaller chip or tap Wallet."));
-      return false;
-    }
-    wallet.cash -= amount;
-    myBets[zoneKey] += amount;
-    totalBets[zoneKey] += amount;
-    saveWallet();
-    syncHud();
-    spawnFlyingCoin(sourceEl, zoneKey, amount);
-    playTone(620, soundVolume, 0.05);
-    return true;
+  function resolve(choice) {
+    if (settled) return;
+    settled = true;
+    picks.forEach(p => { p.disabled = true; });
+    names.forEach((name,i) => {
+      const guess = Math.random() < 0.65 ? answer : Math.floor(Math.random()*3);
+      picks[guess].lastChild.append(el("small","",name));
+      if (guess === answer) botScores[i] += 10;
+      botLabels[i].textContent = botScores[i] + " PTS";
+    });
+    if (choice === answer) { points += 10; session += 10; }
+    history.push(answer);
+    history = history.slice(-30);
+    try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
+    renderScores();
+    message.textContent = tr(labels[answer]) + (choice === answer ? " · +10 PTS" : " · +0 PTS") + " · " + tr("Session") + " " + session;
+    next.hidden = false;
   }
-
-  function repeatPreviousBet() {
-    const needed = prevBets.D + prevBets.TIE + prevBets.T;
-    if (needed <= 0) {
-      showToast(tr("Place a bet first to repeat next round."));
-      return;
-    }
-    if (phase !== "betting") {
-      showToast(tr("Wait for the next round to bet."));
-      return;
-    }
-    if (totalRs() < needed) {
-      showToast(tr("Insufficient balance — choose a smaller chip or tap Wallet."));
-      return;
-    }
-    for (const k of ["D", "TIE", "T"]) {
-      if (prevBets[k] > 0) placePlayerBet(k, prevBets[k], repeatBtn);
-    }
-  }
-
-  function startRound() {
-    phase = "betting";
-    seconds = 12;
-    myBets.D = myBets.TIE = myBets.T = 0;
-    totalBets.D = totalBets.TIE = totalBets.T = 0;
-    for (const k of ["D", "TIE", "T"]) {
-      zoneNodes[k].pit.replaceChildren();
-      zoneNodes[k].zone.classList.remove("winner");
-    }
-    dCard.card.classList.remove("flipped", "win-glow");
-    tCard.card.classList.remove("flipped", "win-glow");
-    timerPill.textContent = `${seconds}s`;
-    syncHud();
-    showBanner(tr("Place your bets"), 850);
-    if (autoBet && (prevBets.D + prevBets.TIE + prevBets.T) > 0) {
-      addTimer(repeatPreviousBet, 350);
-    }
-  }
-
-  function resolveRound() {
-    phase = "reveal";
-    timerPill.textContent = "0s";
-    showBanner(tr("Bet Stops"), 850);
-
-    const dRankIdx = Math.floor(Math.random() * 13);
-    const tRankIdx = Math.floor(Math.random() * 13);
-    const dSuitIdx = Math.floor(Math.random() * 4);
-    const tSuitIdx = Math.floor(Math.random() * 4);
-
-    dCard.img.src = cardSvgPath(dRankIdx, dSuitIdx);
-    tCard.img.src = cardSvgPath(tRankIdx, tSuitIdx);
-
-    addTimer(() => {
-      dCard.card.classList.add("flipped");
-      playTone(520, soundVolume, 0.08);
-    }, 800);
-
-    addTimer(() => {
-      tCard.card.classList.add("flipped");
-      playTone(640, soundVolume, 0.08);
-    }, 1350);
-
-    addTimer(() => {
-      const winner = dRankIdx > tRankIdx ? "D" : tRankIdx > dRankIdx ? "T" : "TIE";
-      dtHistory.push(winner);
-      renderHistory();
-      zoneNodes[winner].zone.classList.add("winner");
-      if (winner === "D") {
-        dCard.card.classList.add("win-glow");
-        showBanner(tr("DRAGON WIN!"), 1300);
-      } else if (winner === "T") {
-        tCard.card.classList.add("win-glow");
-        showBanner(tr("TIGER WIN!"), 1300);
-      } else {
-        dCard.card.classList.add("win-glow");
-        tCard.card.classList.add("win-glow");
-        showBanner(tr("TIE WIN!"), 1300);
-      }
-
-      for (const k of ["D", "TIE", "T"]) {
-        if (k !== winner) zoneNodes[k].pit.replaceChildren();
-      }
-
-      const betSum = myBets.D + myBets.TIE + myBets.T;
-      if (betSum > 0) prevBets = { D: myBets.D, TIE: myBets.TIE, T: myBets.T };
-      let payout = 0;
-      if (winner === "D") payout = myBets.D * 2;
-      else if (winner === "T") payout = myBets.T * 2;
-      else payout = myBets.TIE * 9 + Math.round((myBets.D + myBets.T) * 0.5);
-
-      roundLog.unshift(`${winner} (${rankNames[dRankIdx].toUpperCase()} vs ${rankNames[tRankIdx].toUpperCase()})`);
-      if (payout > 0) {
-        wallet.cash += payout;
-        wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + payout);
-        records["Dragon Tiger"] = { score: payout, unit: "moves" };
-        try { localStorage.setItem(recordsKey(), JSON.stringify(records)); } catch {}
-        playTone(880, soundVolume, 0.14);
-        showToast(tr("You won ₹{0}!", payout));
-      } else if (betSum > 0 && wallet.bonus > 0) {
-        const converted = Math.min(wallet.bonus, Math.max(1, Math.round(betSum * 0.1)));
-        wallet.bonus = Math.max(0, wallet.bonus - converted);
-        wallet.bonusCash += converted;
-      }
-      saveWallet();
-      syncHud();
-    }, 2000);
-
-    addTimer(startRound, 4600);
-  }
-
-  addInterval(() => {
-    if (phase !== "betting") return;
-    const roll = Math.random();
-    const target = roll < 0.45 ? "D" : roll < 0.9 ? "T" : "TIE";
-    const val = [10, 50, 100, 500, 1000][Math.floor(Math.random() * 5)];
-    totalBets[target] += val;
-    spawnFlyingCoin(resultsBar, target, val);
-    syncHud();
-  }, 750);
-
-  addInterval(() => {
-    if (phase !== "betting") return;
-    seconds -= 1;
-    if (seconds > 0) {
-      timerPill.textContent = `${seconds}s`;
-    } else {
-      resolveRound();
-    }
-  }, 1000);
-
-  renderHistory();
-  startRound();
+  deal();
 }
 
 function openReferScreen(initialTab = "earn") {
