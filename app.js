@@ -76,6 +76,15 @@ function defaultWallet() {
     newcomerClaimed: [false, false, false, false],
     freeTaskDone: { invite: false, withdraw: false, winAmount: 0 },
     freeClaimed: false,
+    spinsLeft: 1,
+    spinEarned: 70,
+    vipClaimed: { daily: 0, weekly: 0, monthly: 0 },
+    redeemedCodes: [],
+    ideaRewarded: false,
+    emails: [
+      { id: 1, title: "Welcome Bonus ₹10", body: "Your new account has been credited with ₹10 starting balance.", bonus: 0, read: false },
+      { id: 2, title: "VIP & Cashback Ready", body: "Try Dragon Tiger, Jackpot 3Patti, and 7-Daily Rewards to earn more.", bonus: 2, read: false },
+    ],
   };
 }
 let wallet = defaultWallet();
@@ -84,6 +93,9 @@ function loadWallet() {
   wallet = saved && typeof saved === "object" ? { ...defaultWallet(), ...saved } : defaultWallet();
   if (!wallet.freeTaskDone) wallet.freeTaskDone = { invite: false, withdraw: false, winAmount: 0 };
   if (!Array.isArray(wallet.newcomerClaimed) || wallet.newcomerClaimed.length < 4) wallet.newcomerClaimed = [false, false, false, false];
+  if (!wallet.vipClaimed) wallet.vipClaimed = { daily: 0, weekly: 0, monthly: 0 };
+  if (!Array.isArray(wallet.redeemedCodes)) wallet.redeemedCodes = [];
+  if (!Array.isArray(wallet.emails)) wallet.emails = defaultWallet().emails;
 }
 function saveWallet() {
   store(walletKey(), wallet);
@@ -93,9 +105,12 @@ const profileKey = () => phoneAccount() ? "codexmaster-player-" + activeAccount 
 let profile;
 function loadProfile() {
   profile = stored(profileKey(), null);
-  if (profile && typeof profile.name === "string" && /^CX-[0-9A-F]{8}$/.test(profile.id)) return;
+  if (profile && typeof profile.name === "string" && /^CX-[0-9A-F]{8}$/.test(profile.id)) {
+    if (!Number.isInteger(profile.avatarIndex)) profile.avatarIndex = 0;
+    return;
+  }
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8, "0");
-  profile = { name: defaultName(), id: "CX-" + id };
+  profile = { name: defaultName(), id: "CX-" + id, avatarIndex: 0, photo: "" };
   saveProfile();
 }
 
@@ -103,12 +118,28 @@ function saveProfile() {
   store(profileKey(), profile);
 }
 
+function applyAvatar(nodeEl, prof = profile) {
+  if (!nodeEl) return;
+  if (prof?.photo) {
+    nodeEl.classList.add("custom");
+    nodeEl.style.backgroundImage = `url(${prof.photo})`;
+    nodeEl.style.removeProperty("--av-x");
+    nodeEl.style.removeProperty("--av-y");
+  } else {
+    nodeEl.classList.remove("custom");
+    nodeEl.style.backgroundImage = "";
+    const idx = Math.max(0, Math.min(11, prof?.avatarIndex ?? 0));
+    nodeEl.style.setProperty("--av-x", ((idx % 4) * 100 / 3) + "%");
+    nodeEl.style.setProperty("--av-y", (Math.floor(idx / 4) * 50) + "%");
+  }
+  nodeEl.textContent = "";
+}
+
 function renderProfile() {
   if (!profile) return;
   get("#profile-name").textContent = ["Player Codex", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
   get("#profile-id").textContent = tr("ID {0}", profile.id);
-  const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]);
-  get("#profile-avatar").textContent = initials.join("").toUpperCase();
+  applyAvatar(get("#profile-avatar"));
   renderPoints();
 }
 
@@ -855,8 +886,10 @@ function openDragonTigerArena() {
   backBtn.className = "hub-back";
   backBtn.setAttribute("aria-label", tr("Return to lobby"));
   const idCard = el("div", "dt-id-card");
+  const idAv = el("div", "dt-id-av avatar-sprite");
+  applyAvatar(idAv);
   idCard.append(
-    el("div", "dt-id-av", (profile?.name?.[0] || "G").toUpperCase()),
+    idAv,
     (() => {
       const m = el("div", "dt-id-meta");
       m.append(el("strong", "", profile?.name || tr("Player")), el("small", "", tr("ID {0}", profile?.id || "8265019")));
@@ -947,7 +980,8 @@ function openDragonTigerArena() {
   // Bottom bar: Lv.1 profile + balance | chips with arrows | Auto Bet + Repeat
   const bottom = el("div", "dt-bottom");
   const meBox = el("div", "dt-me");
-  const meAv = el("div", "dt-id-av", (profile?.name?.[0] || "G").toUpperCase());
+  const meAv = el("div", "dt-id-av avatar-sprite");
+  applyAvatar(meAv);
   const meMeta = el("div", "dt-me-meta");
   meMeta.append(el("strong", "", profile?.name || tr("Player")), el("small", "", "👑 " + tr("Lv.1")));
   const meBal = el("div", "dt-me-bal", `₹${totalRs()}`);
@@ -1403,13 +1437,504 @@ function openReferScreen(initialTab = "earn") {
   hubScreen.hidden = false;
 }
 
+function openVipGiftModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const grid = el("div", "vip-cards");
+    const items = [
+      ["daily", tr("Daily Bonus"), 5, 24 * 3600000],
+      ["weekly", tr("Weekly Bonus"), 10, 7 * 24 * 3600000],
+      ["monthly", tr("Monthly Bonus"), 100, 30 * 24 * 3600000],
+    ];
+    function renderCards() {
+      grid.replaceChildren(...items.map(([key, title, cap, cd]) => {
+        const box = el("div", "vip-box");
+        const last = wallet.vipClaimed[key] || 0;
+        const leftMs = (last + cd) - Date.now();
+        const ready = leftMs <= 0;
+        const btn = button(ready ? tr("Claim") : formatDuration(leftMs), () => {
+          if (leftMs > 0) return;
+          wallet.vipClaimed[key] = Date.now();
+          wallet.cash += cap;
+          saveWallet();
+          renderPoints();
+          statusLine.textContent = tr("Claimed ₹{0} {1}!", cap, title);
+          renderCards();
+        });
+        btn.className = ready ? "btn-green" : "";
+        btn.disabled = !ready;
+        box.append(el("strong", "", title), el("small", "", tr("Up to ₹{0}", cap)), el("div", "vip-have", `₹${cap}`), btn);
+        return box;
+      }));
+    }
+    renderCards();
+    countdownTimer = setInterval(renderCards, 1000);
+    card.append(
+      el("div", "promo-badge", tr("VIP Gift")),
+      el("p", "promo-lead", tr("Play more to earn bigger bonuses")),
+      grid,
+      statusLine
+    );
+  });
+}
+
+function openSpinWheelModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const prizes = [1, 2, 5, 10, 15, 20, 50, 3];
+    let angle = 0;
+    let spinning = false;
+    const layout = el("div", "spin-layout");
+    const stats = el("div", "spin-stats");
+    const progText = el("strong", "", "");
+    const leftText = el("small", "", "");
+    const chestBtn = button("🧰 " + tr("Mystery Chest"), () => { featureModal.close(); openFreeBonusModal(); });
+    chestBtn.className = "btn-blue";
+    const shareBtn = button("💬 " + tr("Share to Friends"), () => {
+      wallet.spinsLeft += 1;
+      wallet.freeTaskDone.invite = true;
+      wallet.invites += 1;
+      saveWallet();
+      syncSpin();
+      statusLine.textContent = tr("Share Successful! You got 1 extra spin.");
+    });
+    shareBtn.className = "btn-green";
+    stats.append(progText, leftText, chestBtn, shareBtn);
+
+    const wheelWrap = el("div", "spin-wheel-wrap");
+    const wheel = el("div", "spin-wheel");
+    const spinBtn = button(tr("SPIN"), () => {
+      if (spinning) return;
+      if (wallet.spinsLeft <= 0) {
+        statusLine.textContent = tr("No spins left. Share with friends to get 1 extra spin!");
+        return;
+      }
+      spinning = true;
+      wallet.spinsLeft -= 1;
+      const idx = Math.floor(Math.random() * prizes.length);
+      const reward = prizes[idx];
+      angle += 1080 + idx * 45;
+      wheel.style.transform = `rotate(${angle}deg)`;
+      setTimeout(() => {
+        spinning = false;
+        wallet.cash += reward;
+        wallet.spinEarned = Math.min(720, (wallet.spinEarned || 70) + reward);
+        saveWallet();
+        renderPoints();
+        syncSpin();
+        playTone(880, soundVolume, 0.14);
+        statusLine.textContent = tr("You won ₹{0}!", reward);
+      }, 2650);
+    });
+    spinBtn.className = "spin-center";
+    wheelWrap.append(el("div", "spin-pointer", "▼"), wheel, spinBtn);
+
+    function syncSpin() {
+      progText.textContent = `${wallet.spinEarned || 70}/720 · ${tr("Withdrawable ₹20")}`;
+      leftText.textContent = tr("Spins Left: {0}", wallet.spinsLeft);
+    }
+    syncSpin();
+    layout.append(stats, wheelWrap);
+    card.append(el("div", "promo-badge", tr("Free Cash")), layout, statusLine);
+  });
+}
+
+function openSupportModal() {
+  openPromoModal(card => {
+    const answerBox = el("p", "promo-lead", tr("Select a topic for quick help."));
+    const grid = el("div", "support-grid");
+    const topics = [
+      [tr("Recharge Help"), tr("Tap Add or ADD RS to pick an amount and payment method. Orders record instantly in Deposit History.")],
+      [tr("Withdraw Help"), tr("Verify KYC once with mobile, name, and email, then submit withdrawals in Withdraw.")],
+      [tr("Bonus Help"), tr("Bonus converts 10% on game losses into withdrawable Cash inside the Bonus screen.")],
+      [tr("Invite Friends"), tr("Open Refer & Earn to copy your invite link and unlock Newcomer Rewards.")],
+      [tr("Daily Reward"), tr("Open 7-Daily on the left rail every 24 hours to spin and claim daily Rs.")],
+      [tr("Cards"), tr("Tap Dragon Tiger or Card Challenge (Jackpot 3Patti) to play with the full 52-card deck.")],
+      [tr("ID Help"), tr("Tap your profile avatar in the top-left to view your ID, edit name, or switch accounts.")],
+      [tr("Others Help"), tr("Official club support link: raj.lvgames.shop")],
+    ];
+    for (const [label, copy] of topics) {
+      grid.append(button(label, () => { answerBox.textContent = copy; }));
+    }
+    card.append(el("div", "promo-badge", tr("Help & Support")), grid, answerBox);
+  });
+}
+
+function openEmailModal() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    let filter = "all";
+    const topRow = el("div", "hub-bar-left");
+    const filterSel = node("select", "");
+    filterSel.append(new Option(tr("All"), "all"), new Option(tr("Unread"), "unread"));
+    filterSel.onchange = () => { filter = filterSel.value; renderList(); };
+    const list = el("div", "email-list");
+    const claimBtn = button("", () => {
+      let claimed = 0;
+      wallet.emails.forEach(m => {
+        if (!m.read) { claimed += m.bonus || 0; m.read = true; }
+      });
+      if (claimed > 0) { wallet.cash += claimed; renderPoints(); }
+      saveWallet();
+      renderList();
+      statusLine.textContent = claimed > 0 ? tr("Claimed ₹{0} from emails!", claimed) : tr("All messages marked as read.");
+    });
+    claimBtn.className = "btn-green";
+    function renderList() {
+      const items = wallet.emails.filter(m => filter === "all" || !m.read);
+      const unreadCount = wallet.emails.filter(m => !m.read).length;
+      claimBtn.textContent = tr("Claim & Read All ({0})", unreadCount);
+      list.replaceChildren(...(items.length ? items.map(m => {
+        const row = el("div", "email-row" + (m.read ? "" : " unread"));
+        row.append(el("strong", "", m.title), el("small", "", m.body));
+        return row;
+      }) : [el("p", "", tr("No messages."))]));
+    }
+    renderList();
+    topRow.append(filterSel, claimBtn);
+    card.append(el("div", "promo-badge", tr("EMAIL")), topRow, list, statusLine);
+  });
+}
+
+function openActivityModal(initialTab = "vip") {
+  stopCountdown();
+  hubCleanup();
+  hubCleanup = () => {};
+  if (drawer.open) drawer.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-refer";
+  let currentTab = initialTab;
+  const tabs = [
+    ["vip", tr("VIP-PAY GIFT")],
+    ["promo", tr("Promo Code")],
+    ["invite", tr("Invite Friends")],
+    ["site", tr("Official site")],
+    ["ideas", tr("Game ideas")],
+  ];
+  const bar = el("div", "hub-bar");
+  const backBtn = button("❮", closeHubScreen);
+  backBtn.className = "hub-back";
+  const left = el("div", "hub-bar-left");
+  left.append(backBtn, el("strong", "", tr("Activity")));
+  bar.append(left, el("div", "hub-bar-right"));
+
+  const layout = el("div", "refer-layout");
+  const nav = el("nav", "refer-nav");
+  const main = el("div", "refer-main");
+
+  function renderTab() {
+    nav.replaceChildren(...tabs.map(([id, label]) => {
+      const b = button(label, () => { currentTab = id; renderTab(); });
+      if (id === currentTab) b.className = "active";
+      return b;
+    }));
+    main.replaceChildren();
+    const statusLine = el("p", "hub-status");
+
+    if (currentTab === "vip") {
+      const box = el("div", "refer-box");
+      const btn = button(tr("UPI-VIP"), () => openAddCashScreen(500, () => openActivityModal("vip")));
+      btn.className = "primary";
+      box.append(
+        el("h2", "", tr("UPI-VIP First Payment: Bonus ₹2000")),
+        el("p", "", tr("Every Payment Extra 5% Chips · 100% Secure Local Top-Up")),
+        btn
+      );
+      main.append(box);
+    } else if (currentTab === "promo") {
+      const box = el("div", "refer-box");
+      const input = node("input", "");
+      input.placeholder = tr("Enter promo code");
+      const codes = { CODEX10: 10, BONUS25: 25, CLUB50: 50, VIP100: 100 };
+      const claim = button(tr("Claim"), () => {
+        const code = input.value.trim().toUpperCase();
+        if (!codes[code]) { statusLine.textContent = tr("Try codes: CODEX10, BONUS25, CLUB50, VIP100"); return; }
+        if (wallet.redeemedCodes.includes(code)) { statusLine.textContent = tr("Code already redeemed on this account."); return; }
+        wallet.redeemedCodes.push(code);
+        wallet.cash += codes[code];
+        saveWallet();
+        renderPoints();
+        statusLine.textContent = tr("Redeemed {0}! ₹{1} added.", code, codes[code]);
+      });
+      claim.className = "btn-green";
+      box.append(el("h2", "", tr("PROMO CODE · Redeem Your Rewards Now")), input, claim, el("small", "", tr("Available codes: CODEX10, BONUS25, CLUB50, VIP100")), statusLine);
+      main.append(box);
+    } else if (currentTab === "invite") {
+      const box = el("div", "refer-box");
+      const btn = button(tr("TO EARN"), () => openReferScreen("earn"));
+      btn.className = "btn-green";
+      box.append(el("h2", "", tr("EVERYDAY I GET ₹88000")), el("p", "", tr("Invite others to get unlimited cash rewards!")), btn);
+      main.append(box);
+    } else if (currentTab === "site") {
+      const box = el("div", "refer-box");
+      const copy = button(tr("Copy"), () => {
+        navigator.clipboard?.writeText("https://www.codexmaster.com").catch(() => {});
+        statusLine.textContent = tr("Invite link copied!");
+      });
+      copy.className = "primary";
+      box.append(el("h2", "", tr("Official site")), el("p", "", "https://www.codexmaster.com"), copy, statusLine);
+      main.append(box);
+    } else if (currentTab === "ideas") {
+      const box = el("div", "refer-box");
+      const area = node("textarea", "");
+      area.rows = 4;
+      area.placeholder = tr("Enter your idea or suggestions...");
+      const send = button(tr("Send ideas"), () => {
+        if (!area.value.trim()) { statusLine.textContent = tr("Please write your suggestion first."); return; }
+        area.value = "";
+        if (!wallet.ideaRewarded) {
+          wallet.ideaRewarded = true;
+          wallet.cash += 5;
+          saveWallet();
+          renderPoints();
+          statusLine.textContent = tr("Thank you! ₹5 feedback bonus added.");
+        } else {
+          statusLine.textContent = tr("Thank you! Your suggestion has been saved.");
+        }
+      });
+      send.className = "btn-green";
+      box.append(el("h2", "", tr("Game ideas")), el("p", "", tr("Please tell us your ideas and suggestions.")), area, send, statusLine);
+      main.append(box);
+    }
+  }
+  renderTab();
+  layout.append(nav, main);
+  hubScreen.replaceChildren(bar, layout);
+  hubScreen.hidden = false;
+}
+
+function openJackpot3Patti() {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-3patti";
+  inGameMusic = true;
+  syncMusic();
+
+  const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
+  const suitNames = ["spades", "hearts", "diamonds", "clubs"];
+  const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
+  const boxDefs = [
+    ["SET", tr("SET"), tr("Jackpot 20%"), 0.2],
+    ["PURE", tr("PURE SEQ"), "10X", 10],
+    ["SEQ", tr("SEQ"), "6X", 6],
+    ["COLOR", tr("COLOR"), "5X", 5],
+    ["PAIR", tr("PAIR"), "4X", 4],
+    ["HIGH", tr("HIGH CARD"), "3X", 3],
+  ];
+  let jackpot = 2884693;
+  let seconds = 14;
+  let phase = "betting";
+  let selectedChip = 10;
+  const jpHistory = ["COLOR", "PURE", "PAIR", "SEQ", "COLOR", "PAIR", "COLOR", "HIGH"];
+  const myBets = { SET: 0, PURE: 0, SEQ: 0, COLOR: 0, PAIR: 0, HIGH: 0 };
+  const totBets = { SET: 0, PURE: 0, SEQ: 0, COLOR: 0, PAIR: 0, HIGH: 0 };
+
+  const timers = [];
+  const intervals = [];
+  let alive = true;
+  const addTimer = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  const addInterval = (fn, ms) => { const id = setInterval(() => { if (alive) fn(); }, ms); intervals.push(id); return id; };
+  hubCleanup = () => { alive = false; timers.forEach(clearTimeout); intervals.forEach(clearInterval); };
+
+  const top = el("div", "jp-top");
+  const backBtn = button("❮", closeHubScreen);
+  backBtn.className = "hub-back";
+  const jpPill = el("div", "jp-jackpot", `${tr("JACKPOT")} ₹${jackpot.toLocaleString()}`);
+  const timerBox = el("div", "dt-timer-pill", `${tr("Betting")} 14s`);
+  const cardsBox = el("div", "jp-cards");
+  const cardNodes = [0, 1, 2].map(() => {
+    const c = el("div", "dt-card");
+    const back = el("div", "dt-face dt-back");
+    const front = el("div", "dt-face dt-front");
+    const img = document.createElement("img");
+    img.className = "dt-card-img";
+    img.alt = "Card";
+    front.append(img);
+    c.append(back, front);
+    cardsBox.append(c);
+    return { c, img };
+  });
+  top.append(backBtn, jpPill, timerBox, cardsBox);
+
+  const histRow = el("div", "jp-history");
+  function renderHist() {
+    histRow.replaceChildren(...jpHistory.slice(-10).map(t => el("span", `jp-tag ${t}`, t)));
+  }
+
+  const boxesGrid = el("div", "jp-boxes");
+  const boxNodes = {};
+  for (const [key, label, odds] of boxDefs) {
+    const box = el("div", "jp-box");
+    const totEl = el("small", "", "₹0");
+    const myEl = el("strong", "", "₹0");
+    const oddsEl = el("span", "jp-odds", odds);
+    box.append(el("strong", "", label), totEl, myEl, oddsEl);
+    box.onclick = () => placeJpBet(key);
+    boxesGrid.append(box);
+    boxNodes[key] = { box, totEl, myEl };
+  }
+
+  const bottom = el("div", "dt-bottom");
+  const balEl = el("div", "dt-me-bal", `₹${totalRs()}`);
+  const addBtn = button(tr("ADD"), () => openAddCashScreen(500, openJackpot3Patti));
+  addBtn.className = "dt-addbtn";
+  const helpBtn = button("?", () => showToast(tr("Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.")));
+  helpBtn.className = "hub-pill";
+  const leftB = el("div", "dt-me");
+  leftB.append(balEl, addBtn, helpBtn);
+
+  const chipsRow = el("div", "dt-chips");
+  const chipBtns = {};
+  for (const val of [10, 50, 100, 500, 1000, 5000]) {
+    const b = button(val >= 1000 ? `${val / 1000}K` : String(val), () => {
+      selectedChip = val;
+      Object.entries(chipBtns).forEach(([v, btn]) => btn.classList.toggle("selected", Number(v) === val));
+    });
+    b.className = `dt-chip-btn c${val}` + (val === selectedChip ? " selected" : "");
+    chipsRow.append(b);
+    chipBtns[val] = b;
+  }
+  bottom.append(leftB, chipsRow);
+
+  const banner = el("div", "dt-banner");
+  const toast = el("div", "dt-toast");
+  toast.hidden = true;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    addTimer(() => { toast.hidden = true; }, 2200);
+  }
+  function showBanner(msg, ms = 900) {
+    banner.textContent = msg;
+    banner.classList.add("show");
+    addTimer(() => banner.classList.remove("show"), ms);
+  }
+
+  hubScreen.replaceChildren(top, histRow, boxesGrid, bottom, banner, toast);
+  hubScreen.hidden = false;
+
+  function syncJp() {
+    balEl.textContent = `₹${totalRs()}`;
+    renderPoints();
+    jpPill.textContent = `${tr("JACKPOT")} ₹${jackpot.toLocaleString()}`;
+    for (const [key] of boxDefs) {
+      boxNodes[key].totEl.textContent = `₹${totBets[key]}`;
+      boxNodes[key].myEl.textContent = `₹${myBets[key]}`;
+    }
+  }
+
+  function placeJpBet(key) {
+    if (phase !== "betting") { showToast(tr("Wait for the next round to bet.")); return; }
+    if (totalRs() < selectedChip) { showToast(tr("Insufficient balance — choose a smaller chip or tap ADD.")); return; }
+    wallet.cash -= selectedChip;
+    myBets[key] += selectedChip;
+    totBets[key] += selectedChip;
+    saveWallet();
+    syncJp();
+    playTone(620, soundVolume, 0.05);
+  }
+
+  function eval3Patti(cards) {
+    const ranks = cards.map(c => c.r).sort((a, b) => a - b);
+    const sameSuit = cards[0].s === cards[1].s && cards[1].s === cards[2].s;
+    const isSet = ranks[0] === ranks[1] && ranks[1] === ranks[2];
+    const isSeq = (ranks[0] + 1 === ranks[1] && ranks[1] + 1 === ranks[2]) || (ranks[0] === 0 && ranks[1] === 1 && ranks[2] === 12);
+    if (isSet) return "SET";
+    if (sameSuit && isSeq) return "PURE";
+    if (isSeq) return "SEQ";
+    if (sameSuit) return "COLOR";
+    if (ranks[0] === ranks[1] || ranks[1] === ranks[2]) return "PAIR";
+    return "HIGH";
+  }
+
+  function startJpRound() {
+    phase = "betting";
+    seconds = 14;
+    for (const [k] of boxDefs) {
+      myBets[k] = 0; totBets[k] = 0;
+      boxNodes[k].box.classList.remove("winner");
+    }
+    cardNodes.forEach(({ c }) => c.classList.remove("flipped", "win-glow"));
+    timerBox.textContent = `${tr("Betting")} ${seconds}s`;
+    syncJp();
+    showBanner(tr("Bet Begins"), 800);
+  }
+
+  function resolveJpRound() {
+    phase = "reveal";
+    showBanner(tr("Bet Stops"), 850);
+    const deck = [];
+    for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
+    const picked = shuffle(deck).slice(0, 3);
+    picked.forEach((c, i) => {
+      cardNodes[i].img.src = cardSvgPath(c.r, c.s);
+      addTimer(() => { cardNodes[i].c.classList.add("flipped"); playTone(520 + i * 70, soundVolume, 0.07); }, 650 + i * 350);
+    });
+    addTimer(() => {
+      const outcome = eval3Patti(picked);
+      jpHistory.push(outcome);
+      renderHist();
+      boxNodes[outcome].box.classList.add("winner");
+      cardNodes.forEach(({ c }) => c.classList.add("win-glow"));
+      const mult = boxDefs.find(([k]) => k === outcome)?.[3] ?? 3;
+      const bet = myBets[outcome];
+      const win = outcome === "SET" && bet > 0 ? Math.max(bet * 20, 500) : bet * mult;
+      if (win > 0) {
+        wallet.cash += win;
+        saveWallet();
+        playTone(880, soundVolume, 0.15);
+        showToast(tr("You won ₹{0}!", win));
+      }
+      showBanner(boxDefs.find(([k]) => k === outcome)?.[1] || outcome, 1300);
+      syncJp();
+    }, 2000);
+    addTimer(startJpRound, 4600);
+  }
+
+  addInterval(() => {
+    if (phase !== "betting") return;
+    jackpot += 120 + Math.floor(Math.random() * 240);
+    for (const [k] of boxDefs) {
+      if (Math.random() < 0.55) totBets[k] += [100, 300, 500, 1000][Math.floor(Math.random() * 4)];
+    }
+    syncJp();
+  }, 800);
+
+  addInterval(() => {
+    if (phase !== "betting") return;
+    seconds -= 1;
+    timerBox.textContent = `${tr("Betting")} ${Math.max(0, seconds)}s`;
+    if (seconds <= 0) resolveJpRound();
+  }, 1000);
+
+  renderHist();
+  startJpRound();
+}
+
 get("#add-points").onclick = () => openAddCashScreen(500);
 get("#footer-add").onclick = () => openAddCashScreen(500);
 get("#withdraw-points").onclick = () => openWithdrawScreen(null);
 get("#bonus").onclick = openBonusModal;
 get("#rail-daily").onclick = openDailyRewardsModal;
 get("#rail-free").onclick = openFreeBonusModal;
-get("#footer-free").onclick = openFreeBonusModal;
+get("#footer-free").onclick = openSpinWheelModal;
+get("#footer-vip").onclick = openVipGiftModal;
+get("#footer-service").onclick = openSupportModal;
+get("#footer-email").onclick = openEmailModal;
+get("#footer-activity").onclick = () => openActivityModal("vip");
+get("#footer-challenge").onclick = openJackpot3Patti;
+get("#rail-extra-cards").onclick = openJackpot3Patti;
+get("#rail-extra-code").onclick = () => openActivityModal("promo");
+get("#rail-more").onclick = () => {
+  const show = get("#rail-extra-cards").hidden;
+  get("#rail-extra-cards").hidden = !show;
+  get("#rail-extra-code").hidden = !show;
+};
 get("#rail-cashback").onclick = openCashbackModal;
 get("#footer-refer").onclick = () => openReferScreen("earn");
 get("#rail-cards").onclick = () => {
@@ -1447,7 +1972,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.10.0";
+const appVersion = "3.11.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1775,36 +2300,128 @@ mobileForm.onsubmit = async event => {
   }
 };
 
-get("#edit-profile").onclick = () => {
-  reset();
-  get("#title").textContent = tr("Player profile");
-  const form = node("form", "");
-  form.className = "profile-form";
-  const field = node("input", "");
-  field.id = "profile-display-name";
-  field.maxLength = 24;
-  field.required = true;
-  field.value = profile.name;
-  const label = node("label", tr("Display name"));
-  label.htmlFor = field.id;
-  const save = node("button", tr("Save"));
-  save.type = "submit";
-  save.className = "primary";
-  form.append(label, field, node("small", tr("ID {0}", profile.id)), save);
-  form.onsubmit = event => {
-    event.preventDefault();
-    const name = field.value.trim();
-    if (!name) { status.textContent = tr("Enter a display name."); return; }
-    profile.name = name;
-    saveProfile();
-    renderProfile();
-    dialog.close();
-  };
-  board.append(form);
-  controls.append(button(tr("Personal Records"), showRecords));
-  if (!dialog.open) dialog.showModal();
-  field.focus();
-};
+function openAvatarPicker() {
+  openPromoModal(card => {
+    const statusLine = el("p", "promo-status");
+    const grid = el("div", "avatar-grid");
+    const uploadWrap = el("label", "📷 " + tr("Upload Photo"));
+    uploadWrap.className = "btn-blue";
+    uploadWrap.style.cursor = "pointer";
+    uploadWrap.style.padding = "8px 14px";
+    uploadWrap.style.borderRadius = "10px";
+    const fileInput = node("input", "");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.hidden = true;
+    fileInput.onchange = () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 160;
+          canvas.height = 160;
+          const ctx = canvas.getContext("2d");
+          const s = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
+          profile.photo = canvas.toDataURL("image/jpeg", 0.8);
+          saveProfile();
+          renderProfile();
+          openProfileDrawer();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    uploadWrap.append(fileInput);
+
+    for (let i = 0; i < 12; i++) {
+      const btn = button("", () => {
+        profile.avatarIndex = i;
+        profile.photo = "";
+        saveProfile();
+        renderProfile();
+        openProfileDrawer();
+      });
+      btn.className = "avatar-choice" + (!profile.photo && profile.avatarIndex === i ? " active" : "");
+      const sp = el("span", "avatar-sprite");
+      applyAvatar(sp, { avatarIndex: i, photo: "" });
+      btn.append(sp);
+      grid.append(btn);
+    }
+    card.append(el("div", "promo-badge", tr("CHANGE THE AVATAR")), uploadWrap, grid, statusLine);
+  });
+}
+
+function openProfileDrawer() {
+  openPromoModal(card => {
+    card.className = "profile-drawer";
+    const avCol = el("div", "pd-av-col");
+    const av = el("span", "avatar-sprite");
+    applyAvatar(av);
+    const editAv = button(tr("Edit"), openAvatarPicker);
+    editAv.className = "pd-edit-btn";
+    avCol.append(av, editAv);
+
+    const metaCol = el("div", "");
+    const nameRow = el("div", "pd-name-row");
+    const nameStrong = el("strong", "", profile.name);
+    const editNameBtn = button("✎", () => {
+      const form = node("form", "");
+      form.className = "profile-form";
+      const input = node("input", "");
+      input.maxLength = 24;
+      input.required = true;
+      input.value = profile.name;
+      const saveBtn = button(tr("Save"), () => {}, true);
+      saveBtn.type = "submit";
+      form.append(input, saveBtn);
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        profile.name = input.value.trim();
+        saveProfile();
+        renderProfile();
+        openProfileDrawer();
+      };
+      nameRow.replaceWith(form);
+      input.focus();
+    });
+    editNameBtn.className = "pd-edit-btn";
+    nameRow.append(nameStrong, editNameBtn);
+    metaCol.append(nameRow, el("div", "pd-vip", tr("VIP")), el("div", "", tr("ID {0}", profile.id)));
+
+    const head = el("div", "pd-head");
+    head.append(avCol, metaCol);
+
+    const rows = el("div", "pd-rows");
+    const bal = totalRs();
+    const winnings = Math.max(0, Math.round((bal - wallet.deposit) * 100) / 100);
+    for (const [label, val] of [
+      [tr("Deposited"), `₹${wallet.deposit}`],
+      [tr("Winnings"), `₹${winnings}`],
+      [tr("TotalCash"), `₹${bal}`],
+      [tr("Bonus"), `₹${wallet.bonus}`],
+    ]) {
+      const r = el("div", "pd-row");
+      r.append(el("span", "", label), el("strong", "", val));
+      rows.append(r);
+    }
+
+    const mobileLabel = phoneAccount() && savedPhones[activeAccount]
+      ? `+91 ••••••${savedPhones[activeAccount]}`
+      : tr("Guest");
+    const mobRow = el("div", "pd-row");
+    mobRow.append(el("span", "", tr("Mobile")), el("strong", "", mobileLabel));
+    const swBtn = button(tr("Switch Account >>"), showAccountScreen);
+    swBtn.className = "btn-blue";
+    card.replaceChildren(head, rows, mobRow, swBtn);
+  });
+}
+
+get("#edit-profile").onclick = openProfileDrawer;
 
 const rule = text => { get("#instructions").textContent = text; };
 

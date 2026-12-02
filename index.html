@@ -81,7 +81,7 @@
 </section>
 <header class="club-header" hidden>
   <button class="player-profile" id="edit-profile" type="button" aria-label="Edit player profile" data-i18n-aria="Edit player profile">
-    <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PC</span>
+    <span class="profile-avatar" id="profile-avatar" aria-hidden="true"></span>
     <span class="profile-copy"><strong id="profile-name">Player Codex</strong><small id="profile-id">Local player ID</small></span>
   </button>
   <div class="points-group" role="group" aria-label="Rs balance and vault" data-i18n-aria="Rs balance and vault">
@@ -90,7 +90,7 @@
     <button id="withdraw-points" type="button" aria-label="Withdraw Rs from vault" data-i18n-aria="Withdraw Rs from vault"><span data-i18n="Withdraw">Withdraw</span></button>
   </div>
   <nav class="header-actions" aria-label="Arcade tools" data-i18n-aria="Arcade tools">
-    <button id="bonus" type="button"><span aria-hidden="true">🎁</span> <span data-i18n="Bonus">Bonus</span></button>
+    <button id="bonus" type="button"><span class="hdr-png-icon" aria-hidden="true"></span> <span data-i18n="Bonus">Bonus</span></button>
     <button id="more" type="button"><span aria-hidden="true">▦</span> <span data-i18n="More">More</span></button>
   </nav>
 </header>
@@ -100,7 +100,9 @@
     <button id="rail-daily" type="button"><span class="shortcut-icon icon-daily" aria-hidden="true"></span><span data-i18n="7-Daily">7-Daily</span></button>
     <button id="rail-free" type="button"><span class="shortcut-icon icon-free" aria-hidden="true"></span><span data-i18n="FREE">FREE</span></button>
     <button id="rail-cashback" type="button"><span class="shortcut-icon icon-points" aria-hidden="true"></span><span data-i18n="Rs 1,000">Rs 1,000</span></button>
-    <button class="rail-arrow" type="button" aria-label="More shortcuts" data-i18n-aria="More shortcuts" disabled><span aria-hidden="true">»</span></button>
+    <button id="rail-extra-cards" class="rail-extra" type="button" hidden><span class="shortcut-icon icon-cards" aria-hidden="true"></span><span data-i18n="Cards">Cards</span></button>
+    <button id="rail-extra-code" class="rail-extra" type="button" hidden><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Code">Code</span></button>
+    <button id="rail-more" class="rail-arrow" type="button" aria-label="More shortcuts" data-i18n-aria="More shortcuts"><span aria-hidden="true">»</span></button>
   </nav>
   <section class="featured with-art" aria-labelledby="featured-title">
     <div class="feature-label">✦ <span data-i18n="FEATURED">FEATURED</span></div>
@@ -123,12 +125,12 @@
 </main>
 <footer class="club-footer" hidden aria-label="Arcade footer preview" data-i18n-aria="Arcade footer preview">
   <button id="footer-refer" class="primary footer-highlight" type="button"><span class="shortcut-icon icon-refer" aria-hidden="true"></span><span data-i18n="Refer &amp; Earn">Refer &amp; Earn</span></button>
-  <button id="footer-vip" type="button" disabled><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
+  <button id="footer-vip" type="button"><span class="shortcut-icon icon-gift" aria-hidden="true"></span><span data-i18n="VIP GIFT">VIP GIFT</span></button>
   <button id="footer-free" type="button"><span class="shortcut-icon icon-gems" aria-hidden="true"></span><span data-i18n="Free Rs">Free Rs</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-service" aria-hidden="true"></span><span data-i18n="Service">Service</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-email" aria-hidden="true"></span><span data-i18n="Email">Email</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Activity">Activity</span></button>
-  <button type="button" disabled><span class="shortcut-icon icon-challenge" aria-hidden="true"></span><span data-i18n="Card Challenge">Card Challenge</span></button>
+  <button id="footer-service" type="button"><span class="shortcut-icon icon-service" aria-hidden="true"></span><span data-i18n="Service">Service</span></button>
+  <button id="footer-email" type="button"><span class="shortcut-icon icon-email" aria-hidden="true"></span><span data-i18n="Email">Email</span></button>
+  <button id="footer-activity" type="button"><span class="shortcut-icon icon-activity" aria-hidden="true"></span><span data-i18n="Activity">Activity</span></button>
+  <button id="footer-challenge" type="button"><span class="shortcut-icon icon-challenge" aria-hidden="true"></span><span data-i18n="Card Challenge">Card Challenge</span></button>
   <button id="footer-add" class="primary footer-highlight" type="button"><span class="shortcut-icon icon-add" aria-hidden="true"></span><span data-i18n="ADD RS">ADD RS</span></button>
 </footer>
 <dialog id="more-drawer" aria-labelledby="more-title">
