@@ -158,7 +158,10 @@ function totalRs() {
 }
 
 function renderPoints() {
-  get("#arcade-points").textContent = tr("Rs {0}", totalRs().toLocaleString());
+  const balance = tr("Rs {0}", totalRs().toLocaleString());
+  get("#arcade-points").textContent = balance;
+  const arenaBalance = get("#dt-wallet-balance");
+  if (arenaBalance) arenaBalance.textContent = balance;
 }
 
 function vaultBalance() {
@@ -907,6 +910,7 @@ function openDragonTigerArena() {
   const avatar = el("span","avatar-sprite ra-avatar");
   applyAvatar(avatar);
   const total = el("strong","");
+  total.id = "dt-wallet-balance";
   const message = el("span","ra-message");
   message.setAttribute("aria-live","polite");
   const next = button(tr("Next pair"),deal);
@@ -965,7 +969,7 @@ function openDragonTigerArena() {
   stage.append(header,body,footer,home,help,menu,milestones);
   hubScreen.append(stage);
   function renderScores() {
-    total.textContent = "★ " + points + " PTS";
+    renderPoints();
     recent.replaceChildren(...history.slice(-15).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
   }
   function deal() {
