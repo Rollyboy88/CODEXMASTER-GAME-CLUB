@@ -131,7 +131,9 @@ public final class MainActivity extends FlutterActivity {
                             case "login-stage.jpg":
                             case "dt-stage.jpg":
                             case "avatars.jpg": mime = "image/jpeg"; break;
-                            case "background.mp3": mime = "audio/mpeg"; break;
+                            case "background.mp3":
+                            case "game-bgm.mp3":
+                            case "coins-drop.mp3": mime = "audio/mpeg"; break;
                             default: return empty();
                         }
                     }

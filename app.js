@@ -1135,12 +1135,15 @@ function openDragonTigerArena() {
       const fromY = origin ? origin.y : 90.5;
       const dx = (fromX - target) * stage.clientWidth / 100;
       const dy = ((fromY / 100) - (targetTop / 100)) * stage.clientHeight;
-      token.animate([
+      const anim = token.animate([
         {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(1.15)"},
         {transform:"translate(-50%,-50%) translate("+dx*0.45+"px,"+(dy*0.35 - 0.06*stage.clientHeight)+"px) scale(1.12)",offset:0.55},
         {transform:"translate(-50%,-50%) scale(1)"}
       ],{duration:480,easing:"ease-in-out"});
+      anim.onfinish = () => { if (alive) playCoinDrop(); };
+      return;
     }
+    after(() => playCoinDrop(), 120);
   }
   const seatGains = names.map((_,i) => {
     const gain = el("div","ra-seat-gain ra-gain-" + i);
@@ -1345,7 +1348,6 @@ function openDragonTigerArena() {
     renderPoints();
     updateLaneBets();
     animateChoice(choice, selected);
-    playTone(620, soundVolume, 0.05);
   }
   deal();
 }
@@ -2085,7 +2087,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.16.0";
+const appVersion = "3.17.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -2195,12 +2197,60 @@ get("#menu-updates").onclick = () => {
 let soundVolume = stored("codexmaster-sound", 30);
 let musicVolume = stored("codexmaster-music", 60);
 let audio;
-let musicTimer;
-let melodyIndex = 0;
 let inGameMusic = false;
-const gameMelody = [329.63, 392, 440, 523.25, 493.88, 392, 329.63, 293.66];
 const lobbyBgm = new Audio("background.mp3");
 lobbyBgm.loop = true;
+const gameBgm = new Audio("game-bgm.mp3");
+gameBgm.loop = true;
+let coinDropBuffer = null;
+let coinDropLoading = false;
+let lastCoinDropAt = 0;
+
+function ensureCoinDropLoaded() {
+  if (coinDropBuffer || coinDropLoading || !window.AudioContext) return;
+  coinDropLoading = true;
+  try {
+    audio ??= new window.AudioContext();
+    fetch("coins-drop.mp3")
+      .then(res => res.arrayBuffer())
+      .then(buf => audio.decodeAudioData(buf))
+      .then(decoded => { coinDropBuffer = decoded; })
+      .catch(() => {})
+      .finally(() => { coinDropLoading = false; });
+  } catch {
+    coinDropLoading = false;
+  }
+}
+
+function playCoinDrop() {
+  if (!soundVolume || document.hidden) return;
+  const nowMs = Date.now();
+  if (nowMs - lastCoinDropAt < 80) return;
+  lastCoinDropAt = nowMs;
+  ensureCoinDropLoaded();
+  try {
+    if (coinDropBuffer && audio) {
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const src = audio.createBufferSource();
+      const gain = audio.createGain();
+      src.buffer = coinDropBuffer;
+      const now = audio.currentTime;
+      const vol = Math.min(1, Math.max(0.15, soundVolume / 45));
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 1.35);
+      src.connect(gain).connect(audio.destination);
+      src.onended = () => { src.disconnect(); gain.disconnect(); };
+      src.start(now, 0.06, 1.35);
+      return;
+    }
+  } catch {}
+  try {
+    const fallback = new Audio("coins-drop.mp3");
+    fallback.volume = Math.min(1, Math.max(0.15, soundVolume / 45));
+    fallback.currentTime = 0.06;
+    fallback.play().catch(() => {});
+  } catch {}
+}
 
 function playTone(frequency, volume, duration) {
   if (!volume || document.hidden || !window.AudioContext) return;
@@ -2221,17 +2271,19 @@ function playTone(frequency, volume, duration) {
 }
 
 function syncMusic() {
-  clearInterval(musicTimer);
   if (!musicVolume || document.hidden || !loggedIn || !accountScreen.hidden) {
     lobbyBgm.pause();
+    gameBgm.pause();
     return;
   }
+  const vol = Math.min(1, Math.max(0, musicVolume / 100));
   if (inGameMusic) {
     lobbyBgm.pause();
-    playTone(gameMelody[melodyIndex++ % gameMelody.length], musicVolume * 0.55, 0.42);
-    musicTimer = setInterval(() => playTone(gameMelody[melodyIndex++ % gameMelody.length], musicVolume * 0.55, 0.42), 620);
+    gameBgm.volume = vol;
+    gameBgm.play().catch(() => {});
   } else {
-    lobbyBgm.volume = Math.min(1, Math.max(0, musicVolume / 100));
+    gameBgm.pause();
+    lobbyBgm.volume = vol;
     lobbyBgm.play().catch(() => {});
   }
 }
@@ -2241,6 +2293,7 @@ document.addEventListener("click", event => {
   if (event.target.closest("button:not(:disabled)")) playTone(480, soundVolume, .07);
 }, true);
 document.addEventListener("pointerdown", () => {
+  ensureCoinDropLoaded();
   if (musicVolume) syncMusic();
 }, { once: true });
 
