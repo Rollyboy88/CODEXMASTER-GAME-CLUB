@@ -899,16 +899,82 @@ function openDragonTigerArena() {
     const portrait = el("span","avatar-sprite ra-avatar");
     applyAvatar(portrait,{avatarIndex:[1,6,9,4,11][i]});
     const score = el("small","","0 PTS");
-    seat.append(portrait,el("b","",name),el("small","","BOT"),score);
+    seat.append(portrait,el("b","",name),score);
     (i < 3 ? left : right).append(seat);
     return score;
   });
   const table = el("main","ra-table");
   const strip = el("div","ra-strip");
   const recent = el("div","ra-recent");
+  function buildTrendColumns(items) {
+    const cols = [];
+    let currentCol = [];
+    let lastVal = null;
+    for (const val of items) {
+      if (lastVal === null || (val === lastVal && currentCol.length < 6)) {
+        currentCol.push(val);
+      } else {
+        cols.push(currentCol);
+        currentCol = [val];
+      }
+      lastVal = val;
+    }
+    if (currentCol.length) cols.push(currentCol);
+    return cols.slice(-20);
+  }
   const trend = button("↗ Trend",() => {
-    const popup = el("dialog","ra-popup");
-    popup.append(el("h2","",tr("Round history")),el("p","",history.length ? history.map(n => tr(labels[n])).join("  ·  ") : tr("Play a round to see results.")),button(tr("Close"),() => popup.close()));
+    const popup = el("dialog","ra-popup ra-trend-popup");
+    const head = el("div","ra-trend-head");
+    const closeX = button("✕",() => popup.close());
+    closeX.className = "ra-trend-close";
+    closeX.setAttribute("aria-label",tr("Close"));
+    head.append(el("h2","",tr("Trend")),closeX);
+
+    const sample = history.slice(-20);
+    const totalCount = sample.length;
+    const dCount = sample.filter(n => n === 0).length;
+    const tCount = sample.filter(n => n === 2).length;
+    const dPct = totalCount ? Math.round((dCount / totalCount) * 100) : 0;
+    const tPct = totalCount ? Math.round((tCount / totalCount) * 100) : 0;
+
+    const pctBar = el("div","ra-trend-pct");
+    const leftPct = el("div","ra-trend-side is-d");
+    leftPct.append(el("strong","",tr("DRAGON WINS")),el("b","",dPct + "%"));
+    const bolt = el("span","ra-trend-bolt","⚡");
+    const rightPct = el("div","ra-trend-side is-t");
+    rightPct.append(el("b","",tPct + "%"),el("strong","",tr("TIGER WINS")));
+    pctBar.append(leftPct,bolt,rightPct);
+
+    const trendStrip = el("div","ra-trend-strip");
+    for (let idx = 0; idx < 20; idx++) {
+      if (idx < sample.length) {
+        const v = sample[idx];
+        trendStrip.append(el("b","ra-trend-chip ra-t" + v,v === 1 ? "TIE" : symbols[v]));
+      } else {
+        trendStrip.append(el("b","ra-trend-chip is-empty",""));
+      }
+    }
+
+    const routineHead = el("div","ra-trend-sub");
+    routineHead.append(el("span","",""),el("b","","♦ " + tr("Play routines") + " ♦"),el("span","",""));
+
+    const grid = el("div","ra-trend-grid");
+    const cols = buildTrendColumns(history);
+    for (let c = 0; c < 20; c++) {
+      const colData = cols[c] || [];
+      for (let r = 0; r < 6; r++) {
+        const cell = el("div","ra-trend-cell");
+        if (r < colData.length) {
+          const v = colData[r];
+          cell.append(el("b","ra-trend-chip ra-t" + v,v === 1 ? "TIE" : symbols[v]));
+        }
+        grid.append(cell);
+      }
+    }
+
+    const bodyBox = el("div","ra-trend-body");
+    bodyBox.append(pctBar,trendStrip,routineHead,grid);
+    popup.append(head,bodyBox);
     hubScreen.append(popup);
     popup.addEventListener("close",() => popup.remove(),{once:true});
     popup.showModal();
@@ -991,7 +1057,12 @@ function openDragonTigerArena() {
       ],{duration:450,easing:"ease-in-out"});
     }
   }
-  stage.append(header,body,footer,home,help,menu,milestones);
+  const winBanner = el("div","ra-win-banner");
+  const winTitle = el("strong","",tr("YOU WIN"));
+  const winSub = el("small","");
+  winBanner.append(winTitle,winSub);
+  winBanner.hidden = true;
+  stage.append(header,body,footer,home,help,menu,milestones,winBanner);
   hubScreen.append(stage);
   function showStatus(text) {
     message.textContent = text;
@@ -1055,7 +1126,11 @@ function openDragonTigerArena() {
       try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
       renderScores();
       if (payout > 0) {
-        showStatus(tr(labels[answer]) + " · +" + tr("Rs {0}", payout.toLocaleString()));
+        stage.classList.add("ra-win");
+        winTitle.textContent = tr("YOU WIN");
+        winSub.textContent = "+" + tr("Rs {0}", payout.toLocaleString());
+        winBanner.hidden = false;
+        showStatus(tr("YOU WIN") + " · +" + tr("Rs {0}", payout.toLocaleString()));
         playTone(880, soundVolume, 0.14);
       } else if (totalStaked > 0) {
         showStatus(tr(labels[answer]) + " · -" + tr("Rs {0}", totalStaked.toLocaleString()));
@@ -1079,7 +1154,8 @@ function openDragonTigerArena() {
       card.src = cardBackSvg;
     });
     stage.querySelectorAll(".ra-medal-flight").forEach(node => node.remove());
-    stage.classList.remove("ra-locked");
+    stage.classList.remove("ra-locked","ra-win");
+    winBanner.hidden = true;
     bets = [0, 0, 0];
     botGuesses = names.map(() => Math.random() < 0.65 ? answer : Math.floor(Math.random() * 3));
     phase = "betting";
@@ -1866,7 +1942,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.14.0";
+const appVersion = "3.15.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
