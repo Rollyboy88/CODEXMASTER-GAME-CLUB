@@ -127,9 +127,11 @@ public final class MainActivity extends FlutterActivity {
                             case "splash-stage.webp":
                             case "tiles.webp": mime = "image/webp"; break;
                             case "dragon-tiger.png":
-                            case "shortcut-icons.png": mime = "image/png"; break;
+                            case "shortcut-icons.png":
+                            case "tp-icons.png": mime = "image/png"; break;
                             case "login-stage.jpg":
                             case "dt-stage.jpg":
+                            case "tp-dealer.jpg":
                             case "avatars.jpg": mime = "image/jpeg"; break;
                             case "background.mp3":
                             case "game-bgm.mp3":

@@ -229,7 +229,7 @@ const hindi = {
   "The game will start in 2 seconds":"खेल 2 सेकंड में शुरू होगा",
   "Trail > Pure Seq > Sequence > Color > Pair > High card.":"ट्रेल > प्योर सीक्वेंस > सीक्वेंस > कलर > पेयर > हाई कार्ड।",
   "Blind bets cost half of Seen bets.":"ब्लाइंड दांव सीन दांव से आधे होते हैं।",
-  "winning":"जीत रहे हैं", "WIN":"जीत", "LOSE":"हार",
+  "winning":"जीत रहे हैं", "WIN":"जीत", "LOSE":"हार", "Dealer":"डीलर",
   "SET":"सेट", "Jackpot 20%":"जैकपॉट 20%", "PURE SEQ":"प्योर सीक्वेंस", "SEQ":"सीक्वेंस",
   "COLOR":"कलर", "PAIR":"पेयर", "HIGH CARD":"हाई कार्ड",
   "Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.":"3-पत्ती हैंड पर दांव लगाएँ! पेयर 4X, कलर 5X, सीक्वेंस 6X, प्योर 10X, सेट जैकपॉट।",
