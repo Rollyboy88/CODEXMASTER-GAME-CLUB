@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.27.0+47
+version: 3.28.0+48
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -27,6 +27,9 @@ flutter:
     - dt-stage.jpg
     - avatars.jpg
     - background.mp3
+    - background_bollywood.mp3
     - game-bgm.mp3
     - coins-drop.mp3
+    - plane-crash.mp3
+    - aviator-plane.png
     - cards/

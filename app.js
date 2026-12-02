@@ -3157,7 +3157,7 @@ function openAviator() {
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
   hubScreen.className = "hub-aviator";
-  inGameMusic = true;
+  inGameMusic = "aviator";
   syncMusic();
   try { window.CodexTts?.setPortrait?.(true); } catch {}
 
@@ -3172,6 +3172,8 @@ function openAviator() {
     cancelAnimationFrame(rafId);
     timers.forEach(clearTimeout);
     intervals.forEach(clearInterval);
+    try { planeCrashAudio.pause(); planeCrashAudio.currentTime = 0; } catch {}
+    if (inGameMusic === "aviator") inGameMusic = false;
     try { window.CodexTts?.setPortrait?.(false); } catch {}
   };
 
@@ -3190,6 +3192,8 @@ function openAviator() {
   let pingMs = 47;
   let liveBetsCount = 114;
   let botBets = [];
+  let lastPx = 56;
+  let lastPy = 140;
 
   const shell = el("div", "av-shell");
 
@@ -3558,6 +3562,7 @@ function openAviator() {
     multDisplay.textContent = mult.toFixed(2) + "x";
     multDisplay.className = "av-mult is-crash";
     flewLabel.hidden = false;
+    playPlaneCrash();
     avHistory.unshift(Math.round(crashAt * 100) / 100);
     if (avHistory.length > 30) avHistory.pop();
     renderHistory();
@@ -3575,31 +3580,34 @@ function openAviator() {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    // Wing glow & body
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.moveTo(-22, 4);
-    ctx.lineTo(14, -4);
-    ctx.lineTo(22, 1);
-    ctx.lineTo(12, 8);
-    ctx.lineTo(-14, 9);
-    ctx.closePath();
-    ctx.fill();
-    // Upper wing & tail
-    ctx.fillStyle = "#dc2626";
-    ctx.beginPath();
-    ctx.moveTo(-18, -3);
-    ctx.lineTo(8, -10);
-    ctx.lineTo(6, -3);
-    ctx.lineTo(-22, 4);
-    ctx.closePath();
-    ctx.fill();
-    // Propeller blur disc
-    ctx.strokeStyle = "#fca5a5";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(22, 2, 2.5, 9, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    if (avPlaneImg.complete && avPlaneImg.naturalWidth > 0) {
+      const pw = Math.min(92, Math.max(74, (canvas.clientWidth || 340) * 0.23));
+      const ph = pw * (avPlaneImg.naturalHeight / avPlaneImg.naturalWidth);
+      ctx.drawImage(avPlaneImg, -pw * 0.44, -ph * 0.78, pw, ph);
+    } else {
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(-22, 4);
+      ctx.lineTo(14, -4);
+      ctx.lineTo(22, 1);
+      ctx.lineTo(12, 8);
+      ctx.lineTo(-14, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(-18, -3);
+      ctx.lineTo(8, -10);
+      ctx.lineTo(6, -3);
+      ctx.lineTo(-22, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#fca5a5";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(22, 2, 2.5, 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -3635,7 +3643,9 @@ function openAviator() {
       const elapsed = now - phaseStart;
       const pct = Math.max(0, 1 - elapsed / waitDuration);
       waitFill.style.width = `${pct * 100}%`;
-      drawPlane(ctx, 28, h - 18, -0.08);
+      lastPx = 56;
+      lastPy = h - 22;
+      drawPlane(ctx, lastPx, lastPy, -0.06);
       if (elapsed >= waitDuration) startFlying();
     } else if (avPhase === "flying") {
       const sec = (now - phaseStart) / 1000;
@@ -3663,32 +3673,34 @@ function openAviator() {
           }
         });
         const tNorm = Math.min(1, sec / 5.5);
-        const px = 22 + tNorm * (w - 64);
-        const py = h - 18 - Math.pow(tNorm, 1.38) * (h - 54) + Math.sin(sec * 3.8) * 3;
+        const px = 50 + tNorm * (w - 104);
+        const py = h - 22 - Math.pow(tNorm, 1.38) * (h - 68) + Math.sin(sec * 3.8) * 3;
+        lastPx = px;
+        lastPy = py;
         const grad = ctx.createLinearGradient(0, py, 0, h);
         grad.addColorStop(0, "rgba(220,38,38,0.52)");
         grad.addColorStop(1, "rgba(220,38,38,0.06)");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(22, h - 14);
+        ctx.moveTo(16, h - 14);
         ctx.quadraticCurveTo(px * 0.52, h - 16, px, py);
         ctx.lineTo(px, h - 14);
         ctx.closePath();
         ctx.fill();
 
         ctx.strokeStyle = "#ef4444";
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.moveTo(22, h - 14);
+        ctx.moveTo(16, h - 14);
         ctx.quadraticCurveTo(px * 0.52, h - 16, px, py);
         ctx.stroke();
 
-        drawPlane(ctx, px, py, -0.32 + Math.cos(sec * 3.8) * 0.04);
+        drawPlane(ctx, px, py, -0.26 + Math.cos(sec * 3.8) * 0.04);
       }
     } else if (avPhase === "crashed") {
       const elapsed = (now - phaseStart) / 1000;
-      if (elapsed < 0.7) {
-        drawPlane(ctx, w - 40 + elapsed * 180, 42 - elapsed * 120, -0.38);
+      if (elapsed < 0.75) {
+        drawPlane(ctx, lastPx + elapsed * 240, lastPy - elapsed * 145, -0.38);
       }
     }
     rafId = requestAnimationFrame(frame);
@@ -3763,7 +3775,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.27.0";
+const appVersion = "3.28.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -3875,10 +3887,15 @@ let soundVolume = stored("codexmaster-sound", 30);
 let musicVolume = stored("codexmaster-music", 60);
 let audio;
 let inGameMusic = false;
+const avPlaneImg = new Image();
+avPlaneImg.src = "aviator-plane.png";
 const lobbyBgm = new Audio("background.mp3");
 lobbyBgm.loop = true;
 const gameBgm = new Audio("game-bgm.mp3");
 gameBgm.loop = true;
+const avBgm = new Audio("background_bollywood.mp3");
+avBgm.loop = true;
+const planeCrashAudio = new Audio("plane-crash.mp3");
 let coinDropBuffer = null;
 let coinDropLoading = false;
 let lastCoinDropAt = 0;
@@ -3947,19 +3964,36 @@ function playTone(frequency, volume, duration) {
   } catch {}
 }
 
+function playPlaneCrash() {
+  if (!soundVolume || document.hidden) return;
+  try {
+    planeCrashAudio.volume = Math.min(1, Math.max(0.2, soundVolume / 45));
+    planeCrashAudio.currentTime = 0;
+    planeCrashAudio.play().catch(() => {});
+  } catch {}
+}
+
 function syncMusic() {
   if (!musicVolume || document.hidden || !loggedIn || !accountScreen.hidden) {
     lobbyBgm.pause();
     gameBgm.pause();
+    avBgm.pause();
     return;
   }
   const vol = Math.min(1, Math.max(0, musicVolume / 100));
-  if (inGameMusic) {
+  if (inGameMusic === "aviator") {
     lobbyBgm.pause();
+    gameBgm.pause();
+    avBgm.volume = vol;
+    avBgm.play().catch(() => {});
+  } else if (inGameMusic) {
+    lobbyBgm.pause();
+    avBgm.pause();
     gameBgm.volume = vol;
     gameBgm.play().catch(() => {});
   } else {
     gameBgm.pause();
+    avBgm.pause();
     lobbyBgm.volume = vol;
     lobbyBgm.play().catch(() => {});
   }
