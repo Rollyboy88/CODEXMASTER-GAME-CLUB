@@ -3205,10 +3205,17 @@ function openAviator() {
   backBtn.setAttribute("aria-label", tr("Return to lobby"));
   const helpBtn = button("?", () => showToast(tr("Place bet before takeoff and tap Cash Out before the plane flies away!")));
   helpBtn.className = "av-ico-btn is-help";
-  const pingWrap = el("div", "av-ping");
-  const pingBars = el("span", "av-bars", "▮▮▮");
+  const pingWrap = el("div", "av-ping is-good");
+  const pingBars = el("span", "av-bars");
+  pingBars.append(el("i"), el("i"), el("i"));
   const pingTxt = el("small", "", "47ms");
   pingWrap.append(pingBars, pingTxt);
+  function syncPing(ms) {
+    pingTxt.textContent = `${ms}ms`;
+    pingWrap.classList.remove("is-good", "is-mid", "is-bad");
+    pingWrap.classList.add(ms < 70 ? "is-good" : ms <= 135 ? "is-mid" : "is-bad");
+  }
+  syncPing(pingMs);
   leftTools.append(backBtn, helpBtn, pingWrap);
 
   const rightTools = el("div", "av-top-right");
@@ -3600,10 +3607,10 @@ function openAviator() {
     ctx.translate(x, y);
     ctx.rotate(angle);
     if (avPlaneImg.complete && avPlaneImg.naturalWidth > 0) {
-      const pw = Math.min(118, Math.max(88, (canvas.clientWidth || 340) * 0.27));
+      const pw = Math.min(74, Math.max(56, (canvas.clientWidth || 340) * 0.175));
       const ph = pw * (avPlaneImg.naturalHeight / avPlaneImg.naturalWidth);
       ctx.shadowColor = "rgba(239,68,68,0.52)";
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 9;
       ctx.drawImage(avPlaneImg, -pw * 0.44, -ph * 0.78, pw, ph);
     } else {
       ctx.fillStyle = "#ef4444";
@@ -3664,8 +3671,8 @@ function openAviator() {
       const elapsed = now - phaseStart;
       const pct = Math.max(0, 1 - elapsed / waitDuration);
       waitFill.style.width = `${pct * 100}%`;
-      lastPx = 56;
-      lastPy = h - 22;
+      lastPx = 42;
+      lastPy = h - 18;
       drawPlane(ctx, lastPx, lastPy, -0.06);
       if (elapsed >= waitDuration) startFlying();
     } else if (avPhase === "flying") {
@@ -3694,8 +3701,8 @@ function openAviator() {
           }
         });
         const tNorm = Math.min(1, sec / 5.5);
-        const px = 58 + tNorm * (w - 118);
-        const py = h - 24 - Math.pow(tNorm, 1.38) * (h - 74) + Math.sin(sec * 3.8) * 3;
+        const px = 40 + tNorm * (w - 86);
+        const py = h - 20 - Math.pow(tNorm, 1.38) * (h - 62) + Math.sin(sec * 3.8) * 3;
         lastPx = px;
         lastPy = py;
         const grad = ctx.createLinearGradient(0, py, 0, h);
@@ -3728,9 +3735,14 @@ function openAviator() {
   }
 
   every(() => {
-    pingMs = 21 + Math.floor(Math.random() * 68);
-    pingTxt.textContent = `${pingMs}ms`;
-  }, 1600);
+    if (navigator.onLine === false) {
+      pingMs = 240;
+    } else {
+      const r = Math.random();
+      pingMs = r < 0.62 ? 22 + Math.floor(Math.random() * 44) : r < 0.86 ? 74 + Math.floor(Math.random() * 56) : 142 + Math.floor(Math.random() * 64);
+    }
+    syncPing(pingMs);
+  }, 1800);
 
   shell.append(topBar, histBar, stage, panels[0].box, panels[1].box, betsCard);
   hubScreen.replaceChildren(shell, toast);
@@ -3797,7 +3809,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.30.0";
+const appVersion = "3.31.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
