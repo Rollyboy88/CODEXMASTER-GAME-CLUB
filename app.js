@@ -867,7 +867,7 @@ function openDragonTigerArena() {
   const back = button("❮", closeHubScreen);
   back.setAttribute("aria-label",tr("Return to lobby"));
   const pair = el("div","ra-pair");
-  const cards = [el("b","ra-card"),el("b","ra-card")];
+  const cards = [el("img","ra-card"),el("img","ra-card")];
   pair.append(cards[0],el("strong","","VS"),cards[1]);
   header.append(back,pair);
   const body = el("div","ra-body");
@@ -929,11 +929,39 @@ function openDragonTigerArena() {
   menu.setAttribute("aria-label",tr("Round history"));
   const milestones = el("div","ra-milestones");
   const thresholds = [50,100,500,1000,2000,5000];
-  thresholds.forEach(value => {
-    const coin = button("",() => { message.textContent = value + " PTS · " + (points >= value ? tr("Unlocked") : (value - points) + " PTS " + tr("to go")); });
+  let selected = 0;
+  const coinCenters = [41.7,50.7,59.9,69.1,78.2,87.4];
+  const tokens = thresholds.map((value,index) => {
+    const coin = button("",() => {
+      selected = index;
+      tokens.forEach((token,i) => token.setAttribute("aria-pressed",String(i === selected)));
+      message.textContent = value + " PTS · " + (points >= value ? tr("Unlocked") : (value - points) + " PTS " + tr("to go"));
+    });
+    coin.style.left = coinCenters[index] + "%";
     coin.setAttribute("aria-label",value + " point milestone");
+    coin.setAttribute("aria-pressed",String(index === selected));
     milestones.append(coin);
+    return coin;
   });
+  function animateChoice(choice) {
+    const token = el("span","ra-medal-flight");
+    // Crop the actual illustrated medal from the same stage artwork.
+    const diameter = 7.3;
+    token.style.backgroundPosition = ((coinCenters[selected] - diameter/2) / (100-diameter)*100) + "% 98.1%";
+    const target = [27,50.8,74][choice];
+    token.style.left = target + "%";
+    token.style.top = "58%";
+    stage.append(token);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const dx = (coinCenters[selected]-target)*stage.clientWidth/100;
+      const dy = 0.325*stage.clientHeight;
+      token.animate([
+        {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(1.35)"},
+        {transform:"translate(-50%,-50%) translate("+dx*0.48+"px,"+(-0.08*stage.clientHeight)+"px) scale(1.18)",offset:0.55},
+        {transform:"translate(-50%,-50%) scale(1)"}
+      ],{duration:530,easing:"ease-in-out"});
+    }
+  }
   stage.append(header,body,footer,home,help,menu,milestones);
   hubScreen.append(stage);
   function renderScores() {
@@ -946,9 +974,12 @@ function openDragonTigerArena() {
     answer = ranks[0] > ranks[1] ? 0 : ranks[0] === ranks[1] ? 1 : 2;
     cards.forEach((card,i) => {
       const suit = Math.floor(deck[i]/13);
-      card.textContent = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"][ranks[i]] + ["♠","♥","♦","♣"][suit];
-      card.style.color = suit === 1 || suit === 2 ? "#bb1739" : "#141322";
+      const rank = ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"][ranks[i]];
+      const suitName = ["spades","hearts","diamonds","clubs"][suit];
+      card.alt = rank + " of " + suitName;
+      card.src = "cards/" + rank + "_of_" + suitName + ".svg";
     });
+    stage.querySelector(".ra-medal-flight")?.remove();
     settled = false;
     next.hidden = true;
     picks.forEach(p => { p.disabled = false; p.lastChild.replaceChildren(); });
@@ -958,6 +989,7 @@ function openDragonTigerArena() {
   function resolve(choice) {
     if (settled) return;
     settled = true;
+    animateChoice(choice);
     picks.forEach(p => { p.disabled = true; });
     names.forEach((name,i) => {
       const guess = Math.random() < 0.65 ? answer : Math.floor(Math.random()*3);

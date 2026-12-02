@@ -449,3 +449,9 @@ dialog::backdrop{background:#070315df}
 .ra-stage .ra-foot>button{position:absolute;left:44%;top:69%;width:13%;height:6%;font-size:1.2cqw;padding:0;background:#102645;color:white;border:1px solid cyan;border-radius:1cqw;z-index:1}
 .ra-milestones{position:absolute;left:37.8%;right:8.5%;top:83%;height:15.5%;display:grid;grid-template-columns:repeat(6,1fr)}
 .ra-stage .ra-milestones button{border-radius:50%}
+
+.ra-stage img.ra-card{object-fit:fill;padding:0}
+.ra-stage .ra-milestones{inset:0;display:block;height:auto;pointer-events:none}
+.ra-stage .ra-milestones button{position:absolute;top:90.5%;width:7.3%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:auto}
+.ra-stage .ra-milestones button[aria-pressed="true"]{box-shadow:0 0 .4cqw .18cqw #fff9bb,0 0 1.35cqw .35cqw #ffba26}
+.ra-medal-flight{position:absolute;width:5.3%;aspect-ratio:1;border-radius:50%;background-image:url("dt-stage.jpg");background-size:1369.86% auto;transform:translate(-50%,-50%);pointer-events:none;z-index:2;box-shadow:0 3px 6px #05031db8}
