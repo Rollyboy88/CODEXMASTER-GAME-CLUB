@@ -125,6 +125,8 @@ public final class MainActivity extends FlutterActivity {
                             case "app.js": mime = "text/javascript"; break;
                             case "feature.webp":
                             case "splash-stage.webp":
+                            case "tiles-pack2.webp":
+                            case "tiles-pack3.webp":
                             case "tiles.webp": mime = "image/webp"; break;
                             case "dragon-tiger.png":
                             case "shortcut-icons.png":

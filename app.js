@@ -14,16 +14,50 @@ const baseGames = [
   ["Rune Grid", "✦", "Puzzle", "#973f89", lights, 8],
   ["Sky Pairs", "☁️", "Cards", "#3c70a3", memory, ["☁️","🌙","⭐","🌈","☀️","⚡"]],
 ];
-const challengeCount = 99;
-const themes = [...baseGames, ...Array.from({ length: challengeCount - baseGames.length }, (_, index) => {
-  const art = index % baseGames.length;
-  const level = 2 + Math.floor(index / baseGames.length);
-  const [name, icon, category, color, play, variant] = baseGames[art];
-  return [name + " " + level, icon, category, color, play, variant, art, level];
-})];
+const extraGames = [
+  ["Avatar", "🎭", "Adventure", "#1d4ed8", memory, ["🎭","🌳","✨","💧","🌙","🔥"], 12],
+  ["Mines", "💣", "Puzzle", "#0f766e", minesPlay, 3, 13],
+  ["Gorus", "𓂀", "Casino", "#b45309", order, ["𓂀","☀","🏺","🐍","👑","⚖","🗝","💎"], 14],
+  ["Aviator", "✈", "Reflex", "#b91c1c", timing, 14, 15],
+  ["Car Roulette", "🏎", "Casino", "#2563eb", timing, 12, 16],
+  ["Andar Bahar", "🂡", "Cards", "#9333ea", rankDuel, null, 17],
+  ["7 Up Down", "🎲", "Dice", "#d97706", memory, ["⚀","⚁","⚂","⚃","⚄","⚅"], 18],
+  ["Jhandi Munda", "🏴", "Dice", "#7c3aed", memory, ["♛","🏴","♠","♥","♣","♦"], 19],
+  ["Ludo Royale", "♟", "Board", "#0284c7", slide, "🎲", 20],
+  ["Point Rummy", "🃏", "Cards", "#15803d", order, ["2","3","4","5","6","7","8","9","10","J","Q","K","A"], 21],
+  ["Roulette VIP", "🎡", "Casino", "#991b1b", timing, 15, 22],
+  ["Blackjack 21", "🂱", "Cards", "#4338ca", memory, ["A♠","K♥","Q♦","J♣","10","21"], 23],
+  ["Plinko", "🟣", "Arcade", "#c2410c", lights, 6, 24],
+  ["Color King", "🔮", "Puzzle", "#7e22ce", lights, 7, 25],
+  ["Sic Bo", "🎲", "Dice", "#b91c1c", order, ["1","2","3","4","5","6","7","8"], 26],
+  ["Baccarat", "🎴", "Cards", "#1e40af", order, ["1","2","3","4","5","6","7","8","9"], 27],
+  ["Spin Wheel", "🎡", "Reflex", "#047857", timing, 18, 28],
+  ["Fish Hunter", "🐠", "Arcade", "#0369a1", timing, 14, 29],
+  ["Mega Slots", "🎰", "Slots", "#b45309", memory, ["7️⃣","🍒","🔔","💎","★","⚡"], 30],
+  ["Bingo Bash", "🎱", "Numbers", "#6d28d9", order, ["10","20","30","40","50","60","70","80","90"], 31],
+  ["Tower Rush", "🏰", "Puzzle", "#a16207", slide, "🏰", 32],
+  ["Penalty Kick", "⚽", "Sports", "#0d9488", timing, 11, 33],
+  ["Horse Derby", "🐎", "Racing", "#ca8a04", timing, 13, 34],
+  ["Viking Gold", "🪓", "Adventure", "#1d4ed8", memory, ["🪓","🛡","⚔","👑","🪙","🔥"], 35],
+  ["Keno Blast", "🟣", "Lottery", "#7e22ce", order, ["7","14","21","28","35","42","49","56"], 36],
+  ["Coin Flip", "🪙", "Luck", "#c2410c", timing, 10, 37],
+  ["Crash Rocket", "🚀", "Reflex", "#4f46e5", timing, 17, 38],
+  ["Tiger Temple", "🐅", "Puzzle", "#15803d", lights, 9, 39],
+  ["Dragon Pearl", "🐉", "Cards", "#059669", memory, ["🐉","🔮","💎","🐚","🔥","⭐"], 40],
+  ["Safari Loot", "🦁", "Adventure", "#a16207", slide, "🦁", 41],
+  ["Fruit Fiesta", "🍒", "Arcade", "#be123c", memory, ["🍒","🍉","🍍","🔔","🍇","🍓"], 42],
+  ["Pharaoh Vault", "🏺", "Puzzle", "#b45309", lights, 10, 43],
+  ["Ninja Blade", "⚔", "Reflex", "#991b1b", timing, 16, 44],
+  ["Pool 8-Ball", "🎱", "Sports", "#166534", order, ["1","2","3","4","5","6","7","8"], 45],
+  ["Cricket Clash", "🏏", "Sports", "#0284c7", timing, 15, 46],
+  ["Cyber Vault", "🔐", "Puzzle", "#0f766e", minesPlay, 4, 47],
+  ["Limbo Jet", "🛩", "Reflex", "#1d4ed8", timing, 19, 48],
+];
+const themes = [...baseGames, ...extraGames];
 const [featured] = themes;
 const dragonTiger = ["Dragon Tiger", "🐉 🐅", "Cards", "#25768a", rankDuel, null, 0];
 themes.splice(1, 0, dragonTiger);
+const challengeCount = themes.length;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
 const dialog = get("#dialog");
@@ -216,10 +250,24 @@ function orderedThemes() {
 
 function decorateTile(tile, theme) {
   const [,,,color,,, art = baseGames.indexOf(theme)] = theme;
-  tile.className = theme === dragonTiger ? "tile duel-tile" : "tile";
+  if (theme === dragonTiger) {
+    tile.className = "tile duel-tile";
+  } else if (art >= 12 && art < 32) {
+    const idx = art - 12;
+    tile.className = "tile pack2";
+    tile.style.setProperty("--art-x", (idx % 5) * 25 + "%");
+    tile.style.setProperty("--art-y", Math.floor(idx / 5) * 100 / 3 + "%");
+  } else if (art >= 32) {
+    const idx = art - 32;
+    tile.className = "tile pack3";
+    tile.style.setProperty("--art-x", (idx % 5) * 25 + "%");
+    tile.style.setProperty("--art-y", Math.floor(idx / 5) * 100 / 3 + "%");
+  } else {
+    tile.className = "tile";
+    tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
+    tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
+  }
   tile.style.setProperty("--tone", color);
-  tile.style.setProperty("--art-x", (art % 4) * 100 / 3 + "%");
-  tile.style.setProperty("--art-y", Math.floor(art / 4) * 50 + "%");
 }
 
 function render() {
@@ -3118,7 +3166,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.22.0";
+const appVersion = "3.23.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -3126,6 +3174,7 @@ function guideFor(play) {
   if (play === timing) return ["Tap Hit when the moving marker enters the green zone. The required hits are shown in each challenge.", "│──── 🟩 ────│"];
   if (play === order) return ["Tap the lowest remaining item, then continue in ascending order. Ace counts as low.", "A  →  2  →  3  →  4"];
   if (play === lights) return ["Tap a light to toggle it and its edge neighbors. Turn all lights off to finish.", "○  ✦  ○   /   ✦  ✦  ✦   /   ○  ✦  ○"];
+  if (play === minesPlay) return ["Open tiles to collect every glowing gem while avoiding hidden bombs.", "💎  💎  💣  💎"];
   return ["Compare the two visible cards. Pick the higher rank or Equal. Ace counts as low.", "🐉  J♠   <   K♥  🐅"];
 }
 
@@ -3829,6 +3878,49 @@ function rankDuel(_, finish, level, random) {
     status.textContent = tr("Round {0} / {1}", round + 1, outcomes.length);
   }
   deal();
+}
+
+function minesPlay(bombCount, finish, level, random) {
+  const mines = Math.min(5, Math.max(2, (bombCount || 3) + (level - 1)));
+  const totalCells = 12;
+  const safeGoal = totalCells - mines;
+  rule(tr("Open tiles to collect every glowing gem while avoiding hidden bombs."));
+  board.className = "wide-grid";
+  const bombs = new Set(shuffle(Array.from({ length: totalCells }, (_, i) => i), random).slice(0, mines));
+  let safeFound = 0;
+  let moves = 0;
+  let ended = false;
+  const cells = Array.from({ length: totalCells }, (_, i) => {
+    const btn = button("?", () => {
+      if (ended || btn.disabled) return;
+      moves += 1;
+      if (bombs.has(i)) {
+        ended = true;
+        cells.forEach((c, idx) => {
+          c.disabled = true;
+          if (bombs.has(idx)) c.textContent = "💣";
+        });
+        status.textContent = tr("Boom! Tap Restart to try again.");
+        return;
+      }
+      btn.textContent = "💎";
+      btn.classList.add("solved");
+      btn.disabled = true;
+      safeFound += 1;
+      status.textContent = tr("Gems {0} / {1}", safeFound, safeGoal);
+      if (safeFound >= safeGoal) {
+        ended = true;
+        cells.forEach((c, idx) => {
+          c.disabled = true;
+          if (bombs.has(idx)) c.textContent = "💣";
+        });
+        finish(moves, "moves");
+      }
+    });
+    return btn;
+  });
+  board.append(...cells);
+  status.textContent = tr("Gems {0} / {1}", 0, safeGoal);
 }
 
 const splashFill = get("#splash-progress-fill");
