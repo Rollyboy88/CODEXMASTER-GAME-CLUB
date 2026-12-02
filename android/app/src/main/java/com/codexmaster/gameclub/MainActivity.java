@@ -3,6 +3,7 @@ package com.codexmaster.gameclub;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -242,6 +243,13 @@ public final class MainActivity extends FlutterActivity {
         public void stop() {
             if (tts == null) return;
             runOnUiThread(() -> { if (tts != null) tts.stop(); });
+        }
+
+        @JavascriptInterface
+        public void setPortrait(boolean portrait) {
+            runOnUiThread(() -> setRequestedOrientation(
+                portrait ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            ));
         }
     }
 }
