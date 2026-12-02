@@ -141,10 +141,15 @@ public final class MainActivity extends FlutterActivity {
                             case "dragon-tiger.png":
                             case "shortcut-icons.png":
                             case "tp-icons.png":
+                            case "mines-tile.png":
+                            case "mines-chest.png":
+                            case "mines-bomb.png":
+                            case "mines-coin.png":
                             case "aviator-plane.png": mime = "image/png"; break;
                             case "login-stage.jpg":
                             case "dt-stage.jpg":
                             case "tp-dealer.jpg":
+                            case "mines-bg.jpg":
                             case "avatars.jpg": mime = "image/jpeg"; break;
                             case "background.mp3":
                             case "background_bollywood.mp3":

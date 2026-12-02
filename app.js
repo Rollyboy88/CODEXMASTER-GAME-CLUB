@@ -329,6 +329,10 @@ function openGame(theme) {
     openAviator();
     return;
   }
+  if (theme[0] === "Mines") {
+    openMinesArena();
+    return;
+  }
   inGameMusic = true;
   syncMusic();
   if (!dialog.open) dialog.showModal();
@@ -3753,6 +3757,474 @@ function openAviator() {
   rafId = requestAnimationFrame(frame);
 }
 
+function openMinesArena() {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-mines";
+  inGameMusic = true;
+  syncMusic();
+  try { window.CodexTts?.setPortrait?.(false); } catch {}
+
+  let alive = true;
+  const timers = [];
+  const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  hubCleanup = () => { alive = false; timers.forEach(clearTimeout); };
+
+  const fmtNum = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, "");
+  };
+  const minesMult = (bombs, hits) => {
+    if (hits <= 0) return 0;
+    let p = 1;
+    for (let i = 0; i < hits; i++) p *= (25 - i) / (25 - bombs - i);
+    const v = 0.97 * p;
+    return v >= 100 ? Math.round(v * 100) / 100 : Math.round(v * 100) / 100;
+  };
+  const mkImg = (src, cls) => {
+    const im = document.createElement("img");
+    im.src = src;
+    im.alt = "";
+    im.draggable = false;
+    if (cls) im.className = cls;
+    return im;
+  };
+
+  let minesCount = 3;
+  let betAmt = 0;
+  let roundActive = false;
+  let roundDone = false;
+  let revealed = 0;
+  let bombSet = new Set();
+  const openedSet = new Set();
+
+  // Top Corners
+  const topLeft = el("div", "mn-top-left");
+  const backBtn = button("❮", closeHubScreen);
+  backBtn.className = "mn-top-ico";
+  backBtn.setAttribute("aria-label", tr("Return to lobby"));
+  const rulesBtn = button("?", () => openRulesModal(true));
+  rulesBtn.className = "mn-top-ico is-help";
+  const potBadge = el("div", "mn-pot-badge");
+  potBadge.append(mkImg("mines-coin.png"), el("strong", "", `₹${fmtNum(Math.max(5, Math.round(wallet.bonusCash || 5)))}`), el("small", "", "0.0%"));
+  const sndBtn = button("", () => {
+    const turnOn = !(musicVolume > 0 || soundVolume > 0);
+    musicVolume = turnOn ? 60 : 0;
+    soundVolume = turnOn ? 45 : 0;
+    store("codexmaster-music", musicVolume);
+    store("codexmaster-sound", soundVolume);
+    syncMusic();
+    syncSnd();
+  });
+  function syncSnd() {
+    const on = musicVolume > 0 || soundVolume > 0;
+    sndBtn.textContent = on ? "🔊" : "🔇";
+    sndBtn.className = `mn-top-ico ${on ? "is-snd" : "is-muted"}`;
+  }
+  syncSnd();
+  topLeft.append(backBtn, potBadge, rulesBtn, sndBtn);
+
+  const addBadge = button("", () => openAddCashScreen(500, openMinesArena));
+  addBadge.className = "mn-add-pill";
+  addBadge.append(el("div", "mn-add-txt", ""), mkImg("mines-coin.png", "mn-add-coin"));
+  addBadge.firstChild.append(el("strong", "", tr("ADD")), el("small", "", "codexmaster"));
+
+  // Main Wooden Frame
+  const stage = el("div", "mn-stage");
+  const board = el("div", "mn-board");
+
+  // Left 5x5 Stone Grid
+  const gridWrap = el("div", "mn-grid-wrap");
+  const grid = el("div", "mn-grid");
+  const winPlaque = el("div", "mn-win-plaque");
+  winPlaque.hidden = true;
+  const tiles = Array.from({ length: 25 }, (_, idx) => {
+    const t = button("", () => onTileClick(idx));
+    t.className = "mn-tile";
+    t.append(el("span", "mn-tile-face"));
+    grid.append(t);
+    return t;
+  });
+  gridWrap.append(grid, winPlaque);
+
+  // Right Wood Panel
+  const side = el("div", "mn-side");
+
+  // 1. Chests Multiplier Track
+  const chestsBar = el("div", "mn-chests-bar");
+
+  // 2. Mines Bomb Selector
+  const minesBar = el("div", "mn-mines-bar");
+  const minusMines = button("−", () => setMines(minesCount - 1));
+  minusMines.className = "mn-sq-btn";
+  const minesCenter = el("div", "mn-mines-mid");
+  const minesNum = el("strong", "", String(minesCount));
+  const minesText = el("div", "mn-mines-lbl");
+  minesText.append(el("span", "", tr("Mines")), minesNum);
+  minesCenter.append(mkImg("mines-bomb.png"), minesText);
+  const plusMines = button("+", () => setMines(minesCount + 1));
+  plusMines.className = "mn-sq-btn";
+  minesBar.append(minusMines, minesCenter, plusMines);
+
+  // 3. Next Win & You Win Cards
+  const cardsRow = el("div", "mn-wins-row");
+  function buildPayoutCard(cls, titleKey) {
+    const card = el("div", `mn-win-card ${cls}`);
+    const ttl = el("div", "mn-wc-title", tr(titleKey));
+    const mid = el("div", "mn-wc-mid");
+    const chestIco = el("span", "mn-wc-chest");
+    const stepNum = el("b", "", "1");
+    chestIco.append(mkImg("mines-chest.png"), stepNum);
+    const multVal = el("strong", "mn-wc-mult", "1.1x");
+    mid.append(chestIco, multVal);
+    const bot = el("div", "mn-wc-bot");
+    const payVal = el("strong", "", "0");
+    bot.append(mkImg("mines-coin.png"), payVal);
+    card.append(ttl, mid, bot);
+    return { card, stepNum, multVal, payVal };
+  }
+  const nextCard = buildPayoutCard("is-blue", "Next Win");
+  const youCard = buildPayoutCard("is-red", "You Win");
+  cardsRow.append(nextCard.card, youCard.card);
+
+  // 4. Bet Tray + SPIN / CASH OUT Button
+  const betRow = el("div", "mn-bet-row");
+  const betTray = el("div", "mn-bet-tray");
+  const trayTop = el("div", "mn-tray-top");
+  const clearBtn = button(tr("Clear"), () => {
+    if (roundActive) return;
+    betAmt = 0;
+    activeChipVal = 0;
+    syncUi();
+  });
+  clearBtn.className = "mn-clear-btn";
+  const trayAmt = el("strong", "mn-tray-amt", "0");
+  trayTop.append(clearBtn, trayAmt);
+  const trayBody = el("div", "mn-tray-body");
+  const betsMark = el("span", "mn-bets-mark", tr("Bets"));
+  const handHint = el("span", "mn-hand-hint", "👆");
+  trayBody.append(betsMark, handHint);
+  betTray.append(trayTop, trayBody);
+
+  const actionBtn = button("", handleAction);
+  actionBtn.className = "mn-spin-btn";
+  const actMain = el("strong", "", tr("SPIN"));
+  const actSub = el("small", "", "");
+  actSub.hidden = true;
+  actionBtn.append(actMain, actSub);
+  betRow.append(betTray, actionBtn);
+
+  side.append(chestsBar, minesBar, cardsRow, betRow);
+  board.append(gridWrap, side);
+
+  // Bottom Wooden Dock: Avatar + Balance + 6 Chips
+  const footer = el("footer", "mn-footer");
+  const userBox = el("div", "mn-user");
+  const uAv = el("span", "avatar-sprite mn-user-av");
+  applyAvatar(uAv);
+  const uInfo = el("div", "mn-user-info");
+  const uName = el("span", "", profile?.name || tr("Player"));
+  const uBal = el("strong", "", `₹ ${fmtNum(totalRs())}`);
+  uInfo.append(uName, uBal);
+  userBox.append(uAv, uInfo);
+
+  const chipVals = [10, 50, 100, 1000, 5000, 10000];
+  let activeChipVal = 0;
+  const chipDock = el("div", "mn-chips");
+  const chipBtns = chipVals.map(val => {
+    const b = button(String(val), () => {
+      if (roundActive) return;
+      if (roundDone) resetGridVisuals();
+      betAmt = Math.min(100000, betAmt + val);
+      activeChipVal = val;
+      playTone(560, soundVolume, 0.05);
+      syncUi();
+    });
+    b.className = `mn-chip c-${val}`;
+    chipDock.append(b);
+    return { val, b };
+  });
+  footer.append(userBox, chipDock);
+
+  const toast = el("div", "dt-toast");
+  toast.hidden = true;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    after(() => { toast.hidden = true; }, 2200);
+  }
+
+  function renderChests() {
+    const maxSafe = 25 - minesCount;
+    chestsBar.replaceChildren();
+    let targetEl = null;
+    for (let k = 1; k <= maxSafe; k++) {
+      const item = el("div", "mn-chest-step");
+      if (k <= revealed) item.classList.add("is-done");
+      else if (k === revealed + 1) { item.classList.add("is-next"); targetEl = item; }
+      const box = el("div", "mn-chest-ico");
+      box.append(mkImg("mines-chest.png"), el("b", "", String(k)));
+      const multEl = el("small", "", fmtNum(minesMult(minesCount, k)));
+      item.append(box, multEl);
+      chestsBar.append(item);
+    }
+    if (targetEl) {
+      requestAnimationFrame(() => {
+        if (!alive) return;
+        targetEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      });
+    }
+  }
+
+  function setMines(next) {
+    if (roundActive) return;
+    minesCount = Math.max(1, Math.min(24, next));
+    if (roundDone) resetGridVisuals();
+    syncUi();
+  }
+
+  function resetGridVisuals() {
+    roundDone = false;
+    revealed = 0;
+    bombSet.clear();
+    openedSet.clear();
+    winPlaque.hidden = true;
+    tiles.forEach(t => {
+      t.className = "mn-tile";
+      t.disabled = false;
+      t.replaceChildren(el("span", "mn-tile-face"));
+    });
+  }
+
+  function revealAllRest() {
+    tiles.forEach((t, idx) => {
+      if (openedSet.has(idx)) return;
+      t.className = "mn-tile is-open is-dim";
+      t.replaceChildren(mkImg(bombSet.has(idx) ? "mines-bomb.png" : "mines-coin.png", "mn-tile-art"));
+    });
+  }
+
+  function syncUi() {
+    uBal.textContent = `₹ ${fmtNum(totalRs())}`;
+    trayAmt.textContent = fmtNum(betAmt);
+    handHint.hidden = betAmt > 0 || roundActive;
+    minesNum.textContent = String(minesCount);
+    minusMines.disabled = roundActive || minesCount <= 1;
+    plusMines.disabled = roundActive || minesCount >= 24;
+    clearBtn.disabled = roundActive || betAmt <= 0;
+
+    chipBtns.forEach(({ val, b }) => {
+      b.classList.toggle("is-active", !roundActive && activeChipVal === val);
+      b.disabled = roundActive;
+    });
+
+    const maxSafe = 25 - minesCount;
+    const nextStep = Math.min(maxSafe, revealed + 1);
+    const nextM = revealed >= maxSafe ? minesMult(minesCount, maxSafe) : minesMult(minesCount, nextStep);
+    const curM = revealed > 0 ? minesMult(minesCount, revealed) : 0;
+    const refBet = betAmt > 0 ? betAmt : 0;
+
+    nextCard.stepNum.textContent = String(nextStep);
+    nextCard.multVal.textContent = `${fmtNum(nextM)}x`;
+    nextCard.payVal.textContent = fmtNum(refBet * nextM);
+
+    youCard.stepNum.textContent = String(revealed);
+    youCard.multVal.textContent = `${fmtNum(curM)}x`;
+    youCard.payVal.textContent = fmtNum(refBet * curM);
+
+    if (!roundActive) {
+      actionBtn.className = `mn-spin-btn ${betAmt > 0 ? "is-ready" : "is-idle"}`;
+      actionBtn.disabled = false;
+      actMain.textContent = tr("SPIN");
+      actSub.hidden = true;
+    } else if (revealed === 0) {
+      actionBtn.className = "mn-spin-btn is-wait";
+      actionBtn.disabled = true;
+      actMain.textContent = tr("CASH OUT");
+      actSub.hidden = true;
+    } else {
+      const cashVal = Math.round(betAmt * curM * 100) / 100;
+      actionBtn.className = "mn-spin-btn is-cash";
+      actionBtn.disabled = false;
+      actMain.textContent = tr("CASH OUT");
+      actSub.textContent = `₹${fmtNum(cashVal)}`;
+      actSub.hidden = false;
+    }
+    renderChests();
+  }
+
+  function openInsufficientModal(needAmt) {
+    const dlg = el("dialog", "mn-cash-dlg");
+    const hdr = el("div", "mn-cash-head");
+    const cx = button("✕", () => dlg.close());
+    cx.className = "mn-cash-close";
+    hdr.append(el("h2", "", tr("ADD CASH")), cx);
+    const body = el("div", "mn-cash-body");
+    const desc = el("p", "", tr("Your balance is not enough to continue. You can add cash by one click."));
+    const coinArt = mkImg("mines-coin.png", "mn-cash-img");
+    const needTxt = el("strong", "mn-cash-need", `₹${fmtNum(needAmt)}`);
+    const act = el("div", "mn-cash-acts");
+    const addNow = button(tr("Add Cash"), () => { dlg.close(); openAddCashScreen(needAmt, openMinesArena); });
+    addNow.className = "mn-cash-go";
+    const other = button(tr("Other Amount>>"), () => { dlg.close(); openAddCashScreen(500, openMinesArena); });
+    other.className = "mn-cash-other";
+    act.append(addNow, other);
+    body.append(desc, coinArt, needTxt, act);
+    dlg.append(hdr, body);
+    hubScreen.append(dlg);
+    dlg.addEventListener("close", () => dlg.remove(), { once: true });
+    dlg.showModal();
+  }
+
+  function openRulesModal(manual) {
+    const dlg = el("dialog", "mn-rules-dlg");
+    const wrap = el("div", "mn-scroll-card");
+    const sealX = button("✕", () => dlg.close());
+    sealX.className = "mn-wax-close";
+    const banner = el("div", "mn-rules-hdr", tr("GAME RULES"));
+
+    const ruleGrid = el("div", "mn-rules-grid");
+    const cardsSpec = [
+      { type: "coin", txt: tr("Reveal gold to increase payout multiplier") },
+      { type: "bomb", badge: tr("LOSE"), txt: tr("Once a bomb is revealed the game is ended and wager is lost") },
+      { type: "cash", badge: tr("WIN"), txt: tr("Cash out at any point to win at the last recorded multiplier") },
+      { type: "mines", txt: tr("Increase of configured bombs will increase multipliers on reveal") }
+    ];
+    for (const c of cardsSpec) {
+      const box = el("div", "mn-rule-item");
+      const pic = el("div", "mn-rule-pic");
+      if (c.type === "coin" || c.type === "bomb") {
+        const mini = el("div", "mn-rule-mini");
+        for (let k = 0; k < 4; k++) {
+          const cell = el("span", "mn-mini-cell");
+          if (k === 0) cell.append(mkImg(c.type === "coin" ? "mines-coin.png" : "mines-bomb.png"));
+          else cell.append(mkImg("mines-tile.png"));
+          mini.append(cell);
+        }
+        pic.append(mini, el("em", "mn-mini-hand", "👆"));
+        if (c.badge) pic.append(el("strong", "mn-rule-tag is-lose", c.badge));
+      } else if (c.type === "cash") {
+        const fakeBtn = el("div", "mn-rule-cash", tr("CASH OUT"));
+        pic.append(el("strong", "mn-rule-tag is-win", c.badge), fakeBtn);
+      } else {
+        const bar = el("div", "mn-rule-mbar");
+        bar.append(el("i", "", "−"), mkImg("mines-bomb.png"), el("b", "", "24"), el("i", "", "+"));
+        pic.append(bar);
+      }
+      box.append(pic, el("p", "", c.txt));
+      ruleGrid.append(box);
+    }
+
+    const foot = el("div", "mn-rules-foot");
+    const okBtn = button(tr("OKEY"), () => dlg.close());
+    okBtn.className = "mn-okey-btn";
+    const neverLbl = el("label", "mn-never-lbl");
+    const neverChk = document.createElement("input");
+    neverChk.type = "checkbox";
+    neverChk.checked = stored("codexmaster-mines-no-rules", false);
+    neverChk.onchange = () => store("codexmaster-mines-no-rules", neverChk.checked);
+    neverLbl.append(neverChk, el("span", "", tr("Never Notify")));
+    foot.append(okBtn, neverLbl);
+
+    wrap.append(sealX, banner, ruleGrid, foot);
+    dlg.append(wrap);
+    hubScreen.append(dlg);
+    dlg.addEventListener("close", () => dlg.remove(), { once: true });
+    dlg.showModal();
+  }
+
+  function handleAction() {
+    if (!roundActive) {
+      if (betAmt <= 0) {
+        showToast(tr("Select a chip below to place your bet!"));
+        chipDock.classList.remove("is-nudge");
+        void chipDock.offsetWidth;
+        chipDock.classList.add("is-nudge");
+        return;
+      }
+      if (betAmt > totalRs()) {
+        openInsufficientModal(Math.max(10, Math.ceil(betAmt - totalRs())));
+        return;
+      }
+      resetGridVisuals();
+      wallet.cash = Math.max(0, Math.round((wallet.cash - betAmt) * 100) / 100);
+      saveWallet();
+      playCoinDrop();
+      const indices = Array.from({ length: 25 }, (_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      bombSet = new Set(indices.slice(0, minesCount));
+      roundActive = true;
+      syncUi();
+      return;
+    }
+    if (revealed > 0) cashOut();
+  }
+
+  function cashOut() {
+    if (!roundActive || revealed <= 0) return;
+    roundActive = false;
+    roundDone = true;
+    const m = minesMult(minesCount, revealed);
+    const win = Math.round(betAmt * m * 100) / 100;
+    wallet.cash = Math.round((wallet.cash + win) * 100) / 100;
+    wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + Math.min(50, Math.round(win)));
+    saveWallet();
+    renderPoints();
+    playTone(880, soundVolume, 0.16);
+    revealAllRest();
+    winPlaque.replaceChildren(el("strong", "", tr("YOU WIN")), el("b", "", `+₹${fmtNum(win)} (${fmtNum(m)}x)`));
+    winPlaque.hidden = false;
+    syncUi();
+  }
+
+  function onTileClick(idx) {
+    if (!roundActive) {
+      if (betAmt <= 0) showToast(tr("Select a chip below to place your bet!"));
+      else handleAction();
+      return;
+    }
+    if (openedSet.has(idx)) return;
+    openedSet.add(idx);
+    const tile = tiles[idx];
+    if (bombSet.has(idx)) {
+      tile.className = "mn-tile is-open is-boom";
+      tile.replaceChildren(mkImg("mines-bomb.png", "mn-tile-art"));
+      playPlaneCrash();
+      roundActive = false;
+      roundDone = true;
+      revealAllRest();
+      showToast(tr("BOOM! Hit a bomb!"));
+      syncUi();
+      return;
+    }
+    revealed++;
+    tile.className = "mn-tile is-open is-coin";
+    tile.replaceChildren(mkImg("mines-coin.png", "mn-tile-art"));
+    playTone(620 + revealed * 45, soundVolume, 0.1);
+    if (revealed >= 25 - minesCount) {
+      cashOut();
+    } else {
+      syncUi();
+    }
+  }
+
+  stage.append(board);
+  hubScreen.replaceChildren(topLeft, addBadge, stage, footer, toast);
+  hubScreen.hidden = false;
+  ensurePlaneCrashLoaded();
+  syncUi();
+  if (!stored("codexmaster-mines-no-rules", false)) {
+    after(() => openRulesModal(false), 120);
+  }
+}
+
 get("#add-points").onclick = () => openAddCashScreen(500);
 get("#footer-add").onclick = () => openAddCashScreen(500);
 get("#withdraw-points").onclick = () => openWithdrawScreen(null);
@@ -3809,7 +4281,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.32.0";
+const appVersion = "3.33.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
