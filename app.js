@@ -859,7 +859,30 @@ function openDragonTigerArena() {
     roundTimers.push(id);
     return id;
   }
-  hubCleanup = () => { alive = false; clearRoundTimers(); };
+  hubCleanup = () => {
+    alive = false;
+    clearRoundTimers();
+    try { window.CodexTts?.stop?.(); } catch {}
+    try { window.speechSynthesis?.cancel?.(); } catch {}
+  };
+  function speakDealer(text, flush = false) {
+    if (!soundVolume || document.hidden || !text) return;
+    if (window.CodexTts?.speak) {
+      try { window.CodexTts.speak(text, flush); return; } catch {}
+    }
+    try {
+      if (!("speechSynthesis" in window)) return;
+      if (flush) window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const female = voices.find(v => /female|samantha|victoria|karen|zira|veena|lekha|google us english|google uk english female/i.test(v.name));
+      if (female) u.voice = female;
+      u.lang = "en-US";
+      u.pitch = 1.24;
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
   inGameMusic = true;
   syncMusic();
   hubScreen.className = "rank-arena";
@@ -868,6 +891,14 @@ function openDragonTigerArena() {
   const labels = ["Dragon", "Tie", "Tiger"];
   const symbols = ["D", "=", "T"];
   const names = ["player123z", "player82k", "player9r", "player44x", "player6m"];
+  const seatCoords = [
+    { x: 8.5, y: 24.5 },
+    { x: 7.8, y: 47.5 },
+    { x: 7.2, y: 70.5 },
+    { x: 92.0, y: 31.0 },
+    { x: 92.8, y: 58.0 }
+  ];
+  const initialBalances = [7680, 6920, 5340, 5980, 6230];
   const storageKey = recordsKey() + "-rank-arena-v1";
   const cardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="10" fill="#172554" stroke="#facc15" stroke-width="5"/><rect x="9" y="9" width="82" height="122" rx="6" fill="#1e3a8a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="70" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/><path d="M50 52 L64 70 L50 88 L36 70 Z" fill="#facc15"/></svg>');
   let history = [];
@@ -878,11 +909,13 @@ function openDragonTigerArena() {
     if (Array.isArray(saved?.history)) history = saved.history.filter(n => [0,1,2].includes(n)).slice(-30);
   } catch {}
   let answer = 0;
+  let drawnRanks = [0, 0];
   let drawnCards = [];
   let phase = "betting";
   let seconds = 12;
   let bets = [0, 0, 0];
-  let botGuesses = [];
+  let totalLaneBets = [0, 0, 0];
+  let playerBets = names.map(() => [0, 0, 0]);
   let noticeTimer = 0;
   const header = el("header","ra-hero");
   const back = button("❮", closeHubScreen);
@@ -893,12 +926,12 @@ function openDragonTigerArena() {
   header.append(back,pair);
   const body = el("div","ra-body");
   const left = el("aside","ra-seats"), right = el("aside","ra-seats");
-  const botScores = names.map(() => 0);
+  const playerBalances = [...initialBalances];
   const botLabels = names.map((name,i) => {
     const seat = el("div","ra-seat ra-bot-" + i);
     const portrait = el("span","avatar-sprite ra-avatar");
     applyAvatar(portrait,{avatarIndex:[1,6,9,4,11][i]});
-    const score = el("small","","0 PTS");
+    const score = el("small","",tr("Rs {0}",playerBalances[i].toLocaleString()));
     seat.append(portrait,el("b","",name),score);
     (i < 3 ? left : right).append(seat);
     return score;
@@ -981,14 +1014,18 @@ function openDragonTigerArena() {
   });
   strip.append(recent,trend);
   const lanes = el("div","ra-lanes");
+  const laneTotals = [];
   const betBadges = [];
   const picks = labels.map((label,i) => {
     const pick = button("",() => placeBet(i));
     pick.className = "ra-lane ra-lane-" + i;
+    const laneTot = el("b","ra-lane-total","");
+    laneTot.hidden = true;
+    laneTotals.push(laneTot);
     const betSum = el("b","ra-bet-sum","");
     betSum.hidden = true;
     betBadges.push(betSum);
-    pick.append(el("strong","",tr(label)),betSum,el("span","ra-picks"));
+    pick.append(el("strong","",tr(label)),laneTot,betSum,el("span","ra-picks"));
     lanes.append(pick);
     return pick;
   });
@@ -1017,9 +1054,55 @@ function openDragonTigerArena() {
   });
   help.className = "ra-info";
   help.setAttribute("aria-label",tr("Rules"));
-  const menu = button("",() => trend.click());
+  const menu = button("",openGameSettings);
   menu.className = "ra-menu";
-  menu.setAttribute("aria-label",tr("Round history"));
+  menu.setAttribute("aria-label",tr("Settings"));
+  function openGameSettings() {
+    const popup = el("dialog","ra-popup ra-settings-popup");
+    const head = el("div","ra-trend-head");
+    const closeX = button("✕",() => popup.close());
+    closeX.className = "ra-trend-close";
+    closeX.setAttribute("aria-label",tr("Close"));
+    head.append(el("h2","",tr("Settings")),closeX);
+    const rowsWrap = el("div","ra-settings-body");
+    function makeToggleRow(title, icon, isOn, onToggle) {
+      const row = el("div","ra-set-row");
+      const label = el("strong","",icon + " " + tr(title));
+      const group = el("div","ra-set-btns");
+      const onBtn = button(tr("On"),() => { onToggle(true); refresh(); });
+      const offBtn = button(tr("Off"),() => { onToggle(false); refresh(); });
+      function refresh() {
+        const active = isOn();
+        onBtn.classList.toggle("active",active);
+        offBtn.classList.toggle("active",!active);
+      }
+      refresh();
+      group.append(onBtn,offBtn);
+      row.append(label,group);
+      return row;
+    }
+    rowsWrap.append(
+      makeToggleRow("Sound","🔊",() => soundVolume > 0,on => {
+        soundVolume = on ? 45 : 0;
+        store("codexmaster-sound",soundVolume);
+        if (!on) {
+          try { window.CodexTts?.stop?.(); } catch {}
+          try { window.speechSynthesis?.cancel?.(); } catch {}
+        } else {
+          playTone(480,soundVolume,0.09);
+        }
+      }),
+      makeToggleRow("Music","♫",() => musicVolume > 0,on => {
+        musicVolume = on ? 60 : 0;
+        store("codexmaster-music",musicVolume);
+        syncMusic();
+      })
+    );
+    popup.append(head,rowsWrap);
+    hubScreen.append(popup);
+    popup.addEventListener("close",() => popup.remove(),{once:true});
+    popup.showModal();
+  }
   const milestones = el("div","ra-milestones");
   const thresholds = [50,100,500,1000,2000,5000];
   let selected = 0;
@@ -1035,50 +1118,77 @@ function openDragonTigerArena() {
     milestones.append(coin);
     return coin;
   });
-  function animateChoice(choice) {
+  function animateChoice(choice, chipIndex = selected, origin = null) {
     const flown = stage.querySelectorAll(".ra-medal-flight");
-    if (flown.length >= 24) flown[0].remove();
+    if (flown.length >= 30) flown[0].remove();
     const token = el("span","ra-medal-flight");
     // Crop the actual illustrated medal from the same stage artwork.
     const diameter = 7.3;
-    token.style.backgroundPosition = ((coinCenters[selected] - diameter/2) / (100-diameter)*100) + "% 98.1%";
+    token.style.backgroundPosition = ((coinCenters[chipIndex] - diameter/2) / (100-diameter)*100) + "% 98.1%";
     const target = [27,50.8,74][choice] + (Math.random() - 0.5) * 6;
     const targetTop = 58 + (Math.random() - 0.5) * 8;
     token.style.left = target + "%";
     token.style.top = targetTop + "%";
     stage.append(token);
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const dx = (coinCenters[selected]-target)*stage.clientWidth/100;
-      const dy = (0.905 - targetTop / 100) * stage.clientHeight;
+      const fromX = origin ? origin.x : coinCenters[chipIndex];
+      const fromY = origin ? origin.y : 90.5;
+      const dx = (fromX - target) * stage.clientWidth / 100;
+      const dy = ((fromY / 100) - (targetTop / 100)) * stage.clientHeight;
       token.animate([
-        {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(1.35)"},
-        {transform:"translate(-50%,-50%) translate("+dx*0.48+"px,"+(-0.08*stage.clientHeight)+"px) scale(1.18)",offset:0.55},
+        {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(1.15)"},
+        {transform:"translate(-50%,-50%) translate("+dx*0.45+"px,"+(dy*0.35 - 0.06*stage.clientHeight)+"px) scale(1.12)",offset:0.55},
         {transform:"translate(-50%,-50%) scale(1)"}
-      ],{duration:450,easing:"ease-in-out"});
+      ],{duration:480,easing:"ease-in-out"});
     }
   }
+  const seatGains = names.map((_,i) => {
+    const gain = el("div","ra-seat-gain ra-gain-" + i);
+    gain.hidden = true;
+    return gain;
+  });
   const winBanner = el("div","ra-win-banner");
   const winTitle = el("strong","",tr("YOU WIN"));
   const winSub = el("small","");
   winBanner.append(winTitle,winSub);
   winBanner.hidden = true;
-  stage.append(header,body,footer,home,help,menu,milestones,winBanner);
+  stage.append(header,body,footer,home,help,menu,milestones,...seatGains,winBanner);
   hubScreen.append(stage);
   function showStatus(text) {
     message.textContent = text;
   }
   function updateLaneBets() {
+    laneTotals.forEach((totEl,i) => {
+      if (totalLaneBets[i] > 0) {
+        totEl.textContent = tr("Rs {0}", totalLaneBets[i].toLocaleString());
+        totEl.hidden = false;
+      } else {
+        totEl.hidden = true;
+      }
+    });
     betBadges.forEach((badge,i) => {
       if (bets[i] > 0) {
-        badge.textContent = tr("Rs {0}", bets[i].toLocaleString());
+        badge.textContent = tr("You") + ": " + tr("Rs {0}", bets[i].toLocaleString());
         badge.hidden = false;
       } else {
         badge.hidden = true;
       }
     });
   }
+  function renderPlayerPicks() {
+    picks.forEach((p,lane) => {
+      const chips = [];
+      names.forEach((name,i) => {
+        if (playerBets[i][lane] > 0) {
+          chips.push(el("small","",name + " ₹" + playerBets[i][lane].toLocaleString()));
+        }
+      });
+      p.lastChild.replaceChildren(...chips);
+    });
+  }
   function renderScores() {
     renderPoints();
+    botLabels.forEach((lbl,i) => { lbl.textContent = tr("Rs {0}", playerBalances[i].toLocaleString()); });
     recent.replaceChildren(...history.slice(-15).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
   }
   function flipCard(card, src, alt) {
@@ -1101,12 +1211,19 @@ function openDragonTigerArena() {
     stage.classList.add("ra-locked");
     showStatus(tr("Bet Locked"));
     after(() => {
-      cards.forEach((card,i) => {
-        const { rank, suitName } = drawnCards[i];
-        flipCard(card,"cards/" + rank + "_of_" + suitName + ".svg",rank + " of " + suitName);
-      });
-      playTone(540, soundVolume, 0.08);
-    }, 700);
+      const c = drawnCards[0];
+      flipCard(cards[0],"cards/" + c.rank + "_of_" + c.suitName + ".svg",c.rank + " of " + c.suitName);
+      playTone(520, soundVolume, 0.08);
+      const pts = drawnRanks[0] + 1;
+      speakDealer("Dragon " + pts + (pts === 1 ? " point" : " points"), true);
+    }, 550);
+    after(() => {
+      const c = drawnCards[1];
+      flipCard(cards[1],"cards/" + c.rank + "_of_" + c.suitName + ".svg",c.rank + " of " + c.suitName);
+      playTone(600, soundVolume, 0.08);
+      const pts = drawnRanks[1] + 1;
+      speakDealer("Tiger " + pts + (pts === 1 ? " point" : " points"), false);
+    }, 1700);
     after(() => {
       phase = "result";
       const totalStaked = bets[0] + bets[1] + bets[2];
@@ -1117,14 +1234,19 @@ function openDragonTigerArena() {
         saveWallet();
         points += payout;
       }
-      botGuesses.forEach((guess,i) => {
-        if (guess === answer) botScores[i] += 10;
-        botLabels[i].textContent = botScores[i] + " PTS";
+      names.forEach((_,i) => {
+        const seatWin = playerBets[i][answer] * mult;
+        if (seatWin > 0) {
+          playerBalances[i] += seatWin;
+          seatGains[i].textContent = "+₹" + seatWin.toLocaleString();
+          seatGains[i].hidden = false;
+        }
       });
       history.push(answer);
       history = history.slice(-30);
       try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
       renderScores();
+      speakDealer(answer === 0 ? "Dragon win" : answer === 2 ? "Tiger win" : "Tie", false);
       if (payout > 0) {
         stage.classList.add("ra-win");
         winTitle.textContent = tr("YOU WIN");
@@ -1137,16 +1259,16 @@ function openDragonTigerArena() {
       } else {
         showStatus(tr(labels[answer]));
       }
-      after(deal, 2600);
-    }, 1500);
+      after(deal, 2800);
+    }, 2800);
   }
   function deal() {
     clearRoundTimers();
     const deck = shuffle(Array.from({length:52},(_,i) => i));
-    const ranks = deck.slice(0,2).map(id => id % 13);
-    answer = ranks[0] > ranks[1] ? 0 : ranks[0] === ranks[1] ? 1 : 2;
+    drawnRanks = deck.slice(0,2).map(id => id % 13);
+    answer = drawnRanks[0] > drawnRanks[1] ? 0 : drawnRanks[0] === drawnRanks[1] ? 1 : 2;
     drawnCards = deck.slice(0,2).map((cardId,i) => ({
-      rank: ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"][ranks[i]],
+      rank: ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"][drawnRanks[i]],
       suitName: ["spades","hearts","diamonds","clubs"][Math.floor(cardId / 13)]
     }));
     cards.forEach(card => {
@@ -1156,8 +1278,15 @@ function openDragonTigerArena() {
     stage.querySelectorAll(".ra-medal-flight").forEach(node => node.remove());
     stage.classList.remove("ra-locked","ra-win");
     winBanner.hidden = true;
+    seatGains.forEach(g => { g.hidden = true; });
+    names.forEach((_,i) => {
+      if (playerBalances[i] < 50) {
+        playerBalances[i] = (40 + Math.floor(Math.random() * 140)) * 50;
+      }
+    });
     bets = [0, 0, 0];
-    botGuesses = names.map(() => Math.random() < 0.65 ? answer : Math.floor(Math.random() * 3));
+    totalLaneBets = [0, 0, 0];
+    playerBets = names.map(() => [0, 0, 0]);
     phase = "betting";
     seconds = 12;
     next.hidden = true;
@@ -1165,11 +1294,24 @@ function openDragonTigerArena() {
     updateLaneBets();
     renderScores();
     showStatus(tr("Betting {0}s", seconds));
-    names.forEach((name,i) => {
-      after(() => {
-        if (phase !== "betting") return;
-        picks[botGuesses[i]].lastChild.append(el("small","",name));
-      }, 600 + i * 550);
+    names.forEach((_,i) => {
+      const throwsCount = 1 + Math.floor(Math.random() * 2);
+      const lane = Math.random() < 0.88 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+      for (let t = 0; t < throwsCount; t++) {
+        after(() => {
+          if (phase !== "betting") return;
+          const affordable = thresholds.map((v,idx) => [v,idx]).filter(([v]) => v <= Math.min(2000, playerBalances[i]));
+          if (!affordable.length) return;
+          const [chipVal, chipIdx] = affordable[Math.floor(Math.random() * Math.min(affordable.length, 3))];
+          playerBalances[i] -= chipVal;
+          playerBets[i][lane] += chipVal;
+          totalLaneBets[lane] += chipVal;
+          renderScores();
+          updateLaneBets();
+          renderPlayerPicks();
+          animateChoice(lane, chipIdx, seatCoords[i]);
+        }, 550 + i * 500 + t * 2300 + Math.floor(Math.random() * 450));
+      }
     });
     roundInterval = setInterval(() => {
       if (!alive || phase !== "betting") return;
@@ -1199,9 +1341,10 @@ function openDragonTigerArena() {
     wallet.cash -= stake;
     saveWallet();
     bets[choice] += stake;
+    totalLaneBets[choice] += stake;
     renderPoints();
     updateLaneBets();
-    animateChoice(choice);
+    animateChoice(choice, selected);
     playTone(620, soundVolume, 0.05);
   }
   deal();
@@ -1942,7 +2085,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.15.0";
+const appVersion = "3.16.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

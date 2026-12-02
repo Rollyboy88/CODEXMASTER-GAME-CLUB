@@ -4,7 +4,10 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -12,6 +15,8 @@ import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Locale;
+import java.util.Set;
 
 import io.flutter.FlutterInjector;
 import io.flutter.embedding.android.FlutterActivity;
@@ -26,10 +31,13 @@ public final class MainActivity extends FlutterActivity {
     private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
     private static final Uri SUPPORT_URL = Uri.parse("https://raj.lvgames.shop/");
     private ArcadeView arcade;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady;
 
     @Override
     public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
+        initDealerVoice();
         engine.getPlatformViewsController().getRegistry().registerViewFactory(
             "codexmaster/arcade-view", new PlatformViewFactory(StandardMessageCodec.INSTANCE) {
                 @Override
@@ -88,6 +96,7 @@ public final class MainActivity extends FlutterActivity {
             web.getSettings().setMediaPlaybackRequiresUserGesture(false);
             web.getSettings().setAllowFileAccess(false);
             web.getSettings().setAllowContentAccess(false);
+            web.addJavascriptInterface(new TtsBridge(), "CodexTts");
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -160,5 +169,63 @@ public final class MainActivity extends FlutterActivity {
     protected void onResume() {
         super.onResume();
         if (arcade != null) arcade.web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+        }
+        ttsReady = false;
+        super.onDestroy();
+    }
+
+    private void initDealerVoice() {
+        if (tts != null) return;
+        tts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS || tts == null) return;
+            tts.setLanguage(Locale.US);
+            tts.setSpeechRate(1.02f);
+            tts.setPitch(1.22f);
+            try {
+                Set<Voice> voices = tts.getVoices();
+                if (voices != null) {
+                    Voice best = null;
+                    for (Voice v : voices) {
+                        if (v.getLocale() == null || !"en".equals(v.getLocale().getLanguage())) continue;
+                        String vn = v.getName().toLowerCase(Locale.ROOT);
+                        if (vn.contains("female") || vn.contains("x-sfg") || vn.contains("x-tpf")
+                                || vn.contains("x-end") || vn.contains("x-gba") || vn.contains("x-gbc")
+                                || vn.contains("veena") || vn.contains("lekha")) {
+                            best = v;
+                            break;
+                        }
+                    }
+                    if (best != null) tts.setVoice(best);
+                }
+            } catch (Exception ignored) {}
+            ttsReady = true;
+        });
+    }
+
+    private final class TtsBridge {
+        @JavascriptInterface
+        public void speak(String text, boolean flush) {
+            if (!ttsReady || tts == null || text == null || text.isEmpty()) return;
+            runOnUiThread(() -> {
+                if (tts != null) {
+                    tts.speak(text, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null,
+                        "dt-" + System.nanoTime());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            if (tts == null) return;
+            runOnUiThread(() -> { if (tts != null) tts.stop(); });
+        }
     }
 }

@@ -213,6 +213,7 @@ const hindi = {
   "Betting {0}s":"दांव {0}s", "Bet Locked":"दांव लॉक", "Insufficient balance":"अपर्याप्त बैलेंस",
   "Hidden card":"छिपा कार्ड", "Round history":"राउंड इतिहास", "Play a round to see results.":"नतीजे देखने के लिए एक राउंड खेलें।",
   "Trend":"ट्रेंड", "DRAGON WINS":"ड्रैगन जीत", "TIGER WINS":"टाइगर जीत", "Play routines":"प्ले रूटीन", "YOU WIN":"आप जीते",
+  "On":"चालू", "Off":"बंद", "You":"आप",
   "SET":"सेट", "Jackpot 20%":"जैकपॉट 20%", "PURE SEQ":"प्योर सीक्वेंस", "SEQ":"सीक्वेंस",
   "COLOR":"कलर", "PAIR":"पेयर", "HIGH CARD":"हाई कार्ड",
   "Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.":"3-पत्ती हैंड पर दांव लगाएँ! पेयर 4X, कलर 5X, सीक्वेंस 6X, प्योर 10X, सेट जैकपॉट।",
