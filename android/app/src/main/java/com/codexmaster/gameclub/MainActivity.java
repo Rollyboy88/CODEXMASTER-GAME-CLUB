@@ -127,6 +127,8 @@ public final class MainActivity extends FlutterActivity {
                     String mime;
                     if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
                         mime = "image/svg+xml";
+                    } else if (file.matches("^crystal_mines/[a-z0-9_]+\\.png$")) {
+                        mime = "image/png";
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
@@ -141,20 +143,17 @@ public final class MainActivity extends FlutterActivity {
                             case "dragon-tiger.png":
                             case "shortcut-icons.png":
                             case "tp-icons.png":
-                            case "mines-tile.png":
-                            case "mines-chest.png":
-                            case "mines-bomb.png":
-                            case "mines-coin.png":
                             case "aviator-plane.png": mime = "image/png"; break;
                             case "login-stage.jpg":
                             case "dt-stage.jpg":
                             case "tp-dealer.jpg":
-                            case "mines-bg.jpg":
                             case "avatars.jpg": mime = "image/jpeg"; break;
                             case "background.mp3":
                             case "background_bollywood.mp3":
                             case "game-bgm.mp3":
                             case "plane-crash.mp3":
+                            case "bomb.mp3":
+                            case "diamond.mp3":
                             case "coins-drop.mp3": mime = "audio/mpeg"; break;
                             default: return empty();
                         }
