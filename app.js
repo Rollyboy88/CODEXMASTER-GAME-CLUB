@@ -890,7 +890,13 @@ function openDragonTigerArena() {
   hubScreen.hidden = false;
   const labels = ["Dragon", "Tie", "Tiger"];
   const symbols = ["D", "=", "T"];
-  const names = ["player123z", "player82k", "player9r", "player44x", "player6m"];
+  const playerPool = [
+    "Rohan_77", "Aarav99", "Priya_X", "KabirPro", "Vikram08",
+    "Neha_K", "Arjun24", "Riya_S", "Dev_88", "Karan_91",
+    "Simran_5", "Rahul_G", "Ananya3", "Sid_Pro", "Pooja_21", "Amit_7"
+  ];
+  const names = shuffle([...playerPool]).slice(0, 5);
+  const avatarPool = shuffle(Array.from({ length: 12 }, (_, idx) => idx)).slice(0, 5);
   const seatCoords = [
     { x: 8.5, y: 24.5 },
     { x: 7.8, y: 47.5 },
@@ -898,7 +904,7 @@ function openDragonTigerArena() {
     { x: 92.0, y: 31.0 },
     { x: 92.8, y: 58.0 }
   ];
-  const initialBalances = [7680, 6920, 5340, 5980, 6230];
+  const initialBalances = names.map(() => (60 + Math.floor(Math.random() * 240)) * 50);
   const storageKey = recordsKey() + "-rank-arena-v1";
   const cardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="10" fill="#172554" stroke="#facc15" stroke-width="5"/><rect x="9" y="9" width="82" height="122" rx="6" fill="#1e3a8a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="70" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/><path d="M50 52 L64 70 L50 88 L36 70 Z" fill="#facc15"/></svg>');
   let history = [];
@@ -909,6 +915,7 @@ function openDragonTigerArena() {
     if (Array.isArray(saved?.history)) history = saved.history.filter(n => [0,1,2].includes(n)).slice(-30);
   } catch {}
   let answer = 0;
+  let roundNum = 0;
   let drawnRanks = [0, 0];
   let drawnCards = [];
   let phase = "betting";
@@ -927,15 +934,33 @@ function openDragonTigerArena() {
   const body = el("div","ra-body");
   const left = el("aside","ra-seats"), right = el("aside","ra-seats");
   const playerBalances = [...initialBalances];
+  const seatPortraits = [];
+  const seatNameEls = [];
   const botLabels = names.map((name,i) => {
     const seat = el("div","ra-seat ra-bot-" + i);
     const portrait = el("span","avatar-sprite ra-avatar");
-    applyAvatar(portrait,{avatarIndex:[1,6,9,4,11][i]});
+    applyAvatar(portrait,{avatarIndex:avatarPool[i]});
+    const nameEl = el("b","",name);
     const score = el("small","",tr("Rs {0}",playerBalances[i].toLocaleString()));
-    seat.append(portrait,el("b","",name),score);
+    seatPortraits.push(portrait);
+    seatNameEls.push(nameEl);
+    seat.append(portrait,nameEl,score);
     (i < 3 ? left : right).append(seat);
     return score;
   });
+  function rotateSeat(i) {
+    const inUseNames = new Set(names);
+    const availableNames = playerPool.filter(n => !inUseNames.has(n));
+    const nextName = availableNames.length ? availableNames[Math.floor(Math.random() * availableNames.length)] : playerPool[Math.floor(Math.random() * playerPool.length)];
+    const inUseAvs = new Set(avatarPool);
+    const availableAvs = Array.from({ length: 12 }, (_, idx) => idx).filter(a => !inUseAvs.has(a));
+    const nextAv = availableAvs.length ? availableAvs[Math.floor(Math.random() * availableAvs.length)] : Math.floor(Math.random() * 12);
+    names[i] = nextName;
+    avatarPool[i] = nextAv;
+    playerBalances[i] = (60 + Math.floor(Math.random() * 240)) * 50;
+    seatNameEls[i].textContent = nextName;
+    applyAvatar(seatPortraits[i], { avatarIndex: nextAv });
+  }
   const table = el("main","ra-table");
   const strip = el("div","ra-strip");
   const recent = el("div","ra-recent");
@@ -1151,9 +1176,10 @@ function openDragonTigerArena() {
     return gain;
   });
   const winBanner = el("div","ra-win-banner");
+  const winCrown = el("span","ra-win-crown","♛ " + tr("GRAND VICTORY") + " ♛");
   const winTitle = el("strong","",tr("YOU WIN"));
   const winSub = el("small","");
-  winBanner.append(winTitle,winSub);
+  winBanner.append(winCrown,winTitle,winSub);
   winBanner.hidden = true;
   stage.append(header,body,footer,home,help,menu,milestones,...seatGains,winBanner);
   hubScreen.append(stage);
@@ -1176,17 +1202,6 @@ function openDragonTigerArena() {
       } else {
         badge.hidden = true;
       }
-    });
-  }
-  function renderPlayerPicks() {
-    picks.forEach((p,lane) => {
-      const chips = [];
-      names.forEach((name,i) => {
-        if (playerBets[i][lane] > 0) {
-          chips.push(el("small","",name + " ₹" + playerBets[i][lane].toLocaleString()));
-        }
-      });
-      p.lastChild.replaceChildren(...chips);
     });
   }
   function renderScores() {
@@ -1267,6 +1282,7 @@ function openDragonTigerArena() {
   }
   function deal() {
     clearRoundTimers();
+    roundNum += 1;
     const deck = shuffle(Array.from({length:52},(_,i) => i));
     drawnRanks = deck.slice(0,2).map(id => id % 13);
     answer = drawnRanks[0] > drawnRanks[1] ? 0 : drawnRanks[0] === drawnRanks[1] ? 1 : 2;
@@ -1282,11 +1298,19 @@ function openDragonTigerArena() {
     stage.classList.remove("ra-locked","ra-win");
     winBanner.hidden = true;
     seatGains.forEach(g => { g.hidden = true; });
-    names.forEach((_,i) => {
-      if (playerBalances[i] < 50) {
-        playerBalances[i] = (40 + Math.floor(Math.random() * 140)) * 50;
-      }
-    });
+    if (roundNum > 1) {
+      const rotateCount = 1 + Math.floor(Math.random() * 2);
+      const seatOrder = shuffle([0, 1, 2, 3, 4]).slice(0, rotateCount);
+      names.forEach((_,i) => {
+        if (playerBalances[i] < 50 || seatOrder.includes(i)) {
+          rotateSeat(i);
+        }
+      });
+    } else {
+      names.forEach((_,i) => {
+        if (playerBalances[i] < 50) rotateSeat(i);
+      });
+    }
     bets = [0, 0, 0];
     totalLaneBets = [0, 0, 0];
     playerBets = names.map(() => [0, 0, 0]);
@@ -1311,7 +1335,6 @@ function openDragonTigerArena() {
           totalLaneBets[lane] += chipVal;
           renderScores();
           updateLaneBets();
-          renderPlayerPicks();
           animateChoice(lane, chipIdx, seatCoords[i]);
         }, 550 + i * 500 + t * 2300 + Math.floor(Math.random() * 450));
       }
@@ -2087,7 +2110,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.17.0";
+const appVersion = "3.18.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
