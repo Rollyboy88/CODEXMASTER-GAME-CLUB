@@ -3217,9 +3217,26 @@ function openAviator() {
   balWrap.append(el("span", "tp-top-coin", "₹"), balText);
   const addBtn = button(tr("ADD"), () => openAddCashScreen(500, openAviator));
   addBtn.className = "av-add-btn";
+  const sndBtn = button("", () => {
+    const turnOn = !(musicVolume > 0 || soundVolume > 0);
+    musicVolume = turnOn ? 65 : 0;
+    soundVolume = turnOn ? 50 : 0;
+    store("codexmaster-music", musicVolume);
+    store("codexmaster-sound", soundVolume);
+    syncMusic();
+    syncSoundBtn();
+    showToast(tr(turnOn ? "Sound & Music ON" : "Sound & Music OFF"));
+  });
+  function syncSoundBtn() {
+    const on = musicVolume > 0 || soundVolume > 0;
+    sndBtn.textContent = on ? "🔊" : "🔇";
+    sndBtn.className = `av-ico-btn av-snd-btn ${on ? "is-on" : "is-off"}`;
+    sndBtn.setAttribute("aria-label", tr(on ? "Sound & Music ON" : "Sound & Music OFF"));
+  }
+  syncSoundBtn();
   const menuBtn = button("≡", () => openAvSettings());
   menuBtn.className = "av-ico-btn";
-  rightTools.append(balWrap, addBtn, menuBtn);
+  rightTools.append(balWrap, addBtn, sndBtn, menuBtn);
   topBar.append(leftTools, rightTools);
 
   // History Strip
@@ -3344,6 +3361,8 @@ function openAviator() {
     box.append(hdr, mainRow, toggleRow);
 
     function handlePanelClick() {
+      syncMusic();
+      ensurePlaneCrashLoaded();
       if (state.status === "idle") {
         if (totalRs() < state.stake) {
           showToast(tr("Insufficient balance — tap ADD."));
@@ -3432,8 +3451,8 @@ function openAviator() {
     h.append(el("h2", "", tr("Settings")), cx);
     const wrap = el("div", "ra-settings-body");
     for (const [lbl, ico, isOn, setFn] of [
-      ["Sound", "🔊", () => soundVolume > 0, on => { soundVolume = on ? 45 : 0; store("codexmaster-sound", soundVolume); }],
-      ["Music", "♫", () => musicVolume > 0, on => { musicVolume = on ? 60 : 0; store("codexmaster-music", musicVolume); syncMusic(); }]
+      ["Sound", "🔊", () => soundVolume > 0, on => { soundVolume = on ? 45 : 0; store("codexmaster-sound", soundVolume); syncSoundBtn(); }],
+      ["Music", "♫", () => musicVolume > 0, on => { musicVolume = on ? 60 : 0; store("codexmaster-music", musicVolume); syncMusic(); syncSoundBtn(); }]
     ]) {
       const row = el("div", "ra-set-row");
       row.append(el("strong", "", `${ico} ${tr(lbl)}`));
@@ -3581,8 +3600,10 @@ function openAviator() {
     ctx.translate(x, y);
     ctx.rotate(angle);
     if (avPlaneImg.complete && avPlaneImg.naturalWidth > 0) {
-      const pw = Math.min(92, Math.max(74, (canvas.clientWidth || 340) * 0.23));
+      const pw = Math.min(118, Math.max(88, (canvas.clientWidth || 340) * 0.27));
       const ph = pw * (avPlaneImg.naturalHeight / avPlaneImg.naturalWidth);
+      ctx.shadowColor = "rgba(239,68,68,0.52)";
+      ctx.shadowBlur = 10;
       ctx.drawImage(avPlaneImg, -pw * 0.44, -ph * 0.78, pw, ph);
     } else {
       ctx.fillStyle = "#ef4444";
@@ -3673,8 +3694,8 @@ function openAviator() {
           }
         });
         const tNorm = Math.min(1, sec / 5.5);
-        const px = 50 + tNorm * (w - 104);
-        const py = h - 22 - Math.pow(tNorm, 1.38) * (h - 68) + Math.sin(sec * 3.8) * 3;
+        const px = 58 + tNorm * (w - 118);
+        const py = h - 24 - Math.pow(tNorm, 1.38) * (h - 74) + Math.sin(sec * 3.8) * 3;
         lastPx = px;
         lastPy = py;
         const grad = ctx.createLinearGradient(0, py, 0, h);
@@ -3714,6 +3735,7 @@ function openAviator() {
   shell.append(topBar, histBar, stage, panels[0].box, panels[1].box, betsCard);
   hubScreen.replaceChildren(shell, toast);
   hubScreen.hidden = false;
+  ensurePlaneCrashLoaded();
   renderHistory();
   startWaiting();
   rafId = requestAnimationFrame(frame);
@@ -3775,7 +3797,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.28.0";
+const appVersion = "3.29.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -3899,21 +3921,34 @@ const planeCrashAudio = new Audio("plane-crash.mp3");
 let coinDropBuffer = null;
 let coinDropLoading = false;
 let lastCoinDropAt = 0;
+let planeCrashBuffer = null;
+let planeCrashLoading = false;
 
-function ensureCoinDropLoaded() {
-  if (coinDropBuffer || coinDropLoading || !window.AudioContext) return;
-  coinDropLoading = true;
+function loadSfxBuffer(url, onLoaded, onDone) {
+  if (!window.AudioContext) { onDone(); return; }
   try {
     audio ??= new window.AudioContext();
-    fetch("coins-drop.mp3")
+    fetch(url)
       .then(res => res.arrayBuffer())
       .then(buf => audio.decodeAudioData(buf))
-      .then(decoded => { coinDropBuffer = decoded; })
+      .then(onLoaded)
       .catch(() => {})
-      .finally(() => { coinDropLoading = false; });
+      .finally(onDone);
   } catch {
-    coinDropLoading = false;
+    onDone();
   }
+}
+
+function ensureCoinDropLoaded() {
+  if (coinDropBuffer || coinDropLoading) return;
+  coinDropLoading = true;
+  loadSfxBuffer("coins-drop.mp3", d => { coinDropBuffer = d; }, () => { coinDropLoading = false; });
+}
+
+function ensurePlaneCrashLoaded() {
+  if (planeCrashBuffer || planeCrashLoading) return;
+  planeCrashLoading = true;
+  loadSfxBuffer("plane-crash.mp3", d => { planeCrashBuffer = d; }, () => { planeCrashLoading = false; });
 }
 
 function playCoinDrop() {
@@ -3966,8 +4001,22 @@ function playTone(frequency, volume, duration) {
 
 function playPlaneCrash() {
   if (!soundVolume || document.hidden) return;
+  ensurePlaneCrashLoaded();
   try {
-    planeCrashAudio.volume = Math.min(1, Math.max(0.2, soundVolume / 45));
+    if (planeCrashBuffer && audio) {
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const src = audio.createBufferSource();
+      const gain = audio.createGain();
+      src.buffer = planeCrashBuffer;
+      gain.gain.setValueAtTime(Math.min(1, Math.max(0.25, soundVolume / 45)), audio.currentTime);
+      src.connect(gain).connect(audio.destination);
+      src.onended = () => { src.disconnect(); gain.disconnect(); };
+      src.start(0);
+      return;
+    }
+  } catch {}
+  try {
+    planeCrashAudio.volume = Math.min(1, Math.max(0.25, soundVolume / 45));
     planeCrashAudio.currentTime = 0;
     planeCrashAudio.play().catch(() => {});
   } catch {}

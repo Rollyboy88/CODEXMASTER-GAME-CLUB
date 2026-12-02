@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.28.0+48
+version: 3.29.0+49
 environment:
   sdk: ^3.8.0
 dependencies:

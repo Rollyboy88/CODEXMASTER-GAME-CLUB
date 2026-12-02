@@ -241,6 +241,7 @@ const hindi = {
   "CASH OUT":"कैश आउट", "ALL BETS: {0}":"कुल दांव: {0}", "User":"खिलाड़ी",
   "Bet INR":"दांव ₹", "Cash out INR":"जीत ₹", "Insufficient balance — tap ADD.":"बैलेंस कम है — ADD दबाएँ।",
   "You cashed out ₹{0} ({1}x)!":"आपने ₹{0} ({1}x) पर कैश आउट किया!",
+  "Sound & Music ON":"साउंड और म्यूज़िक चालू", "Sound & Music OFF":"साउंड और म्यूज़िक बंद",
   "SET":"सेट", "Jackpot 20%":"जैकपॉट 20%", "PURE SEQ":"प्योर सीक्वेंस", "SEQ":"सीक्वेंस",
   "COLOR":"कलर", "PAIR":"पेयर", "HIGH CARD":"हाई कार्ड",
   "Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.":"3-पत्ती हैंड पर दांव लगाएँ! पेयर 4X, कलर 5X, सीक्वेंस 6X, प्योर 10X, सेट जैकपॉट।",
