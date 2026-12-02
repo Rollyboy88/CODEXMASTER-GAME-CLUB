@@ -4,9 +4,11 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -33,6 +35,12 @@ public final class MainActivity extends FlutterActivity {
     private ArcadeView arcade;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
 
     @Override
     public void configureFlutterEngine(FlutterEngine engine) {
@@ -89,6 +97,7 @@ public final class MainActivity extends FlutterActivity {
 
         ArcadeView(Context context) {
             web = new WebView(context);
+            web.setKeepScreenOn(true);
             web.setBackgroundColor(0xff130821);
             web.setOverScrollMode(View.OVER_SCROLL_NEVER);
             web.getSettings().setJavaScriptEnabled(true);
@@ -174,6 +183,7 @@ public final class MainActivity extends FlutterActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (arcade != null) arcade.web.onResume();
     }
 

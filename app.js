@@ -3166,7 +3166,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.23.0";
+const appVersion = "3.24.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
