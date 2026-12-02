@@ -1235,10 +1235,13 @@ function openDragonTigerArena() {
     return gain;
   });
   const winBanner = el("div","ra-win-banner");
-  const winCrown = el("span","ra-win-crown","♛ " + tr("GRAND VICTORY") + " ♛");
+  const winInner = el("div","ra-win-inner");
+  const winCrownWrap = el("div","ra-win-crown");
+  winCrownWrap.innerHTML = '<span class="ra-win-flare"></span><svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="crG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><path d="M6 34 L4 12 L20 22 L32 6 L44 22 L60 12 L58 34 Z" fill="url(#crG)" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round"/><rect x="8" y="34" width="48" height="6" rx="2.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><circle cx="32" cy="5" r="3.2" fill="#e2e8f0"/><circle cx="4" cy="11" r="2.6" fill="#e2e8f0"/><circle cx="60" cy="11" r="2.6" fill="#e2e8f0"/><circle cx="32" cy="24" r="3" fill="#3b82f6"/><circle cx="18" cy="28" r="2.3" fill="#ef4444"/><circle cx="46" cy="28" r="2.3" fill="#ef4444"/></svg><span class="ra-win-flare is-r"></span>';
   const winTitle = el("strong","",tr("YOU WIN"));
   const winSub = el("small","");
-  winBanner.append(winCrown,winTitle,winSub);
+  winInner.append(winCrownWrap,winTitle,winSub);
+  winBanner.append(winInner);
   winBanner.hidden = true;
   stage.append(header,body,footer,home,help,menu,milestones,...seatGains,winBanner);
   hubScreen.append(stage);
@@ -3166,7 +3169,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.24.0";
+const appVersion = "3.25.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
