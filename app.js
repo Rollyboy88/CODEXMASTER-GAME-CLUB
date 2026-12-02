@@ -1235,12 +1235,44 @@ function openDragonTigerArena() {
     return gain;
   });
   const winBanner = el("div","ra-win-banner");
+  const winPlaqueSvg = '<svg class="ra-win-bg" viewBox="0 0 720 420" aria-hidden="true">'
+    + '<defs>'
+    + '<linearGradient id="dtRim" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="44%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#ffffff"/><stop offset="56%" stop-color="#fde047"/><stop offset="100%" stop-color="#f97316"/></linearGradient>'
+    + '<linearGradient id="dtBg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0b2264"/><stop offset="46%" stop-color="#131942"/><stop offset="76%" stop-color="#5c2807"/><stop offset="100%" stop-color="#923d07"/></linearGradient>'
+    + '<linearGradient id="dtGloss" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="55%" stop-color="#ffffff" stop-opacity="0.02"/><stop offset="100%" stop-color="#000000" stop-opacity="0.35"/></linearGradient>'
+    + '<linearGradient id="dtCr" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient>'
+    + '<linearGradient id="dtFlL" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/><stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.9"/></linearGradient>'
+    + '<linearGradient id="dtFlR" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#fef08a" stop-opacity="0.9"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></linearGradient>'
+    + '<filter id="dtGlow" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+    + '<clipPath id="dtInClip"><polygon points="79,38 641,38 676,73 676,347 641,382 79,382 44,347 44,73"/></clipPath>'
+    + '</defs>'
+    + '<polygon points="74,30 646,30 684,68 684,352 646,390 74,390 36,352 36,68" fill="none" stroke="url(#dtRim)" stroke-width="11" filter="url(#dtGlow)"/>'
+    + '<g clip-path="url(#dtInClip)">'
+    + '<rect x="36" y="30" width="648" height="360" fill="url(#dtBg)"/>'
+    + '<g fill="#2b0f03" opacity="0.45">'
+    + '<path d="M430,35 L475,35 L425,135 L395,120 Z"/><path d="M510,35 L560,35 L485,180 L455,165 Z"/>'
+    + '<path d="M595,35 L650,35 L535,235 L505,215 Z"/><path d="M676,75 L676,135 L540,335 L505,315 Z"/>'
+    + '<path d="M676,185 L676,255 L580,385 L535,385 Z"/><path d="M676,295 L676,355 L645,385 L605,385 Z"/>'
+    + '</g>'
+    + '<rect x="36" y="30" width="648" height="360" fill="url(#dtGloss)"/>'
+    + '</g>'
+    + '<polygon points="78,36 642,36 678,72 678,348 642,384 78,384 42,348 42,72" fill="none" stroke="#e2e8f0" stroke-opacity="0.42" stroke-width="2"/>'
+    + '<ellipse cx="360" cy="30" rx="22" ry="4" fill="#ffffff" opacity="0.92"/>'
+    + '<ellipse cx="360" cy="390" rx="22" ry="4" fill="#ffffff" opacity="0.92"/>'
+    + '<rect x="175" y="76" width="136" height="3" rx="1.5" fill="url(#dtFlL)"/>'
+    + '<rect x="409" y="76" width="136" height="3" rx="1.5" fill="url(#dtFlR)"/>'
+    + '<g transform="translate(324,52) scale(1.12)">'
+    + '<path d="M6 34 L4 12 L20 22 L32 6 L44 22 L60 12 L58 34 Z" fill="url(#dtCr)" stroke="#f8fafc" stroke-width="1.8" stroke-linejoin="round"/>'
+    + '<rect x="8" y="34" width="48" height="5.5" rx="2.5" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>'
+    + '<circle cx="32" cy="5" r="3" fill="#ffffff"/><circle cx="4" cy="11" r="2.4" fill="#ffffff"/><circle cx="60" cy="11" r="2.4" fill="#ffffff"/>'
+    + '<circle cx="32" cy="24" r="3.2" fill="#3b82f6"/><circle cx="18" cy="28" r="2.4" fill="#ef4444"/><circle cx="46" cy="28" r="2.4" fill="#ef4444"/>'
+    + '</g>'
+    + '</svg>';
+  winBanner.innerHTML = winPlaqueSvg;
   const winInner = el("div","ra-win-inner");
-  const winCrownWrap = el("div","ra-win-crown");
-  winCrownWrap.innerHTML = '<span class="ra-win-flare"></span><svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="crG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><path d="M6 34 L4 12 L20 22 L32 6 L44 22 L60 12 L58 34 Z" fill="url(#crG)" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round"/><rect x="8" y="34" width="48" height="6" rx="2.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><circle cx="32" cy="5" r="3.2" fill="#e2e8f0"/><circle cx="4" cy="11" r="2.6" fill="#e2e8f0"/><circle cx="60" cy="11" r="2.6" fill="#e2e8f0"/><circle cx="32" cy="24" r="3" fill="#3b82f6"/><circle cx="18" cy="28" r="2.3" fill="#ef4444"/><circle cx="46" cy="28" r="2.3" fill="#ef4444"/></svg><span class="ra-win-flare is-r"></span>';
   const winTitle = el("strong","",tr("YOU WIN"));
   const winSub = el("small","");
-  winInner.append(winCrownWrap,winTitle,winSub);
+  winInner.append(winTitle,winSub);
   winBanner.append(winInner);
   winBanner.hidden = true;
   stage.append(header,body,footer,home,help,menu,milestones,...seatGains,winBanner);
@@ -3169,7 +3201,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.25.0";
+const appVersion = "3.26.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
