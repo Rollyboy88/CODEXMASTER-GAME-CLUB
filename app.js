@@ -846,7 +846,20 @@ function openDragonTigerArena() {
   if (featureModal.open) featureModal.close();
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
-  hubCleanup = () => {};
+  let alive = true;
+  let roundTimers = [];
+  let roundInterval = 0;
+  function clearRoundTimers() {
+    clearInterval(roundInterval);
+    roundInterval = 0;
+    while (roundTimers.length) clearTimeout(roundTimers.pop());
+  }
+  function after(fn, ms) {
+    const id = setTimeout(() => { if (alive) fn(); }, ms);
+    roundTimers.push(id);
+    return id;
+  }
+  hubCleanup = () => { alive = false; clearRoundTimers(); };
   inGameMusic = true;
   syncMusic();
   hubScreen.className = "rank-arena";
@@ -856,6 +869,7 @@ function openDragonTigerArena() {
   const symbols = ["D", "=", "T"];
   const names = ["player123z", "player82k", "player9r", "player44x", "player6m"];
   const storageKey = recordsKey() + "-rank-arena-v1";
+  const cardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="10" fill="#172554" stroke="#facc15" stroke-width="5"/><rect x="9" y="9" width="82" height="122" rx="6" fill="#1e3a8a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="70" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/><path d="M50 52 L64 70 L50 88 L36 70 Z" fill="#facc15"/></svg>');
   let history = [];
   let points = 0;
   try {
@@ -863,9 +877,13 @@ function openDragonTigerArena() {
     if (Number.isSafeInteger(saved?.points) && saved.points >= 0) points = saved.points;
     if (Array.isArray(saved?.history)) history = saved.history.filter(n => [0,1,2].includes(n)).slice(-30);
   } catch {}
-  let session = 0;
-  let answer;
-  let settled;
+  let answer = 0;
+  let drawnCards = [];
+  let phase = "betting";
+  let seconds = 12;
+  let bets = [0, 0, 0];
+  let botGuesses = [];
+  let noticeTimer = 0;
   const header = el("header","ra-hero");
   const back = button("❮", closeHubScreen);
   back.setAttribute("aria-label",tr("Return to lobby"));
@@ -897,10 +915,14 @@ function openDragonTigerArena() {
   });
   strip.append(recent,trend);
   const lanes = el("div","ra-lanes");
+  const betBadges = [];
   const picks = labels.map((label,i) => {
-    const pick = button("",() => resolve(i));
+    const pick = button("",() => placeBet(i));
     pick.className = "ra-lane ra-lane-" + i;
-    pick.append(el("strong","",tr(label)),el("span","ra-picks"));
+    const betSum = el("b","ra-bet-sum","");
+    betSum.hidden = true;
+    betBadges.push(betSum);
+    pick.append(el("strong","",tr(label)),betSum,el("span","ra-picks"));
     lanes.append(pick);
     return pick;
   });
@@ -914,6 +936,7 @@ function openDragonTigerArena() {
   const message = el("span","ra-message");
   message.setAttribute("aria-live","polite");
   const next = button(tr("Next pair"),deal);
+  next.hidden = true;
   footer.append(avatar,el("b","",profile?.name || tr("Player")),total,message,next);
   const stage = el("section","ra-stage");
   const home = button("",closeHubScreen);
@@ -921,7 +944,7 @@ function openDragonTigerArena() {
   home.setAttribute("aria-label",tr("Return to lobby"));
   const help = button("",() => {
     const popup = el("dialog","ra-popup");
-    popup.append(el("h2","",tr("Dragon Tiger")),el("p","",tr("Choose the higher card. Ace is low.") + " · +10 PTS"),button(tr("Close"),() => popup.close()));
+    popup.append(el("h2","",tr("Dragon Tiger")),el("p","",tr("Dragon vs Tiger: pick Dragon (2x), Tiger (2x), or Tie (9x). Higher card wins!")),button(tr("Close"),() => popup.close()));
     stage.append(popup);
     popup.addEventListener("close",() => popup.remove(),{once:true});
     popup.showModal();
@@ -939,75 +962,171 @@ function openDragonTigerArena() {
     const coin = button("",() => {
       selected = index;
       tokens.forEach((token,i) => token.setAttribute("aria-pressed",String(i === selected)));
-      message.textContent = value + " PTS · " + (points >= value ? tr("Unlocked") : (value - points) + " PTS " + tr("to go"));
     });
     coin.style.left = coinCenters[index] + "%";
-    coin.setAttribute("aria-label",value + " point milestone");
+    coin.setAttribute("aria-label",tr("Rs {0}",value));
     coin.setAttribute("aria-pressed",String(index === selected));
     milestones.append(coin);
     return coin;
   });
   function animateChoice(choice) {
+    const flown = stage.querySelectorAll(".ra-medal-flight");
+    if (flown.length >= 24) flown[0].remove();
     const token = el("span","ra-medal-flight");
     // Crop the actual illustrated medal from the same stage artwork.
     const diameter = 7.3;
     token.style.backgroundPosition = ((coinCenters[selected] - diameter/2) / (100-diameter)*100) + "% 98.1%";
-    const target = [27,50.8,74][choice];
+    const target = [27,50.8,74][choice] + (Math.random() - 0.5) * 6;
+    const targetTop = 58 + (Math.random() - 0.5) * 8;
     token.style.left = target + "%";
-    token.style.top = "58%";
+    token.style.top = targetTop + "%";
     stage.append(token);
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const dx = (coinCenters[selected]-target)*stage.clientWidth/100;
-      const dy = 0.325*stage.clientHeight;
+      const dy = (0.905 - targetTop / 100) * stage.clientHeight;
       token.animate([
         {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(1.35)"},
         {transform:"translate(-50%,-50%) translate("+dx*0.48+"px,"+(-0.08*stage.clientHeight)+"px) scale(1.18)",offset:0.55},
         {transform:"translate(-50%,-50%) scale(1)"}
-      ],{duration:530,easing:"ease-in-out"});
+      ],{duration:450,easing:"ease-in-out"});
     }
   }
   stage.append(header,body,footer,home,help,menu,milestones);
   hubScreen.append(stage);
+  function showStatus(text) {
+    message.textContent = text;
+  }
+  function updateLaneBets() {
+    betBadges.forEach((badge,i) => {
+      if (bets[i] > 0) {
+        badge.textContent = tr("Rs {0}", bets[i].toLocaleString());
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    });
+  }
   function renderScores() {
     renderPoints();
     recent.replaceChildren(...history.slice(-15).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
   }
+  function flipCard(card, src, alt) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      card.alt = alt;
+      card.src = src;
+      return;
+    }
+    const closeAnim = card.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:160,easing:"ease-in"});
+    closeAnim.onfinish = () => {
+      card.alt = alt;
+      card.src = src;
+      card.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:180,easing:"ease-out"});
+    };
+  }
+  function lockAndResolve() {
+    clearRoundTimers();
+    phase = "locked";
+    picks.forEach(p => { p.disabled = true; });
+    stage.classList.add("ra-locked");
+    showStatus(tr("Bet Locked"));
+    after(() => {
+      cards.forEach((card,i) => {
+        const { rank, suitName } = drawnCards[i];
+        flipCard(card,"cards/" + rank + "_of_" + suitName + ".svg",rank + " of " + suitName);
+      });
+      playTone(540, soundVolume, 0.08);
+    }, 700);
+    after(() => {
+      phase = "result";
+      const totalStaked = bets[0] + bets[1] + bets[2];
+      const mult = answer === 1 ? 9 : 2;
+      const payout = bets[answer] * mult;
+      if (payout > 0) {
+        wallet.cash += payout;
+        saveWallet();
+        points += payout;
+      }
+      botGuesses.forEach((guess,i) => {
+        if (guess === answer) botScores[i] += 10;
+        botLabels[i].textContent = botScores[i] + " PTS";
+      });
+      history.push(answer);
+      history = history.slice(-30);
+      try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
+      renderScores();
+      if (payout > 0) {
+        showStatus(tr(labels[answer]) + " · +" + tr("Rs {0}", payout.toLocaleString()));
+        playTone(880, soundVolume, 0.14);
+      } else if (totalStaked > 0) {
+        showStatus(tr(labels[answer]) + " · -" + tr("Rs {0}", totalStaked.toLocaleString()));
+      } else {
+        showStatus(tr(labels[answer]));
+      }
+      after(deal, 2600);
+    }, 1500);
+  }
   function deal() {
+    clearRoundTimers();
     const deck = shuffle(Array.from({length:52},(_,i) => i));
     const ranks = deck.slice(0,2).map(id => id % 13);
     answer = ranks[0] > ranks[1] ? 0 : ranks[0] === ranks[1] ? 1 : 2;
-    cards.forEach((card,i) => {
-      const suit = Math.floor(deck[i]/13);
-      const rank = ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"][ranks[i]];
-      const suitName = ["spades","hearts","diamonds","clubs"][suit];
-      card.alt = rank + " of " + suitName;
-      card.src = "cards/" + rank + "_of_" + suitName + ".svg";
+    drawnCards = deck.slice(0,2).map((cardId,i) => ({
+      rank: ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"][ranks[i]],
+      suitName: ["spades","hearts","diamonds","clubs"][Math.floor(cardId / 13)]
+    }));
+    cards.forEach(card => {
+      card.alt = tr("Hidden card");
+      card.src = cardBackSvg;
     });
-    stage.querySelector(".ra-medal-flight")?.remove();
-    settled = false;
+    stage.querySelectorAll(".ra-medal-flight").forEach(node => node.remove());
+    stage.classList.remove("ra-locked");
+    bets = [0, 0, 0];
+    botGuesses = names.map(() => Math.random() < 0.65 ? answer : Math.floor(Math.random() * 3));
+    phase = "betting";
+    seconds = 12;
     next.hidden = true;
     picks.forEach(p => { p.disabled = false; p.lastChild.replaceChildren(); });
-    message.textContent = tr("Higher card wins") + "  •  +10 PTS";
+    updateLaneBets();
     renderScores();
-  }
-  function resolve(choice) {
-    if (settled) return;
-    settled = true;
-    animateChoice(choice);
-    picks.forEach(p => { p.disabled = true; });
+    showStatus(tr("Betting {0}s", seconds));
     names.forEach((name,i) => {
-      const guess = Math.random() < 0.65 ? answer : Math.floor(Math.random()*3);
-      picks[guess].lastChild.append(el("small","",name));
-      if (guess === answer) botScores[i] += 10;
-      botLabels[i].textContent = botScores[i] + " PTS";
+      after(() => {
+        if (phase !== "betting") return;
+        picks[botGuesses[i]].lastChild.append(el("small","",name));
+      }, 600 + i * 550);
     });
-    if (choice === answer) { points += 10; session += 10; }
-    history.push(answer);
-    history = history.slice(-30);
-    try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
-    renderScores();
-    message.textContent = tr(labels[answer]) + (choice === answer ? " · +10 PTS" : " · +0 PTS") + " · " + tr("Session") + " " + session;
-    next.hidden = false;
+    roundInterval = setInterval(() => {
+      if (!alive || phase !== "betting") return;
+      seconds -= 1;
+      if (seconds <= 0) {
+        lockAndResolve();
+      } else if (!noticeTimer) {
+        showStatus(tr("Betting {0}s", seconds));
+      }
+    }, 1000);
+  }
+  function placeBet(choice) {
+    if (phase !== "betting") {
+      showStatus(tr("Bet Locked"));
+      return;
+    }
+    const stake = thresholds[selected];
+    if (totalRs() < stake) {
+      showStatus(tr("Insufficient balance"));
+      clearTimeout(noticeTimer);
+      noticeTimer = after(() => {
+        noticeTimer = 0;
+        if (phase === "betting") showStatus(tr("Betting {0}s", seconds));
+      }, 1100);
+      return;
+    }
+    wallet.cash -= stake;
+    saveWallet();
+    bets[choice] += stake;
+    renderPoints();
+    updateLaneBets();
+    animateChoice(choice);
+    playTone(620, soundVolume, 0.05);
   }
   deal();
 }
@@ -1747,7 +1866,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.11.0";
+const appVersion = "3.14.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

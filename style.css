@@ -432,7 +432,9 @@ dialog::backdrop{background:#070315df}
 .ra-card:first-child{left:43.3%}.ra-card:last-child{left:54.2%}
 .ra-stage .ra-pair>strong,.ra-stage .ra-seat>:not(:last-child),.ra-stage .ra-lane>strong{display:none}
 .ra-stage .ra-message,.ra-stage .ra-foot>b,.ra-stage .ra-foot>strong,.ra-seat>small:last-child{position:absolute;background:#101125;color:white;border-radius:1cqw;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.ra-stage .ra-message{left:38.9%;top:23.3%;width:22.1%;height:3.6%;font-size:1.22cqw}
+.ra-stage .ra-message{left:38.9%;top:23.3%;width:22.1%;height:3.6%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.15cqw}
+.ra-stage.ra-locked .ra-message{color:#fbbf24}
+.ra-stage.ra-locked .ra-lane{cursor:not-allowed}
 .ra-stage .ra-recent{position:absolute;left:22.4%;top:31%;width:53.4%;height:5.8%;background:#071c31;display:flex;gap:.35cqw;align-items:center;justify-content:center;border-radius:.5cqw}
 .ra-stage .ra-mark{font-size:1.2cqw;padding:.1cqw .55cqw}
 .ra-stage .ra-strip>button{position:absolute;left:75.8%;top:30%;width:5.5%;height:7%}
@@ -440,12 +442,14 @@ dialog::backdrop{background:#070315df}
 .ra-stage .ra-lane-0:is(button){left:14%;width:26%;background:transparent}
 .ra-stage .ra-lane-1:is(button){left:40.4%;width:21%;background:transparent}
 .ra-stage .ra-lane-2:is(button){left:62%;width:24%;background:transparent}
+.ra-stage .ra-bet-sum{position:relative;z-index:3;margin-bottom:.6cqw;padding:.18cqw .75cqw;border-radius:999px;background:rgba(7,19,48,.92);border:1.5px solid #ffd55a;color:#ffd55a;font-size:1.05cqw;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.ra-stage .ra-bet-sum[hidden]{display:none}
 .ra-stage .ra-picks small{font-size:.85cqw;color:white}
 .ra-stage .ra-seat>small:last-child{width:9%;height:3.3%;color:#ffe767;font-size:1.05cqw;font-weight:800}
 .ra-bot-0>small:last-child{left:3.9%;top:33.6%}.ra-bot-1>small:last-child{left:3.2%;top:56.6%}.ra-bot-2>small:last-child{left:2.7%;top:79.3%}.ra-bot-3>small:last-child{right:3.5%;top:42%}.ra-bot-4>small:last-child{right:2.6%;top:68.1%}
 .ra-stage .ra-foot>.ra-avatar{position:absolute;left:9.7%;top:83.5%;width:6.2%;height:14.4%;border-radius:50%}
-.ra-stage .ra-foot>b{left:16.2%;top:87%;width:7%;font-size:1.55cqw}
-.ra-stage .ra-foot>strong{left:23.5%;top:87.6%;width:10.5%;font-size:1.4cqw;color:#ffdc62}
+.ra-stage .ra-foot>b{left:15.9%;top:85.2%;width:8.7%;height:9.8%;display:flex;align-items:center;justify-content:center;padding:0 .35cqw;box-sizing:border-box;background:#07193c;border-radius:.8cqw;font-size:1.25cqw;z-index:1}
+.ra-stage .ra-foot>strong{left:24.8%;top:85.3%;width:12.4%;height:9.6%;display:flex;align-items:center;justify-content:center;padding:0 .45cqw;box-sizing:border-box;background:#081c45;border:1px solid #2b59a2;border-radius:999px;font-size:1.3cqw;color:#ffdc62;z-index:1}
 .ra-stage .ra-foot>button{position:absolute;left:44%;top:69%;width:13%;height:6%;font-size:1.2cqw;padding:0;background:#102645;color:white;border:1px solid cyan;border-radius:1cqw;z-index:1}
 .ra-milestones{position:absolute;left:37.8%;right:8.5%;top:83%;height:15.5%;display:grid;grid-template-columns:repeat(6,1fr)}
 .ra-stage .ra-milestones button{border-radius:50%}
