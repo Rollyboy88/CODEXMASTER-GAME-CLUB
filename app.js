@@ -269,6 +269,10 @@ function reset() {
   status.textContent = "";
 }
 function openGame(theme) {
+  if (theme === featured) {
+    openTeenPattiLobby();
+    return;
+  }
   if (theme === dragonTiger) {
     openDragonTigerArena();
     return;
@@ -341,7 +345,14 @@ dialog.addEventListener("close", () => {
     syncMusic();
   }
 });
-get("#featured-play").onclick = () => openGame(featured);
+get("#featured-play").onclick = () => openTeenPattiLobby();
+const featuredHeroEl = get(".featured");
+if (featuredHeroEl) {
+  featuredHeroEl.style.cursor = "pointer";
+  featuredHeroEl.onclick = event => {
+    if (!event.target.closest("button")) openTeenPattiLobby();
+  };
+}
 function showRecords() {
   reset();
   get("#title").textContent = tr("Personal Records");
@@ -2231,6 +2242,771 @@ function openJackpot3Patti() {
   startJpRound();
 }
 
+function openTeenPattiLobby(initialTab = "Teen Patti") {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-tplobby";
+  inGameMusic = false;
+  syncMusic();
+
+  let activeTab = initialTab;
+  const topTabs = ["Teen Patti", "AK47", "Muflis", "Pot Blind", "Zandu", "Practice"];
+  const sideModes = [
+    ["Teen Patti", "🃏", "tp-ico-green", "Teen Patti"],
+    ["Andar Bahar", "🂡", "tp-ico-purple", "Teen Patti"],
+    ["Point Rummy", "♠", "tp-ico-blue", "Teen Patti"],
+    ["Texas Hold'em", "♦", "tp-ico-violet", "Teen Patti"],
+    ["Pot Blind", "🕶", "tp-ico-pink", "Pot Blind"],
+    ["Muflis Teenpatti", "3♠", "tp-ico-crimson", "Muflis"],
+    ["AK47 Teen Patti", "AK", "tp-ico-cyan", "AK47"],
+    ["Zandu", "🤡", "tp-ico-orange", "Zandu"],
+  ];
+  const cashTables = [
+    { boot: 0.3, min: 5, best: true, players: 9760 },
+    { boot: 0.5, min: 30, best: false, players: 9312 },
+    { boot: 1, min: 100, best: false, players: 4925 },
+    { boot: 3, min: 200, best: false, players: 2302 },
+    { boot: 10, min: 500, best: false, players: 1571 },
+    { boot: 20, min: 1000, best: false, players: 743 },
+    { boot: 50, min: 2500, best: false, players: 413 },
+  ];
+  const practiceTables = [
+    { type: "AK47", boot: 1, min: 0, best: false, players: 52 },
+    { type: "Muflis", boot: 1, min: 0, best: false, players: 52 },
+    { type: "Pot Blind", boot: 1, min: 0, best: false, players: 62 },
+    { type: "Zandu", boot: 1, min: 0, best: true, players: 52 },
+  ];
+
+  const topBar = el("header", "tp-lobby-top");
+  const homeGroup = el("div", "tp-home-group");
+  const homeBtn = button("🏠", closeHubScreen);
+  homeBtn.className = "tp-home-btn";
+  homeBtn.setAttribute("aria-label", tr("Return to lobby"));
+  homeGroup.append(homeBtn, el("small", "tp-uid", `ID:${String(profile?.id || "24414271").replace(/\D/g, "").slice(0, 8) || "24414271"}`));
+
+  const walletBar = el("div", "tp-wallet-bar");
+  const balText = el("span", "tp-bal-txt", `₹${totalRs()}`);
+  const addBtn = button(tr("ADD"), () => openAddCashScreen(500, () => openTeenPattiLobby(activeTab)));
+  addBtn.className = "tp-top-add";
+  const wdBtn = button(tr("Withdraw"), () => openWithdrawScreen(() => openTeenPattiLobby(activeTab)));
+  wdBtn.className = "tp-top-wd";
+  walletBar.append(el("span", "tp-top-coin", "₹"), balText, addBtn, wdBtn);
+
+  const rightGroup = el("div", "tp-right-group");
+  const bonusBtn = button(`🏺 ${tr("Bonus")}`, () => openBonusModal());
+  bonusBtn.className = "tp-top-icon-btn";
+  const moreBtn = button(`⊞ ${tr("More")}`, () => {
+    if (!drawer.open) drawer.showModal();
+  });
+  moreBtn.className = "tp-top-icon-btn";
+  rightGroup.append(bonusBtn, moreBtn);
+  topBar.append(homeGroup, walletBar, rightGroup);
+
+  const body = el("div", "tp-lobby-body");
+  const sidebar = el("aside", "tp-side-list");
+  let activeSide = "Teen Patti";
+  const sideBtns = sideModes.map(([label, glyph, cls, targetTab]) => {
+    const b = button("", () => {
+      activeSide = label;
+      activeTab = targetTab;
+      renderAll();
+    });
+    b.className = `tp-side-tile ${cls}`;
+    b.append(el("b", "", glyph), el("span", "", label));
+    sidebar.append(b);
+    return [label, b];
+  });
+
+  const main = el("section", "tp-main-pane");
+  const tabRow = el("div", "tp-tabs");
+  const tabBtns = topTabs.map(name => {
+    const t = button(tr(name), () => {
+      activeTab = name;
+      renderAll();
+    });
+    tabRow.append(t);
+    return [name, t];
+  });
+
+  const colHead = el("div", "tp-col-head");
+  const listWrap = el("div", "tp-rows");
+  main.append(tabRow, colHead, listWrap);
+  body.append(sidebar, main);
+
+  function renderAll() {
+    balText.textContent = `₹${totalRs()}`;
+    renderPoints();
+    sideBtns.forEach(([lbl, b]) => b.classList.toggle("active", lbl === activeSide));
+    tabBtns.forEach(([name, b]) => b.classList.toggle("active", name === activeTab));
+
+    const isPractice = activeTab === "Practice";
+    colHead.className = isPractice ? "tp-col-head is-practice" : "tp-col-head";
+    colHead.replaceChildren(
+      ...(isPractice ? [el("span", "", tr("Type"))] : []),
+      el("span", "", tr("Boot")),
+      el("span", "", tr("Min Buyin")),
+      el("span", "", ""),
+      el("span", "", tr("Online Players")),
+      el("span", "", tr("Join"))
+    );
+
+    const rows = isPractice ? practiceTables : cashTables;
+    listWrap.replaceChildren(...rows.map(row => {
+      const card = el("div", isPractice ? "tp-row is-practice" : "tp-row");
+      const modeName = isPractice ? row.type : activeTab;
+      const canJoin = isPractice || totalRs() >= row.min;
+      const badge = row.best ? el("span", "tp-best-badge", `👑 ${tr("Best Match")}`) : el("span", "", "");
+      const joinBtn = button(canJoin ? tr("Play Now") : tr("Add Cash"), () => {
+        if (canJoin) {
+          openTeenPattiTable({ mode: modeName, boot: row.boot, minBuyin: row.min, isPractice });
+        } else {
+          openAddCashScreen(row.min, () => openTeenPattiLobby(activeTab));
+        }
+      });
+      joinBtn.className = canJoin ? (row.best ? "tp-join-btn best" : "tp-join-btn play") : "tp-join-btn add";
+      card.append(
+        ...(isPractice ? [el("strong", "tp-r-type", modeName)] : []),
+        el("strong", "tp-r-boot", `₹${row.boot}`),
+        el("span", "tp-r-min", `₹${row.min}`),
+        badge,
+        el("span", "tp-r-online", `👥 ${row.players}`),
+        joinBtn
+      );
+      return card;
+    }));
+  }
+
+  hubScreen.replaceChildren(topBar, body);
+  hubScreen.hidden = false;
+  renderAll();
+}
+
+function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isPractice = false } = {}) {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = () => openTeenPattiLobby(isPractice ? "Practice" : mode);
+  hubScreen.className = "hub-tptable";
+  inGameMusic = true;
+  syncMusic();
+
+  const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
+  const suitNames = ["spades", "hearts", "diamonds", "clubs"];
+  const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
+  const tpCardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="8" fill="#ffffff"/><rect x="6" y="6" width="88" height="128" rx="5" fill="#b91c1c"/><rect x="11" y="11" width="78" height="118" rx="3" fill="none" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="50" cy="70" r="18" fill="#991b1b" stroke="#fde68a" stroke-width="2"/><path d="M50 54 L61 70 L50 86 L39 70 Z" fill="#fde68a"/></svg>');
+  const oppNames = [
+    "player_kaZzc", "player_xlpsL", "Jignesh Ka Ejai", "Vinay Kashyap",
+    "Pric Hi", "Akash M Chetre", "RahatAli", "player_z57mP", "Aarav_99", "Dev_88"
+  ];
+  const fmtRs = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, "");
+  };
+
+  let alive = true;
+  const timers = [];
+  const after = (fn, ms) => {
+    const id = setTimeout(() => { if (alive) fn(); }, ms);
+    timers.push(id);
+    return id;
+  };
+  const clearAllTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
+  hubCleanup = () => { alive = false; clearAllTimers(); };
+
+  let practiceCash = 100;
+  const getCash = () => isPractice ? practiceCash : totalRs();
+  const addCash = delta => {
+    if (isPractice) {
+      practiceCash = Math.max(0, Math.round((practiceCash + delta) * 100) / 100);
+    } else {
+      wallet.cash = Math.max(0, Math.round((wallet.cash + delta) * 100) / 100);
+      saveWallet();
+      renderPoints();
+    }
+  };
+
+  let pot = 0;
+  let roundUnit = boot;
+  let myRoundSpent = 0;
+  let activeHand = false;
+  let roundsPlayed = 0;
+  let dealerIdx = 2;
+  let turnIdx = 2;
+  let userSeen = false;
+  let rewardClaimed = false;
+  let seats = [];
+  let deck = [];
+
+  function rankValue(r) { return r === 0 ? 14 : r + 1; }
+  function scoreCombo3(c3) {
+    const vals = c3.map(c => rankValue(c.r)).sort((a, b) => b - a);
+    const sameSuit = c3[0].s === c3[1].s && c3[1].s === c3[2].s;
+    const isTrail = vals[0] === vals[1] && vals[1] === vals[2];
+    const isSeq = (vals[0] - 1 === vals[1] && vals[1] - 1 === vals[2]) || (vals[0] === 14 && vals[1] === 3 && vals[2] === 2);
+    const seqTop = vals[0] === 14 && vals[1] === 3 && vals[2] === 2 ? 3 : vals[0];
+    let cat = 1;
+    let label = "High card";
+    if (isTrail) { cat = 6; label = "Trail"; }
+    else if (sameSuit && isSeq) { cat = 5; label = "Pure Seq"; }
+    else if (isSeq) { cat = 4; label = "Sequence"; }
+    else if (sameSuit) { cat = 3; label = "Color"; }
+    else if (vals[0] === vals[1] || vals[1] === vals[2]) { cat = 2; label = "Pair"; }
+    const kickers = cat === 2 ? (vals[0] === vals[1] ? [vals[0], vals[2], 0] : [vals[1], vals[0], 0]) : (isSeq ? [seqTop, 0, 0] : vals);
+    const score = cat * 1e6 + kickers[0] * 1e4 + kickers[1] * 100 + kickers[2];
+    return { score, label, cat };
+  }
+  function evalTpHand(cards3) {
+    const isAk47 = mode === "AK47" || mode === "Zandu";
+    const isJoker = c => (mode === "AK47" && [0, 12, 3, 6].includes(c.r)) || (mode === "Zandu" && c.r === 10);
+    if (isAk47 && cards3.some(isJoker)) {
+      let best = scoreCombo3(cards3);
+      const jIdxs = cards3.map((c, idx) => isJoker(c) ? idx : -1).filter(x => x >= 0);
+      if (jIdxs.length >= 2) return { score: 6141414, label: "Trail", cat: 6 };
+      const j = jIdxs[0];
+      for (let r = 0; r < 13; r++) {
+        for (let s = 0; s < 4; s++) {
+          const copy = cards3.map((c, idx) => idx === j ? { r, s } : c);
+          const cand = scoreCombo3(copy);
+          if (cand.score > best.score) best = cand;
+        }
+      }
+      return best;
+    }
+    return scoreCombo3(cards3);
+  }
+  function compareHands(a, b) {
+    return mode === "Muflis" ? (b.score - a.score) : (a.score - b.score);
+  }
+
+  // Top HUD
+  const topHud = el("div", "tp-tbl-top");
+  const leftHud = el("div", "tp-tbl-left");
+  const backHudBtn = button("‹", () => requestExit(closeHubScreen));
+  backHudBtn.className = "tp-round-btn";
+  const menuHudBtn = button("☰", () => openTableDrawer());
+  menuHudBtn.className = "tp-round-btn";
+  const ticker = el("div", "tp-ticker", `[player_Vdk3H] ${tr("winning")} [₹10,450] • ${mode}`);
+  const addTopBtn = button(tr("ADD"), () => openAddCashScreen(500, () => openTeenPattiTable({ mode, boot, minBuyin, isPractice })));
+  addTopBtn.className = "tp-tbl-add";
+  leftHud.append(backHudBtn, menuHudBtn);
+  topHud.append(leftHud, ticker, addTopBtn);
+
+  // Mission badge
+  const missionEl = el("div", "tp-mission");
+  missionEl.append(el("b", "", "₹500"), el("span", "", "0/2"));
+
+  // Oval Table
+  const felt = el("div", "tp-felt");
+  const dealerZone = el("div", "tp-dealer");
+  const dealerAv = el("span", "avatar-sprite tp-dealer-av");
+  applyAvatar(dealerAv, { avatarIndex: 10 });
+  const potPill = el("div", "tp-pot-pill");
+  const potText = el("b", "", "0");
+  potPill.append(el("span", "tp-top-coin", "₹"), potText);
+  dealerZone.append(dealerAv, potPill);
+  const watermark = el("div", "tp-watermark", `TEEN PATTI${mode !== "Teen Patti" ? " · " + mode : ""}`);
+  const bannerNote = el("div", "tp-start-note");
+  bannerNote.hidden = true;
+
+  const seatEls = [];
+  const meEls = {};
+  const seatPosClasses = ["tp-seat-tl", "tp-seat-bl", "tp-seat-me", "tp-seat-br", "tp-seat-tr"];
+  const myCardEls = [];
+  const seeBtn = button(tr("See"), () => {
+    if (!activeHand || userSeen || mode === "Pot Blind") return;
+    userSeen = true;
+    seats[2].seen = true;
+    seeBtn.hidden = true;
+    revealMyCards();
+    updateControls();
+  });
+  seeBtn.className = "tp-see-btn";
+
+  for (let i = 0; i < 5; i++) {
+    const box = el("div", `tp-seat ${seatPosClasses[i]}`);
+    if (i === 2) {
+      const cardFan = el("div", "tp-my-cards");
+      for (let c = 0; c < 3; c++) {
+        const im = document.createElement("img");
+        im.className = "tp-card-img";
+        im.src = tpCardBackSvg;
+        im.alt = tr("Hidden card");
+        myCardEls.push(im);
+        cardFan.append(im);
+      }
+      cardFan.append(seeBtn);
+      const rankPill = el("div", "tp-rank-pill");
+      rankPill.hidden = true;
+      const chipTag = el("div", "tp-bet-chip");
+      chipTag.hidden = true;
+      const cardRow = el("div", "tp-me-plate");
+      const av = el("span", "avatar-sprite tp-seat-av");
+      applyAvatar(av);
+      const info = el("div", "tp-me-info");
+      const bal = el("strong", "tp-me-cash", fmtRs(getCash()));
+      const nm = el("small", "", profile?.name || tr("Player"));
+      info.append(bal, nm);
+      cardRow.append(av, info);
+      box.append(chipTag, cardFan, rankPill, cardRow);
+      meEls.box = box;
+      meEls.rankPill = rankPill;
+      meEls.chipTag = chipTag;
+      meEls.bal = bal;
+      meEls.nm = nm;
+    } else {
+      const av = el("span", "avatar-sprite tp-seat-av");
+      const nameEl = el("div", "tp-opp-name");
+      const statusPill = el("div", "tp-opp-status");
+      statusPill.hidden = true;
+      const actionTxt = el("div", "tp-opp-act");
+      actionTxt.hidden = true;
+      const betPill = el("div", "tp-bet-chip");
+      betPill.hidden = true;
+      const cardsMini = el("div", "tp-opp-cards");
+      const miniImgs = [0, 1, 2].map(() => {
+        const im = document.createElement("img");
+        im.src = tpCardBackSvg;
+        im.alt = tr("Hidden card");
+        cardsMini.append(im);
+        return im;
+      });
+      const dTag = el("span", "tp-d-chip", "D");
+      dTag.hidden = true;
+      box.append(av, nameEl, statusPill, actionTxt, betPill, cardsMini, dTag);
+      seatEls[i] = { box, av, nameEl, statusPill, actionTxt, betPill, miniImgs, dTag };
+    }
+    felt.append(box);
+  }
+
+  // Bottom action buttons
+  const ctrlBar = el("div", "tp-ctrl-bar");
+  const packBtn = button(tr("Pack"), () => playerAction("pack"));
+  packBtn.className = "tp-btn-pack";
+  const showBtn = button(tr("Show"), () => playerAction("show"));
+  showBtn.className = "tp-btn-show";
+  const chaalBtn = button(tr("Chaal"), () => playerAction("chaal", 1));
+  chaalBtn.className = "tp-btn-chaal";
+  const chaal2Btn = button(tr("Chaal x2"), () => playerAction("chaal", 2));
+  chaal2Btn.className = "tp-btn-chaal";
+  ctrlBar.append(packBtn, showBtn, chaalBtn, chaal2Btn);
+
+  // Slide drawer menu
+  const sideMenu = el("div", "tp-side-menu");
+  sideMenu.hidden = true;
+  sideMenu.append(
+    button(`≡ ${tr("Menu")}`, () => { sideMenu.hidden = true; }),
+    button(`ⓘ ${tr("How to play")}`, () => {
+      sideMenu.hidden = true;
+      showSimplePopup(tr("How to play"), `${tr("Trail > Pure Seq > Sequence > Color > Pair > High card.")} ${tr("Blind bets cost half of Seen bets.")}`);
+    }),
+    button(`⚙ ${tr("Settings")}`, () => {
+      sideMenu.hidden = true;
+      openTpSettings();
+    }),
+    button(`⇄ ${tr("Switch table")}`, () => {
+      sideMenu.hidden = true;
+      clearAllTimers();
+      initSeats();
+      startHand();
+    }),
+    button(`↪ ${tr("Exit to lobby")}`, () => {
+      sideMenu.hidden = true;
+      requestExit(() => openTeenPattiLobby(isPractice ? "Practice" : mode));
+    })
+  );
+  function openTableDrawer() {
+    sideMenu.hidden = !sideMenu.hidden;
+  }
+
+  function showSimplePopup(title, bodyTxt) {
+    const p = el("dialog", "ra-popup tp-notice-dlg");
+    p.append(el("h2", "", title), el("p", "", bodyTxt), button(tr("Close"), () => p.close()));
+    hubScreen.append(p);
+    p.addEventListener("close", () => p.remove(), { once: true });
+    p.showModal();
+  }
+
+  function openTpSettings() {
+    const p = el("dialog", "ra-popup ra-settings-popup");
+    const h = el("div", "ra-trend-head");
+    const cx = button("✕", () => p.close());
+    cx.className = "ra-trend-close";
+    h.append(el("h2", "", tr("Settings")), cx);
+    const wrap = el("div", "ra-settings-body");
+    for (const [lbl, ico, isOn, setFn] of [
+      ["Sound", "🔊", () => soundVolume > 0, on => { soundVolume = on ? 45 : 0; store("codexmaster-sound", soundVolume); }],
+      ["Music", "♫", () => musicVolume > 0, on => { musicVolume = on ? 60 : 0; store("codexmaster-music", musicVolume); syncMusic(); }]
+    ]) {
+      const row = el("div", "ra-set-row");
+      row.append(el("strong", "", `${ico} ${tr(lbl)}`));
+      const grp = el("div", "ra-set-btns");
+      const bOn = button(tr("On"), () => { setFn(true); bOn.classList.add("active"); bOff.classList.remove("active"); });
+      const bOff = button(tr("Off"), () => { setFn(false); bOff.classList.add("active"); bOn.classList.remove("active"); });
+      bOn.classList.toggle("active", isOn());
+      bOff.classList.toggle("active", !isOn());
+      grp.append(bOn, bOff);
+      row.append(grp);
+      wrap.append(row);
+    }
+    p.append(h, wrap);
+    hubScreen.append(p);
+    p.addEventListener("close", () => p.remove(), { once: true });
+    p.showModal();
+  }
+
+  function requestExit(onConfirm) {
+    if (!activeHand || myRoundSpent <= 0 || seats[2]?.packed || isPractice) {
+      onConfirm();
+      return;
+    }
+    const p = el("dialog", "tp-notice-modal");
+    p.append(
+      el("h2", "", tr("Notice")),
+      el("p", "", tr("You will lost ₹{0}. Are you sure you want to leave the table?", fmtRs(myRoundSpent))),
+      (() => {
+        const row = el("div", "tp-notice-btns");
+        const ref = button(tr("Refuse"), () => p.close());
+        ref.className = "tp-btn-refuse";
+        const agr = button(tr("Agree"), () => { p.close(); onConfirm(); });
+        agr.className = "tp-btn-agree";
+        row.append(ref, agr);
+        return row;
+      })()
+    );
+    hubScreen.append(p);
+    p.addEventListener("close", () => p.remove(), { once: true });
+    p.showModal();
+  }
+
+  // VS Show & 5-card reward overlay
+  const vsOverlay = el("div", "tp-vs-overlay");
+  vsOverlay.hidden = true;
+  const rewardOverlay = el("div", "tp-reward-overlay");
+  rewardOverlay.hidden = true;
+
+  felt.append(dealerZone, watermark, bannerNote, vsOverlay, rewardOverlay);
+  hubScreen.replaceChildren(topHud, missionEl, felt, ctrlBar, sideMenu);
+  hubScreen.hidden = false;
+
+  function initSeats() {
+    const pickedNames = shuffle([...oppNames]).slice(0, 4);
+    const pickedAvs = shuffle(Array.from({ length: 12 }, (_, k) => k)).slice(0, 4);
+    seats = [0, 1, 2, 3, 4].map(idx => {
+      if (idx === 2) {
+        return { idx, name: profile?.name || tr("You"), isMe: true, cards: [], seen: false, packed: false, betShown: 0 };
+      }
+      const oIdx = idx > 2 ? idx - 1 : idx;
+      return { idx, name: pickedNames[oIdx], av: pickedAvs[oIdx], isMe: false, cards: [], seen: false, packed: false, betShown: 0 };
+    });
+    seats.forEach((s, i) => {
+      if (s.isMe) return;
+      applyAvatar(seatEls[i].av, { avatarIndex: s.av });
+      seatEls[i].nameEl.textContent = s.name;
+    });
+  }
+
+  function revealMyCards() {
+    if (!seats[2]?.cards?.length) return;
+    seats[2].cards.forEach((c, idx) => {
+      myCardEls[idx].src = cardSvgPath(c.r, c.s);
+      myCardEls[idx].alt = `${rankNames[c.r]} of ${suitNames[c.s]}`;
+    });
+    const res = evalTpHand(seats[2].cards);
+    meEls.rankPill.textContent = tr(res.label);
+    meEls.rankPill.hidden = false;
+  }
+
+  function refreshTableUi() {
+    potText.textContent = fmtRs(pot);
+    meEls.bal.textContent = fmtRs(getCash());
+    seats.forEach((s, i) => {
+      const activeTurn = activeHand && turnIdx === i && !s.packed;
+      if (s.isMe) {
+        meEls.box.classList.toggle("is-turn", activeTurn);
+        meEls.box.classList.toggle("is-packed", s.packed);
+        meEls.chipTag.hidden = s.betShown <= 0;
+        meEls.chipTag.textContent = `🪙 ${fmtRs(s.betShown)}`;
+      } else {
+        const ui = seatEls[i];
+        ui.box.classList.toggle("is-turn", activeTurn);
+        ui.box.classList.toggle("is-packed", s.packed);
+        ui.dTag.hidden = dealerIdx !== i;
+        ui.statusPill.hidden = false;
+        ui.statusPill.className = "tp-opp-status" + (s.packed ? " is-pack" : s.seen ? " is-seen" : " is-blind");
+        ui.statusPill.textContent = s.packed ? tr("Packed") : s.seen ? tr("SEEN") : tr("Blind");
+        ui.betPill.hidden = s.betShown <= 0;
+        ui.betPill.textContent = `🪙 ${fmtRs(s.betShown)}`;
+      }
+    });
+  }
+
+  function myBetUnit(mult = 1) {
+    const raw = userSeen ? roundUnit : Math.max(boot, Math.round((roundUnit / 2) * 100) / 100);
+    return Math.round(raw * mult * 100) / 100;
+  }
+
+  function activeSeats() {
+    return seats.filter(s => !s.packed);
+  }
+
+  function updateControls() {
+    const myTurn = activeHand && turnIdx === 2 && !seats[2].packed;
+    const remCount = activeSeats().length;
+    const b1 = myBetUnit(1);
+    const b2 = myBetUnit(2);
+    packBtn.disabled = !myTurn;
+    chaalBtn.disabled = !myTurn;
+    chaal2Btn.disabled = !myTurn;
+    showBtn.disabled = !myTurn || remCount > 2;
+    showBtn.textContent = remCount <= 2 ? `${tr("Show")} ${fmtRs(b1)}` : tr("Side Show");
+    chaalBtn.textContent = `${userSeen ? tr("Chaal") : tr("Blind")} ${fmtRs(b1)}`;
+    chaal2Btn.textContent = `${userSeen ? tr("Chaal x2") : tr("Blind x2")} ${fmtRs(b2)}`;
+    seeBtn.hidden = !activeHand || userSeen || seats[2].packed || mode === "Pot Blind";
+  }
+
+  function nextActiveIndex(fromIdx) {
+    for (let step = 1; step <= 5; step++) {
+      const idx = (fromIdx + step) % 5;
+      if (!seats[idx].packed) return idx;
+    }
+    return fromIdx;
+  }
+
+  function advanceTurn() {
+    refreshTableUi();
+    updateControls();
+    const aliveList = activeSeats();
+    if (aliveList.length <= 1) {
+      finishHand(aliveList[0]?.idx ?? 2, false);
+      return;
+    }
+    if (pot >= boot * 24) {
+      finishHand(null, true);
+      return;
+    }
+    turnIdx = nextActiveIndex(turnIdx);
+    refreshTableUi();
+    updateControls();
+    if (turnIdx !== 2) {
+      after(() => runOppTurn(turnIdx), 850 + Math.floor(Math.random() * 550));
+    }
+  }
+
+  function runOppTurn(idx) {
+    if (!activeHand || turnIdx !== idx) return;
+    const s = seats[idx];
+    const hand = evalTpHand(s.cards);
+    const ui = seatEls[idx];
+    if (!s.seen && mode !== "Pot Blind" && Math.random() < 0.45) {
+      s.seen = true;
+    }
+    const rem = activeSeats().length;
+    if (rem === 2 && Math.random() < 0.32 && pot >= boot * 5) {
+      const stake = Math.round((s.seen ? roundUnit : Math.max(boot, roundUnit / 2)) * 100) / 100;
+      pot = Math.round((pot + stake) * 100) / 100;
+      s.betShown = stake;
+      playCoinDrop();
+      ui.actionTxt.textContent = tr("Show");
+      ui.actionTxt.hidden = false;
+      finishHand(null, true);
+      return;
+    }
+    const packChance = hand.cat <= 1 ? (pot > boot * 7 ? 0.42 : 0.18) : 0.05;
+    if (rem > 2 && Math.random() < packChance) {
+      s.packed = true;
+      ui.actionTxt.hidden = true;
+      advanceTurn();
+      return;
+    }
+    const doubleUp = hand.cat >= 2 && Math.random() < 0.28;
+    if (doubleUp) roundUnit = Math.min(boot * 8, Math.round(roundUnit * 2 * 100) / 100);
+    const pay = Math.round((s.seen ? roundUnit : Math.max(boot, roundUnit / 2)) * 100) / 100;
+    pot = Math.round((pot + pay) * 100) / 100;
+    s.betShown = pay;
+    playCoinDrop();
+    ui.actionTxt.textContent = `${s.seen ? (doubleUp ? tr("Chaal x2") : tr("Chaal")) : tr("Blind")}`;
+    ui.actionTxt.hidden = false;
+    advanceTurn();
+  }
+
+  function playerAction(type, mult = 1) {
+    if (!activeHand || turnIdx !== 2 || seats[2].packed) return;
+    if (type === "pack") {
+      seats[2].packed = true;
+      seeBtn.hidden = true;
+      advanceTurn();
+      return;
+    }
+    const cost = myBetUnit(type === "show" ? 1 : mult);
+    if (!isPractice && getCash() < cost) {
+      openAddCashScreen(Math.ceil(cost), () => openTeenPattiTable({ mode, boot, minBuyin, isPractice }));
+      return;
+    }
+    addCash(-cost);
+    myRoundSpent = Math.round((myRoundSpent + cost) * 100) / 100;
+    pot = Math.round((pot + cost) * 100) / 100;
+    seats[2].betShown = cost;
+    if (mult === 2) roundUnit = Math.min(boot * 8, Math.round(roundUnit * 2 * 100) / 100);
+    playCoinDrop();
+    if (type === "show") {
+      finishHand(null, true);
+    } else {
+      advanceTurn();
+    }
+  }
+
+  function finishHand(forcedWinnerIdx, isShowdown) {
+    activeHand = false;
+    seeBtn.hidden = true;
+    updateControls();
+
+    const contenders = activeSeats();
+    let winner = contenders[0] || seats[2];
+    if (forcedWinnerIdx !== null && seats[forcedWinnerIdx]) {
+      winner = seats[forcedWinnerIdx];
+    } else {
+      for (const s of contenders) {
+        if (compareHands(evalTpHand(s.cards), evalTpHand(winner.cards)) > 0) winner = s;
+      }
+    }
+
+    if (isShowdown) {
+      revealMyCards();
+      const opp = contenders.find(s => !s.isMe) || seats.find(s => !s.isMe && s.cards.length);
+      if (opp && !seats[2].packed) {
+        const myEval = evalTpHand(seats[2].cards);
+        const oppEval = evalTpHand(opp.cards);
+        const userWon = winner.idx === 2;
+        vsOverlay.replaceChildren();
+        const cardSide = (s, ev, isWin) => {
+          const d = el("div", "tp-vs-side");
+          d.append(el("b", "", s.isMe ? tr("You") : s.name));
+          const row = el("div", "tp-vs-cards");
+          s.cards.forEach(c => {
+            const im = document.createElement("img");
+            im.src = cardSvgPath(c.r, c.s);
+            row.append(im);
+          });
+          d.append(row, el("span", "tp-vs-cat", tr(ev.label)), el("em", isWin ? "is-win" : "is-lose", isWin ? tr("WIN") : tr("LOSE")));
+          return d;
+        };
+        vsOverlay.append(cardSide(seats[2], myEval, userWon), el("strong", "tp-vs-bolt", "VS"), cardSide(opp, oppEval, !userWon));
+        vsOverlay.hidden = false;
+        after(() => { vsOverlay.hidden = true; }, 1900);
+      }
+    }
+
+    if (winner.idx === 2) {
+      addCash(pot);
+      playTone(880, soundVolume, 0.16);
+      ticker.textContent = `[${profile?.name || tr("You")}] ${tr("winning")} [₹${fmtRs(pot)}] • ${mode}`;
+    } else {
+      ticker.textContent = `[${winner.name}] ${tr("winning")} [₹${fmtRs(pot)}] • ${mode}`;
+    }
+    roundsPlayed += 1;
+    missionEl.lastChild.textContent = `${Math.min(2, roundsPlayed)}/2`;
+
+    after(() => {
+      showRewardCards();
+    }, isShowdown ? 2000 : 750);
+  }
+
+  function showRewardCards() {
+    rewardClaimed = false;
+    rewardOverlay.replaceChildren(el("div", "tp-rew-title", tr("Click to choose a reward")));
+    const grid = el("div", "tp-rew-grid");
+    const vals = shuffle([1.05, 2.59, 3.56, 4.46, 5.85].map(v => Math.round(v * Math.max(1, boot) * 100) / 100));
+    const cardEls = vals.map((amt, idx) => {
+      const card = button("", () => {
+        if (rewardClaimed) return;
+        rewardClaimed = true;
+        addCash(amt);
+        meEls.bal.textContent = fmtRs(getCash());
+        playTone(880, soundVolume, 0.14);
+        vals.forEach((v, j) => {
+          cardEls[j].classList.add("revealed");
+          if (j === idx) cardEls[j].classList.add("picked");
+          cardEls[j].textContent = `₹${fmtRs(v)}`;
+        });
+        rewardOverlay.firstChild.textContent = `${tr("YOU WIN")} +₹${fmtRs(amt)} • ${tr("Click to close")}`;
+        after(() => {
+          rewardOverlay.hidden = true;
+          bannerNote.textContent = tr("The game will start in 2 seconds");
+          bannerNote.hidden = false;
+          after(() => { bannerNote.hidden = true; startHand(); }, 1800);
+        }, 1200);
+      });
+      card.className = "tp-rew-card";
+      card.textContent = "₹";
+      grid.append(card);
+      return card;
+    });
+    rewardOverlay.append(grid);
+    rewardOverlay.hidden = false;
+    after(() => {
+      if (!rewardClaimed) {
+        cardEls[2].click();
+      }
+    }, 3200);
+  }
+
+  function startHand() {
+    clearAllTimers();
+    vsOverlay.hidden = true;
+    rewardOverlay.hidden = true;
+    bannerNote.hidden = true;
+    activeHand = true;
+    userSeen = false;
+    myRoundSpent = 0;
+    roundUnit = boot;
+    pot = 0;
+    dealerIdx = (dealerIdx + 1) % 5;
+    deck = [];
+    for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
+    deck = shuffle(deck);
+
+    if (!isPractice && getCash() < boot) {
+      addCash(Math.max(5, boot * 10));
+    }
+
+    seats.forEach((s, i) => {
+      s.cards = deck.slice(i * 3, i * 3 + 3);
+      s.seen = false;
+      s.packed = false;
+      s.betShown = boot;
+      pot = Math.round((pot + boot) * 100) / 100;
+      if (s.isMe) {
+        addCash(-boot);
+        myRoundSpent = boot;
+      } else {
+        seatEls[i].actionTxt.hidden = true;
+      }
+    });
+    myCardEls.forEach(im => {
+      im.src = tpCardBackSvg;
+      im.alt = tr("Hidden card");
+    });
+    meEls.rankPill.hidden = true;
+    seeBtn.hidden = mode === "Pot Blind";
+    turnIdx = nextActiveIndex(dealerIdx);
+    playCoinDrop();
+    refreshTableUi();
+    updateControls();
+    if (turnIdx !== 2) {
+      after(() => runOppTurn(turnIdx), 900);
+    }
+  }
+
+  initSeats();
+  startHand();
+}
+
 get("#add-points").onclick = () => openAddCashScreen(500);
 get("#footer-add").onclick = () => openAddCashScreen(500);
 get("#withdraw-points").onclick = () => openWithdrawScreen(null);
@@ -2287,7 +3063,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.20.0";
+const appVersion = "3.21.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
