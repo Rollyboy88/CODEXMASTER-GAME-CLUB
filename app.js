@@ -874,7 +874,7 @@ function openDragonTigerArena() {
   const left = el("aside","ra-seats"), right = el("aside","ra-seats");
   const botScores = names.map(() => 0);
   const botLabels = names.map((name,i) => {
-    const seat = el("div","ra-seat");
+    const seat = el("div","ra-seat ra-bot-" + i);
     const portrait = el("span","avatar-sprite ra-avatar");
     applyAvatar(portrait,{avatarIndex:[1,6,9,4,11][i]});
     const score = el("small","","0 PTS");
@@ -911,10 +911,34 @@ function openDragonTigerArena() {
   message.setAttribute("aria-live","polite");
   const next = button(tr("Next pair"),deal);
   footer.append(avatar,el("b","",profile?.name || tr("Player")),total,message,next);
-  hubScreen.append(header,body,footer);
+  const stage = el("section","ra-stage");
+  const home = button("",closeHubScreen);
+  home.className = "ra-home";
+  home.setAttribute("aria-label",tr("Return to lobby"));
+  const help = button("",() => {
+    const popup = el("dialog","ra-popup");
+    popup.append(el("h2","",tr("Dragon Tiger")),el("p","",tr("Choose the higher card. Ace is low.") + " · +10 PTS"),button(tr("Close"),() => popup.close()));
+    stage.append(popup);
+    popup.addEventListener("close",() => popup.remove(),{once:true});
+    popup.showModal();
+  });
+  help.className = "ra-info";
+  help.setAttribute("aria-label",tr("Rules"));
+  const menu = button("",() => trend.click());
+  menu.className = "ra-menu";
+  menu.setAttribute("aria-label",tr("Round history"));
+  const milestones = el("div","ra-milestones");
+  const thresholds = [50,100,500,1000,2000,5000];
+  thresholds.forEach(value => {
+    const coin = button("",() => { message.textContent = value + " PTS · " + (points >= value ? tr("Unlocked") : (value - points) + " PTS " + tr("to go")); });
+    coin.setAttribute("aria-label",value + " point milestone");
+    milestones.append(coin);
+  });
+  stage.append(header,body,footer,home,help,menu,milestones);
+  hubScreen.append(stage);
   function renderScores() {
     total.textContent = "★ " + points + " PTS";
-    recent.replaceChildren(...history.slice(-10).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
+    recent.replaceChildren(...history.slice(-15).map(n => el("b","ra-mark ra-lane-" + n,symbols[n])));
   }
   function deal() {
     const deck = shuffle(Array.from({length:52},(_,i) => i));
@@ -928,7 +952,7 @@ function openDragonTigerArena() {
     settled = false;
     next.hidden = true;
     picks.forEach(p => { p.disabled = false; p.lastChild.replaceChildren(); });
-    message.textContent = tr("Choose the higher card. Ace is low.") + " · +10 PTS";
+    message.textContent = tr("Higher card wins") + "  •  +10 PTS";
     renderScores();
   }
   function resolve(choice) {

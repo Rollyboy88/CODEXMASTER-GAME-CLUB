@@ -418,3 +418,34 @@ dialog::backdrop{background:#070315df}
 .ra-picks{flex-flow:row wrap;gap:2px;justify-content:center}.ra-picks small{background:#20163c;color:#ffdf91;font-size:clamp(9px,1.8vmin,15px)}
 .ra-foot{padding:4px 2vw;background:#081933}.ra-foot strong{color:#ffe07d;white-space:nowrap}.ra-message{flex:1;text-align:center}.ra-foot button[hidden]{display:none}
 .ra-popup{max-width:min(480px,90vw);border:2px solid #35dcff;border-radius:18px;padding:18px;background:#15173b;color:white}.ra-popup::backdrop{background:#08071cbb}
+
+/* Coordinates are percentages of the 1860 x 845 illustrated landscape stage. */
+#hub-screen.rank-arena{display:grid;place-items:center;grid-template:1fr/1fr;padding:0;background:#09041b}
+.ra-stage{position:relative;width:min(100vw,220.118vh);aspect-ratio:1860/845;container-type:inline-size;background:url("dt-stage.jpg") center/100% 100% no-repeat}
+.ra-stage :is(.ra-hero,.ra-pair,.ra-body,.ra-seats,.ra-seat,.ra-table,.ra-strip,.ra-lanes,.ra-foot){display:contents}
+.ra-stage button{cursor:pointer}
+.ra-stage :is(.ra-hero>button,.ra-home,.ra-info,.ra-menu,.ra-strip>button,.ra-lane,.ra-milestones button){background:transparent;color:transparent;border:0;box-shadow:none;padding:0;min-width:0;min-height:0}
+.ra-stage button:focus-visible{outline:2px solid gold;outline-offset:-2px}
+.ra-stage :is(.ra-hero>button,.ra-home,.ra-info,.ra-menu){position:absolute;top:0;width:5%;height:9%}
+.ra-stage .ra-hero>button{left:2.8%}.ra-home{left:8.2%}.ra-info{right:6.8%}.ra-menu{right:1%}
+.ra-stage .ra-card{position:absolute;top:9%;height:13%;width:4.2%;border-radius:.45cqw;display:grid;place-items:center;background:#fff;font:800 1.9cqw Georgia;text-shadow:none;padding:0}
+.ra-card:first-child{left:43.3%}.ra-card:last-child{left:54.2%}
+.ra-stage .ra-pair>strong,.ra-stage .ra-seat>:not(:last-child),.ra-stage .ra-lane>strong{display:none}
+.ra-stage .ra-message,.ra-stage .ra-foot>b,.ra-stage .ra-foot>strong,.ra-seat>small:last-child{position:absolute;background:#101125;color:white;border-radius:1cqw;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ra-stage .ra-message{left:38.9%;top:23.3%;width:22.1%;height:3.6%;font-size:1.22cqw}
+.ra-stage .ra-recent{position:absolute;left:22.4%;top:31%;width:53.4%;height:5.8%;background:#071c31;display:flex;gap:.35cqw;align-items:center;justify-content:center;border-radius:.5cqw}
+.ra-stage .ra-mark{font-size:1.2cqw;padding:.1cqw .55cqw}
+.ra-stage .ra-strip>button{position:absolute;left:75.8%;top:30%;width:5.5%;height:7%}
+.ra-stage .ra-lane{position:absolute;top:39%;height:40%;display:flex;justify-content:flex-end;padding-bottom:1%;border-radius:2cqw}
+.ra-stage .ra-lane-0:is(button){left:14%;width:26%;background:transparent}
+.ra-stage .ra-lane-1:is(button){left:40.4%;width:21%;background:transparent}
+.ra-stage .ra-lane-2:is(button){left:62%;width:24%;background:transparent}
+.ra-stage .ra-picks small{font-size:.85cqw;color:white}
+.ra-stage .ra-seat>small:last-child{width:9%;height:3.3%;color:#ffe767;font-size:1.05cqw;font-weight:800}
+.ra-bot-0>small:last-child{left:3.9%;top:33.6%}.ra-bot-1>small:last-child{left:3.2%;top:56.6%}.ra-bot-2>small:last-child{left:2.7%;top:79.3%}.ra-bot-3>small:last-child{right:3.5%;top:42%}.ra-bot-4>small:last-child{right:2.6%;top:68.1%}
+.ra-stage .ra-foot>.ra-avatar{position:absolute;left:9.7%;top:83.5%;width:6.2%;height:14.4%;border-radius:50%}
+.ra-stage .ra-foot>b{left:16.2%;top:87%;width:7%;font-size:1.55cqw}
+.ra-stage .ra-foot>strong{left:23.5%;top:87.6%;width:10.5%;font-size:1.4cqw;color:#ffdc62}
+.ra-stage .ra-foot>button{position:absolute;left:44%;top:69%;width:13%;height:6%;font-size:1.2cqw;padding:0;background:#102645;color:white;border:1px solid cyan;border-radius:1cqw;z-index:1}
+.ra-milestones{position:absolute;left:37.8%;right:8.5%;top:83%;height:15.5%;display:grid;grid-template-columns:repeat(6,1fr)}
+.ra-stage .ra-milestones button{border-radius:50%}
