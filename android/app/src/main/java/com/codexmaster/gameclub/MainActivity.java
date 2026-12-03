@@ -131,6 +131,12 @@ public final class MainActivity extends FlutterActivity {
                         mime = "image/png";
                     } else if (file.matches("^chicken_road/[a-z0-9_]+\\.gif$")) {
                         mime = "image/gif";
+                    } else if (file.matches("^chicken_road/[a-z0-9_]+\\.webp$")) {
+                        mime = "image/webp";
+                    } else if (file.matches("^chicken_road/[a-z0-9_]+\\.jpg$")) {
+                        mime = "image/jpeg";
+                    } else if (file.matches("^chicken_road/[a-z0-9_]+\\.wav$")) {
+                        mime = "audio/wav";
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
