@@ -258,7 +258,7 @@ const hindi = {
   "PICK A TILE":"टाइल चुनें", "Cash Out +₹{0} · Score {1}":"कैश आउट +₹{0} · स्कोर {1}",
   "Car Roulette":"कार रूलेट", "Chicken Road":"चिकन रोड", "Winner":"विजेता", "Lucky":"लकी",
   "Easy":"आसान", "Medium":"मध्यम", "Hard":"कठिन", "Hardcore":"हार्डकोर",
-  "Bet":"दांव", "Difficulty":"कठिनाई", "PLAY":"खेलें", "GO":"आगे बढ़ें",
+  "Bet":"दांव", "Difficulty":"कठिनाई", "START LEVEL":"लेवल चुनें", "DIFFICULTY":"कठिनाई", "SCORE":"स्कोर", "PLAY":"खेलें", "GO":"आगे बढ़ें",
   "Spinning...":"स्पिन हो रहा है...", "Place your bets!":"अपना दांव लगाएँ!",
   "Clear Bets":"दांव साफ़ करें", "Repeat Last Bet":"पिछला दांव दोहराएँ",
   "Rebet":"दोहराएँ", "Chat":"चैट", "SPIN NOW":"अभी स्पिन",
