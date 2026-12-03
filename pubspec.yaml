@@ -39,3 +39,17 @@ flutter:
     - teen_patti/
     - chicken_road/
     - cards/
+    - andar_bahar/
+    - andar_bahar/background/
+    - andar_bahar/cards/
+    - andar_bahar/deck/
+    - andar_bahar/effects/
+    - andar_bahar/footer/
+    - andar_bahar/header/
+    - andar_bahar/labels/
+    - andar_bahar/layers/
+    - andar_bahar/milestones/
+    - andar_bahar/nav/
+    - andar_bahar/portraits/
+    - andar_bahar/seats/
+    - andar_bahar/table/

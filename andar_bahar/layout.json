@@ -1,0 +1,350 @@
+{
+  "canvas": [
+    1672,
+    941
+  ],
+  "xywh": {
+    "table/whole_table": [
+      16,
+      269,
+      1645,
+      672
+    ],
+    "seats/riya": [
+      99,
+      171,
+      273,
+      235
+    ],
+    "seats/aman": [
+      7,
+      392,
+      289,
+      272
+    ],
+    "seats/neha": [
+      1317,
+      171,
+      278,
+      235
+    ],
+    "seats/dev": [
+      1382,
+      391,
+      284,
+      265
+    ],
+    "nav/back": [
+      37,
+      24,
+      122,
+      108
+    ],
+    "nav/add": [
+      1275,
+      37,
+      257,
+      89
+    ],
+    "nav/settings": [
+      1542,
+      36,
+      103,
+      94
+    ],
+    "header/title": [
+      513,
+      3,
+      637,
+      179
+    ],
+    "header/players_1031": [
+      512,
+      147,
+      132,
+      120
+    ],
+    "header/timer": [
+      640,
+      161,
+      424,
+      83
+    ],
+    "deck/stack_with_tray": [
+      1097,
+      149,
+      247,
+      118
+    ],
+    "deck/card_back": [
+      1110,
+      149,
+      195,
+      79
+    ],
+    "deck/tray": [
+      1098,
+      230,
+      245,
+      35
+    ],
+    "header/clock": [
+      699,
+      174,
+      63,
+      61
+    ],
+    "header/count": [
+      539,
+      215,
+      79,
+      35
+    ],
+    "header/group_icon": [
+      546,
+      173,
+      68,
+      44
+    ],
+    "header/timer_digits": [
+      785,
+      173,
+      193,
+      57
+    ],
+    "cards/andar_ace_clubs": [
+      495,
+      377,
+      159,
+      159
+    ],
+    "cards/game_ace_hearts": [
+      777,
+      371,
+      125,
+      154
+    ],
+    "cards/bahar_two_diamonds": [
+      1026,
+      351,
+      164,
+      185
+    ],
+    "table/match": [
+      501,
+      330,
+      167,
+      44
+    ],
+    "table/andar_amount": [
+      419,
+      546,
+      275,
+      52
+    ],
+    "table/bahar_amount": [
+      993,
+      546,
+      264,
+      53
+    ],
+    "footer/local_panel": [
+      63,
+      723,
+      427,
+      145
+    ],
+    "footer/local_avatar": [
+      60,
+      720,
+      155,
+      152
+    ],
+    "footer/local_name": [
+      220,
+      753,
+      212,
+      43
+    ],
+    "footer/local_balance": [
+      221,
+      796,
+      225,
+      41
+    ],
+    "footer/milestone_heading": [
+      632,
+      650,
+      547,
+      64
+    ],
+    "footer/bottom_bar": [
+      20,
+      645,
+      1634,
+      294
+    ],
+    "seats/riya_nameplate": [
+      145,
+      322,
+      225,
+      79
+    ],
+    "seats/riya_name": [
+      182,
+      327,
+      152,
+      35
+    ],
+    "seats/riya_balance": [
+      182,
+      362,
+      153,
+      31
+    ],
+    "seats/aman_nameplate": [
+      54,
+      564,
+      243,
+      78
+    ],
+    "seats/aman_name": [
+      91,
+      569,
+      170,
+      35
+    ],
+    "seats/aman_balance": [
+      91,
+      604,
+      171,
+      30
+    ],
+    "seats/neha_nameplate": [
+      1319,
+      321,
+      238,
+      80
+    ],
+    "seats/neha_name": [
+      1356,
+      326,
+      165,
+      35
+    ],
+    "seats/neha_balance": [
+      1356,
+      361,
+      166,
+      32
+    ],
+    "seats/dev_nameplate": [
+      1381,
+      564,
+      244,
+      78
+    ],
+    "seats/dev_name": [
+      1418,
+      569,
+      171,
+      35
+    ],
+    "seats/dev_balance": [
+      1418,
+      604,
+      172,
+      30
+    ],
+    "portraits/riya": [
+      157,
+      173,
+      189,
+      184
+    ],
+    "portraits/aman": [
+      65,
+      394,
+      208,
+      206
+    ],
+    "portraits/neha": [
+      1346,
+      173,
+      190,
+      184
+    ],
+    "portraits/dev": [
+      1398,
+      393,
+      209,
+      207
+    ],
+    "table/andar_panel": [
+      347,
+      287,
+      404,
+      323
+    ],
+    "table/game_panel": [
+      724,
+      287,
+      226,
+      323
+    ],
+    "table/bahar_panel": [
+      922,
+      286,
+      405,
+      324
+    ],
+    "labels/andar": [
+      463,
+      288,
+      258,
+      45
+    ],
+    "labels/game": [
+      776,
+      290,
+      115,
+      73
+    ],
+    "labels/bahar": [
+      964,
+      286,
+      271,
+      58
+    ],
+    "milestones/20": [
+      544,
+      707,
+      184,
+      180
+    ],
+    "milestones/50": [
+      741,
+      707,
+      184,
+      180
+    ],
+    "milestones/100": [
+      931,
+      707,
+      184,
+      180
+    ],
+    "milestones/500": [
+      1130,
+      707,
+      184,
+      180
+    ],
+    "milestones/1000": [
+      1328,
+      707,
+      184,
+      180
+    ]
+  }
+}

@@ -344,6 +344,10 @@ function openGame(theme) {
     openChickenRoadArena();
     return;
   }
+  if (theme[0] === "Andar Bahar") {
+    openAndarBaharArena();
+    return;
+  }
   inGameMusic = true;
   syncMusic();
   if (!dialog.open) dialog.showModal();
@@ -2495,6 +2499,10 @@ function openTeenPattiLobby(initialTab = "Teen Patti") {
       onlineCell.append(mkTpImg("ico_players.png", "tp-online-ico"), el("b", "", row.players.toLocaleString("en-IN")));
 
       const joinBtn = button("", () => {
+        if (modeName === "Andar Bahar") {
+          openAndarBaharArena(() => openTeenPattiLobby(activeTab));
+          return;
+        }
         if (canJoin) {
           openTeenPattiTable({ mode: modeName, boot: row.boot, minBuyin: row.min, isPractice });
         } else {
@@ -4934,11 +4942,28 @@ function openChickenRoadArena() {
   const canvas = el("div", "ck-canvas");
   canvas.append(mkImg("chicken_road/jungle_road.jpg", "ck-bg-road"));
 
-  // Animated WebP jungle scenery layers (swaying trees, canopy leaves, falling leaves)
+  // Animated dappled sunlight + canopy shadow shimmer on sunlit road areas
+  const sunLayer = el("div", "ck-sun-layer");
+  for (const pos of ["is-tl", "is-tc", "is-bl", "is-br"]) {
+    const spot = el("div", `ck-sun-spot ${pos}`);
+    sunLayer.append(spot);
+  }
+  for (const [mx, my, delay] of [
+    [25, 16, 0], [31, 20, -1.4],
+    [24, 64, -0.7], [30, 72, -2.1], [34, 61, -3.0],
+    [73, 63, -1.1], [79, 71, -2.5]
+  ]) {
+    const mote = el("span", "ck-sun-mote");
+    mote.style.left = `${mx}%`;
+    mote.style.top = `${my}%`;
+    mote.style.animationDelay = `${delay}s`;
+    sunLayer.append(mote);
+  }
+  canvas.append(sunLayer);
+
+  // Animated WebP jungle scenery layers (left tree canopy & falling leaf)
   canvas.append(
     mkImg("chicken_road/tree_sway.webp", "ck-anim ck-tree-l"),
-    mkImg("chicken_road/leaves_sway.webp", "ck-anim ck-leaves-c"),
-    mkImg("chicken_road/leaves_sway.webp", "ck-anim ck-leaves-r"),
     mkImg("chicken_road/leaf_fall.webp", "ck-anim ck-leaf-fall")
   );
 
@@ -5277,6 +5302,456 @@ function openChickenRoadArena() {
   hubScreen.replaceChildren(canvas);
   hubScreen.hidden = false;
   syncUi();
+}
+
+function openAndarBaharArena(backFn = null) {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = backFn;
+  hubScreen.className = "hub-andar-bahar";
+  inGameMusic = true;
+  syncMusic();
+  try { window.CodexTts?.setPortrait?.(false); } catch {}
+
+  let alive = true;
+  const timers = [];
+  const intervals = [];
+  const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  const every = (fn, ms) => { const id = setInterval(() => { if (alive) fn(); }, ms); intervals.push(id); return id; };
+  hubCleanup = () => {
+    alive = false;
+    timers.forEach(clearTimeout);
+    intervals.forEach(clearInterval);
+  };
+
+  const mkImg = (src, cls) => {
+    const im = document.createElement("img");
+    im.src = src;
+    im.alt = "";
+    im.draggable = false;
+    if (cls) im.className = cls;
+    return im;
+  };
+  const fmtAmt = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "").replace(/0$/, "");
+  };
+
+  const ranks = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
+  const suits = ["spades", "hearts", "diamonds", "clubs"];
+  const buildDeck = () => {
+    const d = [];
+    for (const r of ranks) for (const s of suits) d.push({ rank: r, suit: s });
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  };
+  const cardSrc = c => `cards/${c.rank}_of_${c.suit}.svg`;
+
+  const bots = [
+    { id: "riya", name: "Riya", bal: 850,  x: 15.5, y: 31.0 },
+    { id: "aman", name: "Aman", bal: 1400, x: 10.5, y: 56.5 },
+    { id: "neha", name: "Neha", bal: 975,  x: 86.0, y: 31.0 },
+    { id: "dev",  name: "Dev",  bal: 1650, x: 89.8, y: 56.5 }
+  ];
+  const chipValues = [20, 50, 100, 500, 1000];
+  const chipXs = { 20: 38.0, 50: 49.8, 100: 61.2, 500: 73.1, 1000: 84.9 };
+
+  let onlineCount = 1031;
+  let activeChip = 100;
+  let phase = "betting"; // betting | dealing | result
+  let timeLeft = 12;
+  let deck = [];
+  let gameCard = null;
+  let andarCards = [];
+  let baharCards = [];
+  let winSide = null;
+  let myBets = { andar: 0, bahar: 0 };
+  let poolTotals = { andar: 0, bahar: 0 };
+  let botBets = [];
+  let roundTickId = null;
+
+  const stage = el("div", "ab-stage");
+  stage.append(mkImg("andar_bahar/layers/foreground.png", "ab-fg"));
+
+  // Top navigation hitboxes matching layout.json
+  const backBtn = button("", closeHubScreen);
+  backBtn.className = "ab-hit-btn ab-back-hit";
+  backBtn.setAttribute("aria-label", tr("Return to lobby"));
+
+  const addBtn = button("", () => openAddCashScreen(500, () => openAndarBaharArena(backFn)));
+  addBtn.className = "ab-hit-btn ab-add-hit";
+  addBtn.setAttribute("aria-label", tr("Add Cash"));
+
+  const setBtn = button("", openAbSettings);
+  setBtn.className = "ab-hit-btn ab-set-hit";
+  setBtn.setAttribute("aria-label", tr("Settings"));
+
+  // Header live online count + timer masks
+  const onlineMask = el("div", "ab-online-mask");
+  const onlineVal = el("strong", "", String(onlineCount));
+  onlineMask.append(onlineVal);
+
+  const timerMask = el("div", "ab-timer-mask");
+  const timerVal = el("strong", "", "00:12");
+  timerMask.append(timerVal);
+
+  // Bot seat balance masks
+  const botEls = Object.fromEntries(bots.map(b => {
+    const box = el("div", `ab-seat-bal is-${b.id}`);
+    const lbl = el("span", "", `Balance: ${b.bal.toLocaleString("en-IN")}`);
+    box.append(lbl);
+    stage.append(box);
+    return [b.id, { box, lbl, bot: b }];
+  }));
+
+  // Local player name & balance masks
+  const localNameMask = el("div", "ab-local-name");
+  const localNameEl = el("strong", "", profile?.name || tr("Local Guest"));
+  localNameMask.append(localNameEl);
+
+  const localBalMask = el("div", "ab-local-bal");
+  const localBalEl = el("strong", "", `Balance: ₹${fmtAmt(totalRs())}`);
+  localBalMask.append(localBalEl);
+
+  // Table felt masks & interactive betting panels
+  const andarMask = el("div", "ab-felt-mask is-andar");
+  const gameMask = el("div", "ab-felt-mask is-game");
+  const baharMask = el("div", "ab-felt-mask is-bahar");
+
+  const andarZone = button("", () => placeBet("andar"));
+  andarZone.className = "ab-side-zone is-andar";
+  andarZone.setAttribute("aria-label", "Andar");
+
+  const baharZone = button("", () => placeBet("bahar"));
+  baharZone.className = "ab-side-zone is-bahar";
+  baharZone.setAttribute("aria-label", "Bahar");
+
+  const andarMatch = el("div", "ab-match-badge is-andar");
+  andarMatch.hidden = true;
+  andarMatch.append(mkImg("andar_bahar/effects/match_glow.webp"));
+
+  const baharMatch = el("div", "ab-match-badge is-bahar");
+  baharMatch.hidden = true;
+  baharMatch.append(mkImg("andar_bahar/effects/match_glow.webp"));
+
+  const andarCardSlot = el("div", "ab-card-slot is-andar");
+  const gameCardSlot = el("div", "ab-card-slot is-game");
+  const baharCardSlot = el("div", "ab-card-slot is-bahar");
+
+  const andarAmtMask = el("div", "ab-amt-mask is-andar");
+  const andarAmtVal = el("span", "ab-amt-val", "0");
+  andarAmtMask.append(el("span", "ab-amt-star", "★"), andarAmtVal);
+
+  const baharAmtMask = el("div", "ab-amt-mask is-bahar");
+  const baharAmtVal = el("span", "ab-amt-val", "0");
+  baharAmtMask.append(el("span", "ab-amt-star", "★"), baharAmtVal);
+
+  const andarMyBet = el("div", "ab-my-bet is-andar");
+  andarMyBet.hidden = true;
+  const baharMyBet = el("div", "ab-my-bet is-bahar");
+  baharMyBet.hidden = true;
+
+  // 5 selectable milestone chips (20, 50, 100, 500, 1000)
+  const chipBtns = chipValues.map(val => {
+    const b = button("", () => {
+      activeChip = val;
+      playTone(540, soundVolume, 0.04);
+      syncChips();
+    });
+    b.className = `ab-chip-btn is-${val}`;
+    b.setAttribute("aria-label", `Bet ${val}`);
+    stage.append(b);
+    return [val, b];
+  });
+
+  const flyLayer = el("div", "ab-fly-layer");
+  const bannerToast = el("div", "ab-banner-toast");
+  bannerToast.hidden = true;
+
+  function showBanner(msg, isWin = false, ms = 2400) {
+    bannerToast.textContent = msg;
+    bannerToast.classList.toggle("is-win", isWin);
+    bannerToast.hidden = false;
+    after(() => { bannerToast.hidden = true; }, ms);
+  }
+
+  function syncChips() {
+    for (const [val, b] of chipBtns) {
+      b.classList.toggle("is-active", val === activeChip);
+    }
+  }
+
+  function renderSlotCards(slot, cards, side) {
+    if (!cards.length) {
+      const ph = el("div", "ab-card-empty", phase === "betting" ? tr("BET") : "");
+      slot.replaceChildren(ph);
+      return;
+    }
+    const trail = cards.length > 1 ? [el("div", "ab-card-trail")] : [];
+    const topCard = cards[cards.length - 1];
+    const cardEl = el("div", `ab-card${side === "andar" ? " is-andar-tilt" : side === "bahar" ? " is-bahar-tilt" : ""}`);
+    if (winSide && winSide === side && topCard.rank === gameCard?.rank) {
+      cardEl.classList.add("is-win");
+    }
+    cardEl.append(mkImg(cardSrc(topCard)));
+    slot.replaceChildren(...trail, cardEl);
+  }
+
+  function syncUi() {
+    onlineVal.textContent = String(onlineCount);
+    localNameEl.textContent = profile?.name || tr("Local Guest");
+    localBalEl.textContent = `Balance: ₹${fmtAmt(totalRs())}`;
+    for (const b of bots) {
+      botEls[b.id].lbl.textContent = `Balance: ${Math.max(0, Math.round(b.bal)).toLocaleString("en-IN")}`;
+    }
+
+    timerMask.classList.toggle("is-urgent", phase === "betting" && timeLeft <= 3);
+    timerMask.classList.toggle("is-dealing", phase !== "betting");
+    if (phase === "betting") {
+      timerVal.textContent = `00:${String(timeLeft).padStart(2, "0")}`;
+    } else if (phase === "dealing") {
+      timerVal.textContent = tr("DEALING");
+    } else {
+      timerVal.textContent = winSide === "andar" ? "ANDAR" : "BAHAR";
+    }
+
+    andarZone.classList.toggle("is-disabled", phase !== "betting");
+    baharZone.classList.toggle("is-disabled", phase !== "betting");
+    andarZone.classList.toggle("is-win", winSide === "andar");
+    baharZone.classList.toggle("is-win", winSide === "bahar");
+
+    andarMatch.hidden = winSide !== "andar";
+    baharMatch.hidden = winSide !== "bahar";
+
+    andarAmtVal.textContent = poolTotals.andar.toLocaleString("en-IN");
+    baharAmtVal.textContent = poolTotals.bahar.toLocaleString("en-IN");
+
+    andarMyBet.hidden = myBets.andar <= 0;
+    if (myBets.andar > 0) andarMyBet.textContent = `${tr("You")}: ₹${fmtAmt(myBets.andar)}`;
+    baharMyBet.hidden = myBets.bahar <= 0;
+    if (myBets.bahar > 0) baharMyBet.textContent = `${tr("You")}: ₹${fmtAmt(myBets.bahar)}`;
+
+    renderSlotCards(gameCardSlot, gameCard ? [gameCard] : [], "game");
+    renderSlotCards(andarCardSlot, andarCards, "andar");
+    renderSlotCards(baharCardSlot, baharCards, "bahar");
+  }
+
+  function flyChip(fromX, fromY, side, val) {
+    const toX = side === "andar" ? 33 + (Math.random() - 0.5) * 8 : 67 + (Math.random() - 0.5) * 8;
+    const toY = 48 + (Math.random() - 0.5) * 8;
+    const chip = el("div", "ab-fly-chip", String(val));
+    chip.style.left = `${fromX}%`;
+    chip.style.top = `${fromY}%`;
+    flyLayer.append(chip);
+    const anim = chip.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${toX - fromX}cqw), calc(-50% + ${(toY - fromY) * 0.5628}cqw)) scale(.82)`, opacity: 0.95 }
+      ],
+      { duration: 360, easing: "cubic-bezier(.22,.82,.28,1)", fill: "forwards" }
+    );
+    anim.onfinish = () => chip.remove();
+  }
+
+  function flyCardFromDeck(side, onLand) {
+    const toX = side === "andar" ? 34.35 : side === "bahar" ? 66.35 : 50.22;
+    const toY = side === "andar" ? 48.45 : side === "bahar" ? 46.85 : 47.55;
+    const fc = el("div", "ab-fly-card");
+    fc.style.left = "71%";
+    fc.style.top = "20%";
+    fc.append(mkImg("andar_bahar/deck/card_back.png"));
+    flyLayer.append(fc);
+    const dx = toX - 71;
+    const dy = toY - 20;
+    const anim = fc.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(.75) rotate(-10deg)", opacity: 0.95 },
+        { transform: `translate(calc(-50% + ${dx}cqw), calc(-50% + ${dy * 0.5628}cqw)) scale(1.02) rotate(0deg)`, opacity: 1 }
+      ],
+      { duration: 240, easing: "cubic-bezier(.2,.86,.3,1)", fill: "forwards" }
+    );
+    anim.onfinish = () => {
+      fc.remove();
+      if (alive) onLand();
+    };
+  }
+
+  function placeBet(side) {
+    if (phase !== "betting") {
+      showBanner(tr("Wait for next round"));
+      return;
+    }
+    if (totalRs() < activeChip) {
+      playTone(180, soundVolume, 0.14);
+      showBanner(tr("Insufficient balance — tap + ADD."));
+      return;
+    }
+    wallet.cash = Math.max(0, Math.round((wallet.cash - activeChip) * 100) / 100);
+    saveWallet();
+    renderPoints();
+    myBets[side] += activeChip;
+    poolTotals[side] += activeChip;
+    playCoinDrop();
+    flyChip(chipXs[activeChip] ?? 61.2, 84, side, activeChip);
+    syncUi();
+  }
+
+  function spawnBotBet() {
+    if (!alive || phase !== "betting") return;
+    const b = bots[Math.floor(Math.random() * bots.length)];
+    const side = Math.random() < 0.5 ? "andar" : "bahar";
+    const amt = [20, 50, 100, 100, 500][Math.floor(Math.random() * 5)];
+    if (b.bal < amt) b.bal += 1200;
+    b.bal -= amt;
+    poolTotals[side] += amt;
+    botBets.push({ bot: b, side, amt });
+    flyChip(b.x, b.y, side, amt);
+    const pop = el("div", "ab-seat-pop", `${side === "andar" ? "A" : "B"} ₹${amt}`);
+    pop.style.left = `${b.x}%`;
+    pop.style.top = `${b.y - 4}%`;
+    stage.append(pop);
+    after(() => pop.remove(), 1100);
+    syncUi();
+  }
+
+  function finishRound(matchedSide) {
+    phase = "result";
+    winSide = matchedSide;
+    const myWin = myBets[matchedSide] * 2;
+    if (myWin > 0) {
+      wallet.cash = Math.round((wallet.cash + myWin) * 100) / 100;
+      saveWallet();
+      renderPoints();
+      playDiamondSfx();
+      playCoinDrop();
+      showBanner(`${matchedSide.toUpperCase()} MATCH · +₹${fmtAmt(myWin)}`, true, 3000);
+    } else {
+      const lost = myBets.andar + myBets.bahar;
+      if (lost > 0) playTone(210, soundVolume, 0.16);
+      showBanner(`${matchedSide.toUpperCase()} ${tr("MATCH")}!`, false, 2600);
+    }
+    for (const entry of botBets) {
+      if (entry.side === matchedSide) entry.bot.bal += entry.amt * 2;
+    }
+    syncUi();
+    after(startRound, 3200);
+  }
+
+  function dealNextCard(side) {
+    if (!alive || phase !== "dealing") return;
+    if (!deck.length) deck = buildDeck();
+    const nextCard = deck.pop();
+    playTone(360, soundVolume, 0.04);
+    flyCardFromDeck(side, () => {
+      if (phase !== "dealing") return;
+      if (side === "andar") andarCards.push(nextCard);
+      else baharCards.push(nextCard);
+      if (nextCard.rank === gameCard.rank) {
+        finishRound(side);
+        return;
+      }
+      syncUi();
+      after(() => dealNextCard(side === "andar" ? "bahar" : "andar"), 420);
+    });
+  }
+
+  function startDealing() {
+    if (!alive) return;
+    phase = "dealing";
+    syncUi();
+    // Classic Andar Bahar: black Game Card starts on Andar, red starts on Bahar
+    const firstSide = (gameCard.suit === "spades" || gameCard.suit === "clubs") ? "andar" : "bahar";
+    after(() => dealNextCard(firstSide), 320);
+  }
+
+  function startRound() {
+    if (!alive) return;
+    if (roundTickId) { clearInterval(roundTickId); roundTickId = null; }
+    phase = "betting";
+    timeLeft = 12;
+    deck = buildDeck();
+    gameCard = deck.pop();
+    andarCards = [];
+    baharCards = [];
+    winSide = null;
+    myBets = { andar: 0, bahar: 0 };
+    poolTotals = { andar: 0, bahar: 0 };
+    botBets = [];
+    onlineCount = Math.max(980, Math.min(1190, onlineCount + Math.floor(Math.random() * 11) - 5));
+    syncUi();
+    flyCardFromDeck("game", () => syncUi());
+
+    // Initial crowd bets so table feels alive immediately
+    after(spawnBotBet, 450);
+    after(spawnBotBet, 950);
+
+    roundTickId = every(() => {
+      if (phase !== "betting") return;
+      timeLeft--;
+      if (timeLeft <= 3 && timeLeft > 0) playTone(760, soundVolume, 0.04);
+      if (Math.random() < 0.7) spawnBotBet();
+      if (timeLeft <= 0) {
+        clearInterval(roundTickId);
+        roundTickId = null;
+        startDealing();
+      } else {
+        syncUi();
+      }
+    }, 1000);
+  }
+
+  function openAbSettings() {
+    const p = el("dialog", "ra-popup ra-settings-popup");
+    const h = el("div", "ra-trend-head");
+    const cx = button("✕", () => p.close());
+    cx.className = "ra-trend-close";
+    h.append(el("h2", "", tr("Settings")), cx);
+    const wrap = el("div", "ra-settings-body");
+    for (const [lbl, ico, isOn, setFn] of [
+      ["Sound", "🔊", () => soundVolume > 0, on => { soundVolume = on ? 45 : 0; store("codexmaster-sound", soundVolume); }],
+      ["Music", "♫", () => musicVolume > 0, on => { musicVolume = on ? 60 : 0; store("codexmaster-music", musicVolume); syncMusic(); }]
+    ]) {
+      const row = el("div", "ra-set-row");
+      row.append(el("strong", "", `${ico} ${tr(lbl)}`));
+      const grp = el("div", "ra-set-btns");
+      const bOn = button(tr("On"), () => { setFn(true); bOn.classList.add("active"); bOff.classList.remove("active"); });
+      const bOff = button(tr("Off"), () => { setFn(false); bOff.classList.add("active"); bOn.classList.remove("active"); });
+      bOn.classList.toggle("active", isOn());
+      bOff.classList.toggle("active", !isOn());
+      grp.append(bOn, bOff);
+      row.append(grp);
+      wrap.append(row);
+    }
+    const bExit = button(tr("Return to lobby"), () => { p.close(); closeHubScreen(); });
+    wrap.append(bExit);
+    p.append(h, wrap);
+    hubScreen.append(p);
+    p.addEventListener("close", () => p.remove(), { once: true });
+    p.showModal();
+  }
+
+  stage.append(
+    backBtn, addBtn, setBtn,
+    onlineMask, timerMask,
+    localNameMask, localBalMask,
+    andarMask, gameMask, baharMask,
+    andarCardSlot, gameCardSlot, baharCardSlot,
+    andarMatch, baharMatch,
+    andarAmtMask, baharAmtMask,
+    andarMyBet, baharMyBet,
+    andarZone, baharZone,
+    flyLayer, bannerToast
+  );
+  hubScreen.replaceChildren(stage);
+  hubScreen.hidden = false;
+  syncChips();
+  startRound();
 }
 
 get("#add-points").onclick = () => openAddCashScreen(500);
