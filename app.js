@@ -5312,7 +5312,7 @@ function openAndarBaharArena(backFn = null) {
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = backFn;
   hubScreen.className = "hub-andar-bahar";
-  inGameMusic = true;
+  inGameMusic = "none";
   syncMusic();
   try { window.CodexTts?.setPortrait?.(false); } catch {}
 
@@ -5353,16 +5353,37 @@ function openAndarBaharArena(backFn = null) {
   };
   const cardSrc = c => `cards/${c.rank}_of_${c.suit}.svg`;
 
-  const bots = [
-    { id: "riya", name: "Riya", bal: 850,  x: 15.5, y: 31.0 },
-    { id: "aman", name: "Aman", bal: 1400, x: 10.5, y: 56.5 },
-    { id: "neha", name: "Neha", bal: 975,  x: 86.0, y: 31.0 },
-    { id: "dev",  name: "Dev",  bal: 1650, x: 89.8, y: 56.5 }
+  const seatCoords = [
+    { id: "riya", x: 15.5, y: 31.0 },
+    { id: "aman", x: 10.5, y: 56.5 },
+    { id: "neha", x: 86.0, y: 31.0 },
+    { id: "dev",  x: 89.8, y: 56.5 }
   ];
+  const randBal = () => 550 + Math.floor(Math.random() * 2450);
+  const botPool = [
+    { name: "Riya",        av: "andar_bahar/portraits/riya.png" },
+    { name: "Aman",        av: "andar_bahar/portraits/aman.png" },
+    { name: "Neha",        av: "andar_bahar/portraits/neha.png" },
+    { name: "Dev",         av: "andar_bahar/portraits/dev.png" },
+    { name: "Karan_VIP",   avIdx: 2 },
+    { name: "Priya_Luck",  av: "car_roulette/avatar_2.png" },
+    { name: "Mr Lalit",    av: "car_roulette/avatar_3.png" },
+    { name: "Arjun_88",    avIdx: 8 },
+    { name: "Simran_K",    avIdx: 10 },
+    { name: "Rohan_Boss",  avIdx: 6 },
+    { name: "Ram Prasad",  av: "teen_patti/av_ram_prasad.png" },
+    { name: "Rahul_R",     av: "teen_patti/av_rahul_rathod.png" },
+    { name: "player_qzc",  av: "car_roulette/avatar_7.png" },
+    { name: "Vikram_Pro",  avIdx: 4 },
+    { name: "Ananya_77",   avIdx: 3 },
+    { name: "Aryan_99",    avIdx: 11 }
+  ].map(b => ({ ...b, bal: randBal() }));
+  const seatPlayers = [...botPool].sort(() => Math.random() - 0.5).slice(0, 4);
+
   const chipValues = [20, 50, 100, 500, 1000];
   const chipXs = { 20: 38.0, 50: 49.8, 100: 61.2, 500: 73.1, 1000: 84.9 };
 
-  let onlineCount = 1031;
+  let onlineCount = 890 + Math.floor(Math.random() * 320);
   let activeChip = 100;
   let phase = "betting"; // betting | dealing | result
   let timeLeft = 12;
@@ -5375,6 +5396,7 @@ function openAndarBaharArena(backFn = null) {
   let poolTotals = { andar: 0, bahar: 0 };
   let botBets = [];
   let roundTickId = null;
+  let isFirstRound = true;
 
   const stage = el("div", "ab-stage");
   stage.append(mkImg("andar_bahar/layers/foreground.png", "ab-fg"));
@@ -5401,14 +5423,50 @@ function openAndarBaharArena(backFn = null) {
   const timerVal = el("strong", "", "00:12");
   timerMask.append(timerVal);
 
-  // Bot seat balance masks
-  const botEls = Object.fromEntries(bots.map(b => {
-    const box = el("div", `ab-seat-bal is-${b.id}`);
-    const lbl = el("span", "", `Balance: ${b.bal.toLocaleString("en-IN")}`);
-    box.append(lbl);
-    stage.append(box);
-    return [b.id, { box, lbl, bot: b }];
-  }));
+  // Dynamic rotating player seats (avatar, name, live balance)
+  const seatSlots = seatCoords.map((coord, idx) => {
+    const avBox = el("div", `ab-seat-av is-${coord.id}`);
+    const avImg = mkImg("", "");
+    const avSpr = el("span", "avatar-sprite");
+    avBox.append(avImg, avSpr);
+    const nmBox = el("div", `ab-seat-name is-${coord.id}`);
+    const nmLbl = el("span", "", "");
+    nmBox.append(nmLbl);
+    const balBox = el("div", `ab-seat-bal is-${coord.id}`);
+    const balLbl = el("span", "", "");
+    balBox.append(balLbl);
+    stage.append(avBox, nmBox, balBox);
+    return { coord, idx, avImg, avSpr, nmLbl, balLbl };
+  });
+
+  function renderSeatSlot(slot) {
+    const pl = seatPlayers[slot.idx];
+    if (pl.av) {
+      slot.avImg.src = pl.av;
+      slot.avImg.hidden = false;
+      slot.avSpr.hidden = true;
+    } else {
+      slot.avImg.hidden = true;
+      slot.avSpr.hidden = false;
+      applyAvatar(slot.avSpr, { avatarIndex: pl.avIdx ?? 0 });
+    }
+    slot.nmLbl.textContent = pl.name;
+    slot.balLbl.textContent = `Balance: ${Math.max(0, Math.round(pl.bal)).toLocaleString("en-IN")}`;
+  }
+
+  function rotateAbPlayers() {
+    const activeSet = new Set(seatPlayers);
+    const bench = botPool.filter(b => !activeSet.has(b));
+    if (!bench.length) return;
+    const swapIdxs = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));
+    for (const i of swapIdxs) {
+      if (!bench.length) break;
+      const incoming = bench.splice(Math.floor(Math.random() * bench.length), 1)[0];
+      incoming.bal = randBal();
+      seatPlayers[i] = incoming;
+      renderSeatSlot(seatSlots[i]);
+    }
+  }
 
   // Local player name & balance masks
   const localNameMask = el("div", "ab-local-name");
@@ -5507,8 +5565,8 @@ function openAndarBaharArena(backFn = null) {
     onlineVal.textContent = String(onlineCount);
     localNameEl.textContent = profile?.name || tr("Local Guest");
     localBalEl.textContent = `Balance: ₹${fmtAmt(totalRs())}`;
-    for (const b of bots) {
-      botEls[b.id].lbl.textContent = `Balance: ${Math.max(0, Math.round(b.bal)).toLocaleString("en-IN")}`;
+    for (const slot of seatSlots) {
+      renderSeatSlot(slot);
     }
 
     timerMask.classList.toggle("is-urgent", phase === "betting" && timeLeft <= 3);
@@ -5604,17 +5662,19 @@ function openAndarBaharArena(backFn = null) {
 
   function spawnBotBet() {
     if (!alive || phase !== "betting") return;
-    const b = bots[Math.floor(Math.random() * bots.length)];
+    const idx = Math.floor(Math.random() * seatPlayers.length);
+    const b = seatPlayers[idx];
+    const coord = seatCoords[idx];
     const side = Math.random() < 0.5 ? "andar" : "bahar";
     const amt = [20, 50, 100, 100, 500][Math.floor(Math.random() * 5)];
     if (b.bal < amt) b.bal += 1200;
     b.bal -= amt;
     poolTotals[side] += amt;
     botBets.push({ bot: b, side, amt });
-    flyChip(b.x, b.y, side, amt);
+    flyChip(coord.x, coord.y, side, amt);
     const pop = el("div", "ab-seat-pop", `${side === "andar" ? "A" : "B"} ₹${amt}`);
-    pop.style.left = `${b.x}%`;
-    pop.style.top = `${b.y - 4}%`;
+    pop.style.left = `${coord.x}%`;
+    pop.style.top = `${coord.y - 4}%`;
     stage.append(pop);
     after(() => pop.remove(), 1100);
     syncUi();
@@ -5673,6 +5733,8 @@ function openAndarBaharArena(backFn = null) {
   function startRound() {
     if (!alive) return;
     if (roundTickId) { clearInterval(roundTickId); roundTickId = null; }
+    if (isFirstRound) isFirstRound = false;
+    else rotateAbPlayers();
     phase = "betting";
     timeLeft = 12;
     deck = buildDeck();
@@ -5683,7 +5745,7 @@ function openAndarBaharArena(backFn = null) {
     myBets = { andar: 0, bahar: 0 };
     poolTotals = { andar: 0, bahar: 0 };
     botBets = [];
-    onlineCount = Math.max(980, Math.min(1190, onlineCount + Math.floor(Math.random() * 11) - 5));
+    onlineCount = Math.max(820, Math.min(1380, onlineCount + Math.floor(Math.random() * 17) - 8));
     syncUi();
     flyCardFromDeck("game", () => syncUi());
 
@@ -5705,6 +5767,12 @@ function openAndarBaharArena(backFn = null) {
       }
     }, 1000);
   }
+
+  // Continuously update online player count every 2.4s
+  every(() => {
+    onlineCount = Math.max(820, Math.min(1380, onlineCount + Math.floor(Math.random() * 13) - 6));
+    onlineVal.textContent = String(onlineCount);
+  }, 2400);
 
   function openAbSettings() {
     const p = el("dialog", "ra-popup ra-settings-popup");
