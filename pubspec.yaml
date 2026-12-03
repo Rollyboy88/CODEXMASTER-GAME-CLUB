@@ -53,3 +53,17 @@ flutter:
     - andar_bahar/portraits/
     - andar_bahar/seats/
     - andar_bahar/table/
+    - ludo_royal/
+    - ludo_royal/audio/
+    - ludo_royal/background/
+    - ludo_royal/board/
+    - ludo_royal/board/homes/
+    - ludo_royal/board/tiles/
+    - ludo_royal/controls/
+    - ludo_royal/header/
+    - ludo_royal/pawns/
+    - ludo_royal/players/
+    - ludo_royal/players/ammy/
+    - ludo_royal/players/imran/
+    - ludo_royal/players/manya/
+    - ludo_royal/players/rajesh/

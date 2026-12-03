@@ -127,7 +127,7 @@ public final class MainActivity extends FlutterActivity {
                     String mime;
                     if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
                         mime = "image/svg+xml";
-                    } else if (file.matches("^(crystal_mines|car_roulette|teen_patti|chicken_road|andar_bahar)/(?:[a-z0-9_]+/)?[a-z0-9_]+\\.png$")) {
+                    } else if (file.matches("^(crystal_mines|car_roulette|teen_patti|chicken_road|andar_bahar|ludo_royal)/(?:[a-z0-9_]+/)*[a-zA-Z0-9_]+\\.png$")) {
                         mime = "image/png";
                     } else if (file.matches("^(chicken_road|andar_bahar)/(?:[a-z0-9_]+/)?[a-z0-9_]+\\.gif$")) {
                         mime = "image/gif";
@@ -135,7 +135,7 @@ public final class MainActivity extends FlutterActivity {
                         mime = "image/webp";
                     } else if (file.matches("^chicken_road/[a-z0-9_]+\\.jpg$")) {
                         mime = "image/jpeg";
-                    } else if (file.matches("^chicken_road/[a-z0-9_]+\\.wav$")) {
+                    } else if (file.matches("^(chicken_road|ludo_royal)/(?:[a-z0-9_]+/)*[a-zA-Z0-9_]+\\.wav$")) {
                         mime = "audio/wav";
                     } else {
                         switch (file) {

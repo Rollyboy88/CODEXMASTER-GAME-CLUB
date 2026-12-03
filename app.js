@@ -348,6 +348,10 @@ function openGame(theme) {
     openAndarBaharArena();
     return;
   }
+  if (theme[0] === "Ludo Royale") {
+    openLudoRoyaleArena();
+    return;
+  }
   inGameMusic = true;
   syncMusic();
   if (!dialog.open) dialog.showModal();
@@ -5820,6 +5824,580 @@ function openAndarBaharArena(backFn = null) {
   hubScreen.hidden = false;
   syncChips();
   startRound();
+}
+
+function openLudoRoyaleArena() {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-ludo-royal";
+  inGameMusic = "none";
+  syncMusic();
+  try { window.CodexTts?.setPortrait?.(true); } catch {}
+
+  let alive = true;
+  const timers = [];
+  const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  hubCleanup = () => {
+    alive = false;
+    timers.forEach(clearTimeout);
+    try { window.CodexTts?.setPortrait?.(false); } catch {}
+  };
+
+  [
+    "ludo_royal/audio/Dice_Roll.wav",
+    "ludo_royal/audio/Pawn_Step.wav",
+    "ludo_royal/audio/Winner.wav"
+  ].forEach(preloadSfx);
+
+  const mkImg = (src, cls) => {
+    const im = document.createElement("img");
+    im.src = src;
+    im.alt = "";
+    im.draggable = false;
+    if (cls) im.className = cls;
+    return im;
+  };
+  const fmtAmt = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "").replace(/0$/, "");
+  };
+
+  // Exact 17x17 cell centers from Ludo_Royal_Assets/board/empty.png (905x880)
+  const gx = [54, 104.5, 154.5, 205, 255, 305.5, 356.5, 404.5, 451.5, 500, 548, 596, 646.5, 697.5, 747.5, 798.5, 848].map(x => +(x / 905 * 100).toFixed(2));
+  const gy = [48, 97, 146.5, 197, 246.5, 295.5, 344.5, 392.5, 442, 490.5, 538, 587, 636.5, 684.5, 733, 781.5, 829.5].map(y => +(y / 880 * 100).toFixed(2));
+
+  // 60-cell clockwise outer loop starting at Green Star (0, 8)
+  const track = [
+    [0, 8], [0, 7], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7],
+    [6, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
+    [7, 0],
+    [8, 0], [9, 0], [10, 0],
+    [10, 1], [10, 2], [10, 3], [10, 4], [10, 5], [10, 6],
+    [11, 7], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7],
+    [16, 8], [16, 9],
+    [15, 9], [14, 9], [13, 9], [12, 9], [11, 9],
+    [10, 10], [10, 11], [10, 12], [10, 13], [10, 14], [10, 15], [10, 16],
+    [9, 16],
+    [8, 16], [7, 16], [6, 16],
+    [6, 15], [6, 14], [6, 13], [6, 12], [6, 11], [6, 10],
+    [5, 9], [4, 9], [3, 9], [2, 9], [1, 9], [0, 9]
+  ];
+  const safeTracks = new Set([0, 9, 15, 21, 30, 39, 45, 51]);
+
+  const colorCfg = {
+    green: {
+      start: 0,
+      yard: [[15.08, 15.06], [26.02, 15.06], [15.08, 26.88], [26.02, 26.88]],
+      home: [[1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8]],
+      finish: [43.5, 50.2]
+    },
+    yellow: {
+      start: 15,
+      yard: [[74.42, 15.06], [85.36, 15.06], [74.42, 26.88], [85.36, 26.88]],
+      home: [[8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6]],
+      finish: [49.9, 43.5]
+    },
+    blue: {
+      start: 30,
+      yard: [[74.53, 74.66], [85.47, 74.66], [74.53, 86.48], [85.47, 86.48]],
+      home: [[15, 8], [14, 8], [13, 8], [12, 8], [11, 8], [10, 8]],
+      finish: [56.4, 50.2]
+    },
+    red: {
+      start: 45,
+      yard: [[15.08, 74.66], [26.02, 74.66], [15.08, 86.48], [26.02, 86.48]],
+      home: [[8, 15], [8, 14], [8, 13], [8, 12], [8, 11], [8, 10]],
+      finish: [49.9, 56.8]
+    }
+  };
+
+  const botPool = [
+    { name: "Imran",      av: "ludo_royal/players/imran/avatar.png" },
+    { name: "Ammy",       av: "ludo_royal/players/ammy/avatar.png" },
+    { name: "Manya",      av: "ludo_royal/players/manya/avatar.png" },
+    { name: "Rajesh",     av: "ludo_royal/players/rajesh/avatar.png" },
+    { name: "Riya",       av: "andar_bahar/portraits/riya.png" },
+    { name: "Neha",       av: "andar_bahar/portraits/neha.png" },
+    { name: "Karan_VIP",  avIdx: 2 },
+    { name: "Simran_K",   avIdx: 10 },
+    { name: "Arjun_88",   avIdx: 8 },
+    { name: "Priya_Luck", av: "car_roulette/avatar_2.png" },
+    { name: "Mr Lalit",   av: "car_roulette/avatar_3.png" },
+    { name: "Ram Prasad", av: "teen_patti/av_ram_prasad.png" },
+    { name: "Rahul_R",    av: "teen_patti/av_rahul_rathod.png" },
+    { name: "Vikram_Pro", avIdx: 4 }
+  ];
+  const randBal = () => 620 + Math.floor(Math.random() * 1950);
+
+  const turnOrder = ["blue", "red", "green", "yellow"]; // clockwise starting with Human (blue)
+  const pipMaps = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+
+  let seats = {};
+  let pawns = [];
+  let turnIdx = 0;
+  let diceValue = 5;
+  let phase = "roll"; // roll | rolling | pick | moving | over
+  let movableIds = new Set();
+  let potAmount = 200;
+  let entryFee = 50;
+
+  const stage = el("div", "ld-stage");
+
+  const backBtn = button("", closeHubScreen);
+  backBtn.className = "ld-img-btn ld-back-btn";
+  backBtn.setAttribute("aria-label", tr("Return to lobby"));
+  backBtn.append(mkImg("ludo_royal/controls/back.png"));
+
+  const logoWrap = el("div", "ld-logo");
+  logoWrap.append(mkImg("ludo_royal/header/ludo_logo.png"));
+
+  const setBtn = button("", openLdSettings);
+  setBtn.className = "ld-img-btn ld-set-btn";
+  setBtn.setAttribute("aria-label", tr("Settings"));
+  setBtn.append(mkImg("ludo_royal/controls/settings.png"));
+
+  const amtPanel = el("div", "ld-amount-panel");
+  const amtVal = el("strong", "ld-amount-val", "200");
+  amtPanel.append(mkImg("ludo_royal/header/amount_panel.png"), amtVal);
+
+  // 4 Player Seats
+  const seatEls = Object.fromEntries(["green", "yellow", "red", "blue"].map(color => {
+    const box = el("div", `ld-seat is-${color}`);
+    const avWrap = el("div", "ld-seat-av");
+    const avImg = mkImg("", "");
+    const avSpr = el("span", "avatar-sprite");
+    avWrap.append(avImg, avSpr);
+    const plate = el("div", "ld-seat-plate");
+    const nm = el("strong", "ld-seat-name", "");
+    const bal = el("span", "ld-seat-bal", "");
+    plate.append(nm, bal);
+    box.append(avWrap, plate);
+    stage.append(box);
+    return [color, { box, avImg, avSpr, nm, bal }];
+  }));
+
+  // Board + Pawns Layer
+  const boardWrap = el("div", "ld-board-wrap");
+  boardWrap.append(mkImg("ludo_royal/board/empty.png", "ld-board-bg"));
+  const pawnsLayer = el("div", "ld-pawns-layer");
+  boardWrap.append(pawnsLayer);
+
+  const pawnEls = {};
+  for (const color of ["green", "yellow", "red", "blue"]) {
+    for (let i = 1; i <= 4; i++) {
+      const id = `${color}_${i}`;
+      const btn = button("", () => onPawnClick(id));
+      btn.className = "ld-pawn";
+      btn.append(mkImg(`ludo_royal/pawns/${id}.png`));
+      pawnsLayer.append(btn);
+      pawnEls[id] = btn;
+    }
+  }
+
+  // Dice Platform + Interactive Die + ROLL Button
+  const dicePlat = el("div", "ld-dice-platform");
+  dicePlat.append(mkImg("ludo_royal/controls/dice_platform.png"));
+
+  const dieBtn = button("", () => {
+    if (turnOrder[turnIdx] === "blue" && phase === "roll") triggerRoll();
+  });
+  dieBtn.className = "ld-die-btn";
+  dieBtn.setAttribute("aria-label", tr("Roll"));
+  const pipEls = Array.from({ length: 9 }, () => {
+    const p = el("span", "ld-pip");
+    dieBtn.append(p);
+    return p;
+  });
+
+  const rollBtn = button("", () => {
+    if (turnOrder[turnIdx] === "blue" && phase === "roll") triggerRoll();
+  });
+  rollBtn.className = "ld-img-btn ld-roll-btn";
+  rollBtn.setAttribute("aria-label", tr("Roll"));
+  rollBtn.append(mkImg("ludo_royal/controls/roll.png"));
+
+  // Quick Emoji & Chat Buttons
+  const emojiTray = el("div", "ld-quick-tray is-left");
+  emojiTray.hidden = true;
+  for (const em of ["😄", "🔥", "😎", "👏", "😱", "🎉"]) {
+    const b = button(em, () => {
+      emojiTray.hidden = true;
+      popSeatBubble("blue", em);
+    });
+    b.className = "ld-quick-chip";
+    emojiTray.append(b);
+  }
+
+  const msgTray = el("div", "ld-quick-tray is-right");
+  msgTray.hidden = true;
+  for (const txt of ["Good luck!", "Nice move!", "Hurry up!", "Oops!", "GG!"]) {
+    const b = button(tr(txt), () => {
+      msgTray.hidden = true;
+      popSeatBubble("blue", tr(txt));
+    });
+    b.className = "ld-quick-chip";
+    msgTray.append(b);
+  }
+
+  const emojiBtn = button("", () => {
+    msgTray.hidden = true;
+    emojiTray.hidden = !emojiTray.hidden;
+  });
+  emojiBtn.className = "ld-img-btn ld-emoji-btn";
+  emojiBtn.setAttribute("aria-label", "Emoji");
+  emojiBtn.append(mkImg("ludo_royal/controls/emoji.png"));
+
+  const msgBtn = button("", () => {
+    emojiTray.hidden = true;
+    msgTray.hidden = !msgTray.hidden;
+  });
+  msgBtn.className = "ld-img-btn ld-msg-btn";
+  msgBtn.setAttribute("aria-label", tr("Chat"));
+  msgBtn.append(mkImg("ludo_royal/controls/message.png"));
+
+  const toast = el("div", "ld-toast");
+  toast.hidden = true;
+  function showToast(msg, ms = 2200) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    after(() => { toast.hidden = true; }, ms);
+  }
+
+  function popSeatBubble(color, text) {
+    const ui = seatEls[color];
+    if (!ui) return;
+    const old = ui.box.querySelector(".ld-seat-bubble");
+    if (old) old.remove();
+    const bub = el("div", "ld-seat-bubble", text);
+    ui.box.append(bub);
+    after(() => bub.remove(), 2100);
+  }
+
+  function renderDie(val) {
+    const on = new Set(pipMaps[val] || pipMaps[5]);
+    pipEls.forEach((p, idx) => p.classList.toggle("is-off", !on.has(idx)));
+  }
+
+  function pawnCoords(p) {
+    const cfg = colorCfg[p.color];
+    if (p.progress < 0) return cfg.yard[p.num - 1];
+    if (p.progress <= 59) {
+      const [col, row] = track[(cfg.start + p.progress) % 60];
+      return [gx[col], gy[row]];
+    }
+    if (p.progress <= 65) {
+      const [col, row] = cfg.home[p.progress - 60];
+      return [gx[col], gy[row]];
+    }
+    return cfg.finish;
+  }
+
+  function tileKey(p) {
+    const cfg = colorCfg[p.color];
+    if (p.progress < 0) return `y_${p.color}_${p.num}`;
+    if (p.progress <= 59) return `t_${(cfg.start + p.progress) % 60}`;
+    if (p.progress <= 65) return `h_${p.color}_${p.progress}`;
+    return `f_${p.color}`;
+  }
+
+  function renderPawns() {
+    const groups = {};
+    for (const p of pawns) {
+      const k = tileKey(p);
+      (groups[k] ??= []).push(p);
+    }
+    for (const p of pawns) {
+      const elP = pawnEls[p.id];
+      const [bx, by] = pawnCoords(p);
+      const grp = groups[tileKey(p)];
+      let ox = 0;
+      let oy = 0;
+      const stacked = grp.length > 1 && p.progress >= 0;
+      if (stacked) {
+        const idx = grp.indexOf(p);
+        const angle = (idx / grp.length) * Math.PI * 2;
+        ox = Math.cos(angle) * 1.35;
+        oy = Math.sin(angle) * 1.15;
+      }
+      elP.style.left = `${bx + ox}%`;
+      elP.style.top = `${by + oy}%`;
+      elP.classList.toggle("is-stacked", stacked);
+      elP.classList.toggle("is-movable", movableIds.has(p.id));
+      elP.classList.toggle("is-home-done", p.progress === 66);
+      elP.disabled = !movableIds.has(p.id);
+    }
+  }
+
+  function renderSeats() {
+    const activeColor = turnOrder[turnIdx];
+    for (const color of ["green", "yellow", "red", "blue"]) {
+      const s = seats[color];
+      const ui = seatEls[color];
+      ui.box.classList.toggle("is-turn", phase !== "over" && color === activeColor);
+      ui.nm.textContent = s.name;
+      const balAmt = s.isMe ? totalRs() : s.bal;
+      ui.bal.textContent = `Rs ${fmtAmt(balAmt)}`;
+      if (s.av) {
+        ui.avImg.src = s.av;
+        ui.avImg.hidden = false;
+        ui.avSpr.hidden = true;
+      } else {
+        ui.avImg.hidden = true;
+        ui.avSpr.hidden = false;
+        applyAvatar(ui.avSpr, { avatarIndex: s.avIdx ?? 0 });
+      }
+    }
+    amtVal.textContent = String(potAmount);
+  }
+
+  function syncControls() {
+    const isMyRoll = turnOrder[turnIdx] === "blue" && phase === "roll";
+    rollBtn.disabled = !isMyRoll;
+    dieBtn.disabled = !isMyRoll;
+    dieBtn.classList.toggle("is-turn", isMyRoll);
+    dieBtn.classList.toggle("is-rolling", phase === "rolling");
+  }
+
+  function getMovablePawns(color, roll) {
+    return pawns.filter(p => {
+      if (p.color !== color || p.progress >= 66) return false;
+      if (p.progress < 0) return roll === 6;
+      return p.progress + roll <= 66;
+    });
+  }
+
+  function advanceTurn(bonus) {
+    if (!alive || phase === "over") return;
+    movableIds.clear();
+    if (!bonus) turnIdx = (turnIdx + 1) % turnOrder.length;
+    phase = "roll";
+    renderSeats();
+    renderPawns();
+    syncControls();
+    const cur = turnOrder[turnIdx];
+    if (cur !== "blue") {
+      after(triggerRoll, 650);
+    }
+  }
+
+  function pickAiPawn(list, roll) {
+    let best = list[0];
+    let bestScore = -1e9;
+    for (const p of list) {
+      let sc = 0;
+      const next = p.progress < 0 ? 0 : p.progress + roll;
+      if (next === 66) sc += 1000;
+      if (p.progress < 0) sc += 320;
+      if (next <= 59) {
+        const gIdx = (colorCfg[p.color].start + next) % 60;
+        const canCut = !safeTracks.has(gIdx) && pawns.some(o => o.color !== p.color && o.progress >= 0 && o.progress <= 59 && ((colorCfg[o.color].start + o.progress) % 60) === gIdx);
+        if (canCut) sc += 750;
+        if (safeTracks.has(gIdx)) sc += 140;
+      }
+      sc += next * 2 + Math.random() * 15;
+      if (sc > bestScore) { bestScore = sc; best = p; }
+    }
+    return best;
+  }
+
+  function executeMove(pawn) {
+    if (!alive || phase === "over") return;
+    phase = "moving";
+    movableIds.clear();
+    syncControls();
+
+    const wasSix = diceValue === 6;
+    const totalSteps = pawn.progress < 0 ? 1 : diceValue;
+    let done = 0;
+
+    function hop() {
+      if (!alive || phase === "over") return;
+      pawn.progress = pawn.progress < 0 ? 0 : pawn.progress + 1;
+      playSfxFile("ludo_royal/audio/Pawn_Step.wav", 0.35);
+      renderPawns();
+      done++;
+      if (done < totalSteps) {
+        after(hop, 145);
+        return;
+      }
+
+      let captured = false;
+      if (pawn.progress >= 0 && pawn.progress <= 59) {
+        const gIdx = (colorCfg[pawn.color].start + pawn.progress) % 60;
+        if (!safeTracks.has(gIdx)) {
+          for (const other of pawns) {
+            if (other.color !== pawn.color && other.progress >= 0 && other.progress <= 59) {
+              const oIdx = (colorCfg[other.color].start + other.progress) % 60;
+              if (oIdx === gIdx) {
+                other.progress = -1;
+                captured = true;
+              }
+            }
+          }
+          if (captured) {
+            playTone(230, soundVolume, 0.14);
+            renderPawns();
+            popSeatBubble(pawn.color, "💥");
+          }
+        }
+      }
+
+      const reachedHome = pawn.progress === 66;
+      const allHome = pawns.filter(x => x.color === pawn.color).every(x => x.progress === 66);
+      if (allHome) {
+        phase = "over";
+        playSfxFile("ludo_royal/audio/Winner.wav", 0.5);
+        if (pawn.color === "blue" && potAmount > 0) {
+          wallet.cash = Math.round((wallet.cash + potAmount) * 100) / 100;
+          saveWallet();
+          renderPoints();
+          playCoinDrop();
+        } else if (potAmount > 0) {
+          seats[pawn.color].bal += potAmount;
+        }
+        renderSeats();
+        syncControls();
+        const winnerName = seats[pawn.color].name;
+        showToast(`${winnerName} ${tr("YOU WIN")}!${pawn.color === "blue" && potAmount > 0 ? ` +₹${potAmount}` : ""}`, 3200);
+        after(startMatch, 3400);
+        return;
+      }
+
+      advanceTurn(wasSix || captured || reachedHome);
+    }
+
+    hop();
+  }
+
+  function onPawnClick(id) {
+    if (phase !== "pick" || !movableIds.has(id)) return;
+    const p = pawns.find(x => x.id === id);
+    if (p) executeMove(p);
+  }
+
+  function triggerRoll() {
+    if (!alive || phase !== "roll") return;
+    phase = "rolling";
+    syncControls();
+    playSfxFile("ludo_royal/audio/Dice_Roll.wav", 0.4);
+
+    let ticks = 0;
+    const spin = () => {
+      if (!alive || phase !== "rolling") return;
+      ticks++;
+      renderDie(1 + Math.floor(Math.random() * 6));
+      if (ticks < 6) {
+        after(spin, 65);
+        return;
+      }
+      diceValue = 1 + Math.floor(Math.random() * 6);
+      renderDie(diceValue);
+      const curColor = turnOrder[turnIdx];
+      const moves = getMovablePawns(curColor, diceValue);
+      if (!moves.length) {
+        phase = "moving";
+        syncControls();
+        after(() => advanceTurn(false), 480);
+        return;
+      }
+      if (curColor === "blue") {
+        if (moves.length === 1) {
+          after(() => executeMove(moves[0]), 260);
+        } else {
+          phase = "pick";
+          movableIds = new Set(moves.map(m => m.id));
+          renderPawns();
+          syncControls();
+        }
+      } else {
+        const chosen = pickAiPawn(moves, diceValue);
+        after(() => executeMove(chosen), 380);
+      }
+    };
+    spin();
+  }
+
+  function startMatch() {
+    if (!alive) return;
+    const aiPick = [...botPool].sort(() => Math.random() - 0.5).slice(0, 3);
+    if (totalRs() >= 50) {
+      entryFee = 50;
+      potAmount = 200;
+      wallet.cash = Math.max(0, Math.round((wallet.cash - entryFee) * 100) / 100);
+      saveWallet();
+      renderPoints();
+    } else {
+      entryFee = 0;
+      potAmount = 0;
+      showToast(tr("Free practice match"), 2200);
+    }
+
+    seats = {
+      green:  { ...aiPick[0], bal: Math.max(0, randBal() - entryFee), isMe: false },
+      yellow: { ...aiPick[1], bal: Math.max(0, randBal() - entryFee), isMe: false },
+      red:    { ...aiPick[2], bal: Math.max(0, randBal() - entryFee), isMe: false },
+      blue:   { name: profile?.name || tr("You"), avIdx: profile?.avatarIndex ?? 0, av: profile?.photo || "", isMe: true }
+    };
+    pawns = [];
+    for (const color of ["green", "yellow", "red", "blue"]) {
+      for (let i = 1; i <= 4; i++) {
+        pawns.push({ id: `${color}_${i}`, color, num: i, progress: -1 });
+      }
+    }
+    turnIdx = 0; // Human (blue) starts
+    diceValue = 5;
+    phase = "roll";
+    movableIds.clear();
+    renderDie(diceValue);
+    renderSeats();
+    renderPawns();
+    syncControls();
+  }
+
+  function openLdSettings() {
+    const p = el("dialog", "ra-popup ra-settings-popup");
+    const h = el("div", "ra-trend-head");
+    const cx = button("✕", () => p.close());
+    cx.className = "ra-trend-close";
+    h.append(el("h2", "", tr("Settings")), cx);
+    const wrap = el("div", "ra-settings-body");
+    const row = el("div", "ra-set-row");
+    row.append(el("strong", "", `🔊 ${tr("Sound")}`));
+    const grp = el("div", "ra-set-btns");
+    const bOn = button(tr("On"), () => { soundVolume = 45; store("codexmaster-sound", 45); bOn.classList.add("active"); bOff.classList.remove("active"); });
+    const bOff = button(tr("Off"), () => { soundVolume = 0; store("codexmaster-sound", 0); bOff.classList.add("active"); bOn.classList.remove("active"); });
+    bOn.classList.toggle("active", soundVolume > 0);
+    bOff.classList.toggle("active", soundVolume <= 0);
+    grp.append(bOn, bOff);
+    row.append(grp);
+    const bNew = button(tr("Restart"), () => { p.close(); startMatch(); });
+    const bExit = button(tr("Return to lobby"), () => { p.close(); closeHubScreen(); });
+    wrap.append(row, bNew, bExit);
+    p.append(h, wrap);
+    hubScreen.append(p);
+    p.addEventListener("close", () => p.remove(), { once: true });
+    p.showModal();
+  }
+
+  stage.append(
+    backBtn, logoWrap, setBtn, amtPanel,
+    boardWrap, dicePlat, dieBtn, rollBtn,
+    emojiBtn, msgBtn, emojiTray, msgTray, toast
+  );
+  hubScreen.replaceChildren(stage);
+  hubScreen.hidden = false;
+  startMatch();
 }
 
 get("#add-points").onclick = () => openAddCashScreen(500);

@@ -1,0 +1,1 @@
+PNG exports from the final portrait Ludo mockup. Use board/empty with pawns as separate sprites. Full reference and grouped controls are included. Background and regions beneath pieces are reconstructed; grouped plates and the dice platform crop include their visible overlaid artwork. Layout entries use original pixel coordinates x, y, width, height.

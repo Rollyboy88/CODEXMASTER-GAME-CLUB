@@ -1,0 +1,338 @@
+{
+  "canvas": [
+    1024,
+    1536
+  ],
+  "xywh": {
+    "header/ludo_logo": [
+      322,
+      9,
+      380,
+      152
+    ],
+    "header/logo_pawns": [
+      438,
+      9,
+      148,
+      63
+    ],
+    "controls/back": [
+      35,
+      23,
+      88,
+      87
+    ],
+    "controls/settings": [
+      899,
+      23,
+      91,
+      87
+    ],
+    "controls/emoji": [
+      84,
+      1436,
+      109,
+      81
+    ],
+    "controls/message": [
+      830,
+      1436,
+      111,
+      81
+    ],
+    "controls/roll": [
+      356,
+      1327,
+      310,
+      95
+    ],
+    "controls/die_5": [
+      443,
+      1173,
+      137,
+      139
+    ],
+    "controls/dice_platform": [
+      386,
+      1249,
+      249,
+      81
+    ],
+    "players/imran/nameplate_full": [
+      65,
+      135,
+      334,
+      130
+    ],
+    "players/imran/avatar": [
+      66,
+      136,
+      131,
+      129
+    ],
+    "players/imran/name": [
+      227,
+      166,
+      145,
+      34
+    ],
+    "players/imran/balance": [
+      227,
+      205,
+      145,
+      34
+    ],
+    "players/ammy/nameplate_full": [
+      638,
+      147,
+      337,
+      117
+    ],
+    "players/ammy/avatar": [
+      639,
+      147,
+      119,
+      117
+    ],
+    "players/ammy/name": [
+      797,
+      167,
+      147,
+      34
+    ],
+    "players/ammy/balance": [
+      797,
+      206,
+      147,
+      34
+    ],
+    "players/manya/nameplate_full": [
+      43,
+      1174,
+      350,
+      138
+    ],
+    "players/manya/avatar": [
+      44,
+      1175,
+      145,
+      136
+    ],
+    "players/manya/name": [
+      207,
+      1204,
+      148,
+      34
+    ],
+    "players/manya/balance": [
+      207,
+      1246,
+      148,
+      34
+    ],
+    "players/rajesh/nameplate_full": [
+      638,
+      1173,
+      348,
+      144
+    ],
+    "players/rajesh/avatar": [
+      641,
+      1174,
+      143,
+      141
+    ],
+    "players/rajesh/name": [
+      810,
+      1204,
+      151,
+      34
+    ],
+    "players/rajesh/balance": [
+      810,
+      1246,
+      151,
+      34
+    ],
+    "header/amount_panel": [
+      416,
+      167,
+      194,
+      86
+    ],
+    "header/amount_value": [
+      464,
+      204,
+      95,
+      39
+    ],
+    "header/amount_label": [
+      429,
+      178,
+      172,
+      25
+    ],
+    "board/with_pawns": [
+      60,
+      270,
+      905,
+      880
+    ],
+    "pawns/green_1": [
+      165,
+      361,
+      63,
+      83
+    ],
+    "pawns/green_2": [
+      264,
+      361,
+      63,
+      83
+    ],
+    "pawns/green_3": [
+      165,
+      465,
+      63,
+      83
+    ],
+    "pawns/green_4": [
+      264,
+      465,
+      63,
+      83
+    ],
+    "pawns/yellow_1": [
+      701,
+      361,
+      65,
+      83
+    ],
+    "pawns/yellow_2": [
+      800,
+      361,
+      65,
+      83
+    ],
+    "pawns/yellow_3": [
+      701,
+      465,
+      65,
+      83
+    ],
+    "pawns/yellow_4": [
+      800,
+      465,
+      65,
+      83
+    ],
+    "pawns/red_1": [
+      165,
+      885,
+      63,
+      84
+    ],
+    "pawns/red_2": [
+      264,
+      885,
+      63,
+      84
+    ],
+    "pawns/red_3": [
+      165,
+      989,
+      63,
+      84
+    ],
+    "pawns/red_4": [
+      264,
+      989,
+      63,
+      84
+    ],
+    "pawns/blue_1": [
+      703,
+      885,
+      63,
+      84
+    ],
+    "pawns/blue_2": [
+      802,
+      885,
+      63,
+      84
+    ],
+    "pawns/blue_3": [
+      703,
+      989,
+      63,
+      84
+    ],
+    "pawns/blue_4": [
+      802,
+      989,
+      63,
+      84
+    ],
+    "board/tiles/neutral": [
+      395,
+      298,
+      43,
+      42
+    ],
+    "board/tiles/yellow": [
+      489,
+      394,
+      45,
+      46
+    ],
+    "board/tiles/green": [
+      194,
+      690,
+      44,
+      44
+    ],
+    "board/tiles/blue": [
+      637,
+      690,
+      43,
+      44
+    ],
+    "board/tiles/red": [
+      489,
+      887,
+      46,
+      43
+    ],
+    "board/tiles/star_green": [
+      395,
+      493,
+      45,
+      47
+    ],
+    "board/tiles/star_yellow": [
+      586,
+      493,
+      44,
+      47
+    ],
+    "board/tiles/star_red": [
+      395,
+      885,
+      45,
+      48
+    ],
+    "board/tiles/star_blue": [
+      586,
+      885,
+      44,
+      48
+    ],
+    "board/tiles/finish": [
+      440,
+      640,
+      144,
+      145
+    ]
+  }
+}
