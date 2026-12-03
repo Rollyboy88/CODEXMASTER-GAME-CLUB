@@ -4893,7 +4893,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.37.0";
+const appVersion = "3.38.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -5390,7 +5390,8 @@ function openAvatarPicker() {
 
 function openProfileDrawer() {
   openPromoModal(card => {
-    card.className = "profile-drawer";
+    card.className = "promo-card profile-drawer";
+    const closeBtn = card.querySelector(".promo-close");
     const avCol = el("div", "pd-av-col");
     const av = el("span", "avatar-sprite");
     applyAvatar(av);
@@ -5450,7 +5451,7 @@ function openProfileDrawer() {
     mobRow.append(el("span", "", tr("Mobile")), el("strong", "", mobileLabel));
     const swBtn = button(tr("Switch Account >>"), showAccountScreen);
     swBtn.className = "btn-blue";
-    card.replaceChildren(head, rows, mobRow, swBtn);
+    card.replaceChildren(...(closeBtn ? [closeBtn] : []), head, rows, mobRow, swBtn);
   });
 }
 
