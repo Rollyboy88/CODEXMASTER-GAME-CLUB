@@ -4932,6 +4932,7 @@ function openChickenRoadArena() {
   let hazardLane = 7;
 
   const canvas = el("div", "ck-canvas");
+  canvas.append(mkImg("chicken_road/jungle_road.jpg", "ck-bg-road"));
 
   // Animated WebP jungle scenery layers (swaying trees, canopy leaves, falling leaves)
   canvas.append(
@@ -5051,6 +5052,7 @@ function openChickenRoadArena() {
   modeBtn.append(modeImg);
 
   const playBtn = button("", () => {
+    syncJungleAudio();
     if (!roundActive) startRound();
     else if (!hopping) stepForward();
   });
@@ -5333,7 +5335,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.44.0";
+const appVersion = "3.45.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
