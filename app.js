@@ -5994,52 +5994,52 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
     return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "").replace(/0$/, "");
   };
 
-  // Exact 17x17 cell centers from Ludo_Royal_Assets/board/empty.png (905x880)
-  const gx = [54, 104.5, 154.5, 205, 255, 305.5, 356.5, 404.5, 451.5, 500, 548, 596, 646.5, 697.5, 747.5, 798.5, 848].map(x => +(x / 905 * 100).toFixed(2));
-  const gy = [48, 97, 146.5, 197, 246.5, 295.5, 344.5, 392.5, 442, 490.5, 538, 587, 636.5, 684.5, 733, 781.5, 829.5].map(y => +(y / 880 * 100).toFixed(2));
+  // True 15x15 standard Ludo grid coordinates (% of square board)
+  const cellCenter = idx => +(((idx + 0.5) / 15) * 100).toFixed(2);
+  const gx = Array.from({ length: 15 }, (_, i) => cellCenter(i));
+  const gy = Array.from({ length: 15 }, (_, i) => cellCenter(i));
 
-  // 60-cell clockwise outer loop starting at Green Star (0, 8)
+  // Standard 52-cell clockwise outer loop starting at Green Start (1, 6)
   const track = [
-    [0, 8], [0, 7], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7],
-    [6, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
+    [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
+    [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
     [7, 0],
-    [8, 0], [9, 0], [10, 0],
-    [10, 1], [10, 2], [10, 3], [10, 4], [10, 5], [10, 6],
-    [11, 7], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7],
-    [16, 8], [16, 9],
-    [15, 9], [14, 9], [13, 9], [12, 9], [11, 9],
-    [10, 10], [10, 11], [10, 12], [10, 13], [10, 14], [10, 15], [10, 16],
-    [9, 16],
-    [8, 16], [7, 16], [6, 16],
-    [6, 15], [6, 14], [6, 13], [6, 12], [6, 11], [6, 10],
-    [5, 9], [4, 9], [3, 9], [2, 9], [1, 9], [0, 9]
+    [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5],
+    [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6],
+    [14, 7],
+    [14, 8], [13, 8], [12, 8], [11, 8], [10, 8], [9, 8],
+    [8, 9], [8, 10], [8, 11], [8, 12], [8, 13], [8, 14],
+    [7, 14],
+    [6, 14], [6, 13], [6, 12], [6, 11], [6, 10], [6, 9],
+    [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8],
+    [0, 7], [0, 6]
   ];
-  const safeTracks = new Set([0, 9, 15, 21, 30, 39, 45, 51]);
+  const safeTracks = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 
   const colorCfg = {
     green: {
       start: 0,
-      yard: [[15.08, 15.06], [26.02, 15.06], [15.08, 26.88], [26.02, 26.88]],
-      home: [[1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8]],
-      finish: [43.5, 50.2]
+      yard: [[1.75, 1.75], [4.25, 1.75], [1.75, 4.25], [4.25, 4.25]].map(([x, y]) => [+(x / 15 * 100).toFixed(2), +(y / 15 * 100).toFixed(2)]),
+      home: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
+      finish: [+(6.45 / 15 * 100).toFixed(2), 50]
     },
     yellow: {
-      start: 15,
-      yard: [[74.42, 15.06], [85.36, 15.06], [74.42, 26.88], [85.36, 26.88]],
-      home: [[8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6]],
-      finish: [49.9, 43.5]
+      start: 13,
+      yard: [[10.75, 1.75], [13.25, 1.75], [10.75, 4.25], [13.25, 4.25]].map(([x, y]) => [+(x / 15 * 100).toFixed(2), +(y / 15 * 100).toFixed(2)]),
+      home: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
+      finish: [50, +(6.45 / 15 * 100).toFixed(2)]
     },
     blue: {
-      start: 30,
-      yard: [[74.53, 74.66], [85.47, 74.66], [74.53, 86.48], [85.47, 86.48]],
-      home: [[15, 8], [14, 8], [13, 8], [12, 8], [11, 8], [10, 8]],
-      finish: [56.4, 50.2]
+      start: 26,
+      yard: [[10.75, 10.75], [13.25, 10.75], [10.75, 13.25], [13.25, 13.25]].map(([x, y]) => [+(x / 15 * 100).toFixed(2), +(y / 15 * 100).toFixed(2)]),
+      home: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]],
+      finish: [+(8.55 / 15 * 100).toFixed(2), 50]
     },
     red: {
-      start: 45,
-      yard: [[15.08, 74.66], [26.02, 74.66], [15.08, 86.48], [26.02, 86.48]],
-      home: [[8, 15], [8, 14], [8, 13], [8, 12], [8, 11], [8, 10]],
-      finish: [49.9, 56.8]
+      start: 39,
+      yard: [[1.75, 10.75], [4.25, 10.75], [1.75, 13.25], [4.25, 13.25]].map(([x, y]) => [+(x / 15 * 100).toFixed(2), +(y / 15 * 100).toFixed(2)]),
+      home: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
+      finish: [50, +(8.55 / 15 * 100).toFixed(2)]
     }
   };
 
@@ -6118,9 +6118,57 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
     return [color, { box, avImg, avSpr, nm, bal }];
   }));
 
-  // Board + Pawns Layer
+  // True 15x15 Ludo Board using Ludo_Royal_Assets homes & tiles + Pawns Layer
   const boardWrap = el("div", "ld-board-wrap");
-  boardWrap.append(mkImg("ludo_royal/board/empty.png", "ld-board-bg"));
+  const boardGrid = el("div", "ld-board-grid");
+  const homeAreas = [
+    ["green", 1, 1],
+    ["yellow", 10, 1],
+    ["red", 1, 10],
+    ["blue", 10, 10]
+  ];
+  for (const [color, gc, gr] of homeAreas) {
+    const hb = el("div", "ld-home-box");
+    hb.style.gridColumn = `${gc} / span 6`;
+    hb.style.gridRow = `${gr} / span 6`;
+    hb.append(mkImg(`ludo_royal/board/homes/${color}.png`));
+    boardGrid.append(hb);
+  }
+  const finBox = el("div", "ld-finish-box");
+  finBox.style.gridColumn = "7 / span 3";
+  finBox.style.gridRow = "7 / span 3";
+  finBox.append(mkImg("ludo_royal/board/tiles/finish.png"));
+  boardGrid.append(finBox);
+
+  const coloredTiles = new Map();
+  for (const [c, r] of colorCfg.green.home) coloredTiles.set(`${c},${r}`, "green");
+  for (const [c, r] of colorCfg.yellow.home) coloredTiles.set(`${c},${r}`, "yellow");
+  for (const [c, r] of colorCfg.blue.home) coloredTiles.set(`${c},${r}`, "blue");
+  for (const [c, r] of colorCfg.red.home) coloredTiles.set(`${c},${r}`, "red");
+  coloredTiles.set("1,6", "star_green");
+  coloredTiles.set("8,1", "star_yellow");
+  coloredTiles.set("13,8", "star_blue");
+  coloredTiles.set("6,13", "star_red");
+  const neutralStars = new Set(["6,2", "12,6", "8,12", "2,8"]);
+
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const inYard = (c < 6 || c > 8) && (r < 6 || r > 8);
+      const inFinish = c >= 6 && c <= 8 && r >= 6 && r <= 8;
+      if (inYard || inFinish) continue;
+      const key = `${c},${r}`;
+      const cell = el("div", "ld-tile-cell");
+      cell.style.gridColumn = String(c + 1);
+      cell.style.gridRow = String(r + 1);
+      const tileName = coloredTiles.get(key) || "neutral";
+      cell.append(mkImg(`ludo_royal/board/tiles/${tileName}.png`));
+      if (neutralStars.has(key)) {
+        cell.append(el("span", "ld-tile-star", "★"));
+      }
+      boardGrid.append(cell);
+    }
+  }
+  boardWrap.append(boardGrid);
   const pawnsLayer = el("div", "ld-pawns-layer");
   boardWrap.append(pawnsLayer);
 
@@ -6223,12 +6271,12 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
   function pawnCoords(p) {
     const cfg = colorCfg[p.color];
     if (p.progress < 0) return cfg.yard[p.num - 1];
-    if (p.progress <= 59) {
-      const [col, row] = track[(cfg.start + p.progress) % 60];
+    if (p.progress <= 50) {
+      const [col, row] = track[(cfg.start + p.progress) % 52];
       return [gx[col], gy[row]];
     }
-    if (p.progress <= 65) {
-      const [col, row] = cfg.home[p.progress - 60];
+    if (p.progress <= 55) {
+      const [col, row] = cfg.home[p.progress - 51];
       return [gx[col], gy[row]];
     }
     return cfg.finish;
@@ -6237,8 +6285,8 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
   function tileKey(p) {
     const cfg = colorCfg[p.color];
     if (p.progress < 0) return `y_${p.color}_${p.num}`;
-    if (p.progress <= 59) return `t_${(cfg.start + p.progress) % 60}`;
-    if (p.progress <= 65) return `h_${p.color}_${p.progress}`;
+    if (p.progress <= 50) return `t_${(cfg.start + p.progress) % 52}`;
+    if (p.progress <= 55) return `h_${p.color}_${p.progress}`;
     return `f_${p.color}`;
   }
 
@@ -6259,13 +6307,13 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
         const idx = grp.indexOf(p);
         const angle = (idx / grp.length) * Math.PI * 2;
         ox = Math.cos(angle) * 1.35;
-        oy = Math.sin(angle) * 1.15;
+        oy = Math.sin(angle) * 1.35;
       }
       elP.style.left = `${bx + ox}%`;
       elP.style.top = `${by + oy}%`;
       elP.classList.toggle("is-stacked", stacked);
       elP.classList.toggle("is-movable", movableIds.has(p.id));
-      elP.classList.toggle("is-home-done", p.progress === 66);
+      elP.classList.toggle("is-home-done", p.progress === 56);
       elP.disabled = !movableIds.has(p.id);
     }
   }
@@ -6302,9 +6350,9 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
 
   function getMovablePawns(color, roll) {
     return pawns.filter(p => {
-      if (p.color !== color || p.progress >= 66) return false;
+      if (p.color !== color || p.progress >= 56) return false;
       if (p.progress < 0) return roll === 6;
-      return p.progress + roll <= 66;
+      return p.progress + roll <= 56;
     });
   }
 
@@ -6328,11 +6376,11 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
     for (const p of list) {
       let sc = 0;
       const next = p.progress < 0 ? 0 : p.progress + roll;
-      if (next === 66) sc += 1000;
+      if (next === 56) sc += 1000;
       if (p.progress < 0) sc += 320;
-      if (next <= 59) {
-        const gIdx = (colorCfg[p.color].start + next) % 60;
-        const canCut = !safeTracks.has(gIdx) && pawns.some(o => o.color !== p.color && o.progress >= 0 && o.progress <= 59 && ((colorCfg[o.color].start + o.progress) % 60) === gIdx);
+      if (next <= 50) {
+        const gIdx = (colorCfg[p.color].start + next) % 52;
+        const canCut = !safeTracks.has(gIdx) && pawns.some(o => o.color !== p.color && o.progress >= 0 && o.progress <= 50 && ((colorCfg[o.color].start + o.progress) % 52) === gIdx);
         if (canCut) sc += 750;
         if (safeTracks.has(gIdx)) sc += 140;
       }
@@ -6364,12 +6412,12 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
       }
 
       let captured = false;
-      if (pawn.progress >= 0 && pawn.progress <= 59) {
-        const gIdx = (colorCfg[pawn.color].start + pawn.progress) % 60;
+      if (pawn.progress >= 0 && pawn.progress <= 50) {
+        const gIdx = (colorCfg[pawn.color].start + pawn.progress) % 52;
         if (!safeTracks.has(gIdx)) {
           for (const other of pawns) {
-            if (other.color !== pawn.color && other.progress >= 0 && other.progress <= 59) {
-              const oIdx = (colorCfg[other.color].start + other.progress) % 60;
+            if (other.color !== pawn.color && other.progress >= 0 && other.progress <= 50) {
+              const oIdx = (colorCfg[other.color].start + other.progress) % 52;
               if (oIdx === gIdx) {
                 other.progress = -1;
                 captured = true;
@@ -6384,8 +6432,8 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
         }
       }
 
-      const reachedHome = pawn.progress === 66;
-      const allHome = pawns.filter(x => x.color === pawn.color).every(x => x.progress === 66);
+      const reachedHome = pawn.progress === 56;
+      const allHome = pawns.filter(x => x.color === pawn.color).every(x => x.progress === 56);
       if (allHome) {
         phase = "over";
         playSfxFile("ludo_royal/audio/Winner.wav", 0.5);
