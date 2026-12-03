@@ -349,7 +349,7 @@ function openGame(theme) {
     return;
   }
   if (theme[0] === "Ludo Royale") {
-    openLudoRoyaleArena();
+    openLudoBetLobby();
     return;
   }
   inGameMusic = true;
@@ -5826,7 +5826,7 @@ function openAndarBaharArena(backFn = null) {
   startRound();
 }
 
-function openLudoRoyaleArena() {
+function openLudoBetLobby() {
   stopCountdown();
   hubCleanup();
   if (drawer.open) drawer.close();
@@ -5838,13 +5838,141 @@ function openLudoRoyaleArena() {
   syncMusic();
   try { window.CodexTts?.setPortrait?.(true); } catch {}
 
+  let stayPortrait = false;
+  hubCleanup = () => {
+    if (!stayPortrait) {
+      try { window.CodexTts?.setPortrait?.(false); } catch {}
+    }
+  };
+
+  const mkImg = (src, cls) => {
+    const im = document.createElement("img");
+    im.src = src;
+    im.alt = "";
+    im.draggable = false;
+    if (cls) im.className = cls;
+    return im;
+  };
+  const fmtAmt = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "").replace(/0$/, "");
+  };
+
+  const stakes = [
+    { fee: 0,   label: "FREE", sub: "Practice Match", win: "Practice" },
+    { fee: 10,  label: "₹10",  sub: "4 Players · 1 Winner", win: "Win ₹40" },
+    { fee: 20,  label: "₹20",  sub: "4 Players · 1 Winner", win: "Win ₹80" },
+    { fee: 50,  label: "₹50",  sub: "4 Players · 1 Winner", win: "Win ₹200", popular: true },
+    { fee: 100, label: "₹100", sub: "4 Players · 1 Winner", win: "Win ₹400" },
+    { fee: 500, label: "₹500", sub: "4 Players · 1 Winner", win: "Win ₹2,000" }
+  ];
+  let selectedFee = totalRs() >= 50 ? 50 : totalRs() >= 10 ? 10 : 0;
+
+  const stage = el("div", "ld-stage");
+  const wrap = el("div", "ld-lob-wrap");
+
+  const top = el("div", "ld-lob-top");
+  const backBtn = button("", closeHubScreen);
+  backBtn.className = "ld-lob-ico";
+  backBtn.setAttribute("aria-label", tr("Return to lobby"));
+  backBtn.append(mkImg("ludo_royal/controls/back.png"));
+
+  const logo = mkImg("ludo_royal/header/ludo_logo.png", "ld-lob-logo");
+
+  const walBox = el("div", "ld-lob-wallet");
+  const walVal = el("strong", "", `₹${fmtAmt(totalRs())}`);
+  const addBtn = button(`+ ${tr("Add")}`, () => {
+    stayPortrait = true;
+    openAddCashScreen(500, openLudoBetLobby);
+  });
+  addBtn.className = "ld-lob-add";
+  walBox.append(walVal, addBtn);
+  top.append(backBtn, logo, walBox);
+
+  const head = el("div", "ld-lob-head");
+  head.append(
+    el("h2", "", tr("Select Bet Amount")),
+    el("p", "", tr("Choose entry fee to start Ludo Royale"))
+  );
+
+  const grid = el("div", "ld-lob-grid");
+  const cardEls = stakes.map(st => {
+    const card = button("", () => {
+      playTone(520, soundVolume, 0.05);
+      selectedFee = st.fee;
+      syncBetUi();
+    });
+    card.className = `ld-bet-card${st.popular ? " is-popular" : ""}`;
+    card.append(
+      el("strong", "ld-bet-fee", st.label),
+      el("span", "ld-bet-win", tr(st.win)),
+      el("small", "ld-bet-sub", tr(st.sub))
+    );
+    grid.append(card);
+    return [st, card];
+  });
+
+  const playWrap = el("div", "ld-lob-play-wrap");
+  const playBtn = button("", () => {
+    if (selectedFee > 0 && totalRs() < selectedFee) {
+      playTone(180, soundVolume, 0.14);
+      showLobToast(tr("Insufficient balance — tap + ADD."));
+      return;
+    }
+    playTone(620, soundVolume, 0.06);
+    stayPortrait = true;
+    openLudoRoyaleArena(selectedFee, openLudoBetLobby);
+  });
+  playBtn.className = "ld-lob-play";
+  playWrap.append(playBtn);
+
+  const toast = el("div", "ld-toast");
+  toast.hidden = true;
+  function showLobToast(msg) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    setTimeout(() => { toast.hidden = true; }, 2200);
+  }
+
+  function syncBetUi() {
+    walVal.textContent = `₹${fmtAmt(totalRs())}`;
+    for (const [st, card] of cardEls) {
+      card.classList.toggle("is-selected", st.fee === selectedFee);
+    }
+    playBtn.textContent = selectedFee === 0
+      ? tr("PLAY FREE")
+      : `${tr("PLAY")} · ₹${selectedFee}`;
+  }
+
+  wrap.append(top, head, grid, playWrap);
+  stage.append(wrap, toast);
+  hubScreen.replaceChildren(stage);
+  hubScreen.hidden = false;
+  syncBetUi();
+}
+
+function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = backFn;
+  hubScreen.className = "hub-ludo-royal";
+  inGameMusic = "none";
+  syncMusic();
+  try { window.CodexTts?.setPortrait?.(true); } catch {}
+
   let alive = true;
+  let stayPortrait = false;
   const timers = [];
   const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
   hubCleanup = () => {
     alive = false;
     timers.forEach(clearTimeout);
-    try { window.CodexTts?.setPortrait?.(false); } catch {}
+    if (!stayPortrait && !hubBackHandler) {
+      try { window.CodexTts?.setPortrait?.(false); } catch {}
+    }
   };
 
   [
@@ -5920,16 +6048,16 @@ function openLudoRoyaleArena() {
     { name: "Ammy",       av: "ludo_royal/players/ammy/avatar.png" },
     { name: "Manya",      av: "ludo_royal/players/manya/avatar.png" },
     { name: "Rajesh",     av: "ludo_royal/players/rajesh/avatar.png" },
-    { name: "Riya",       av: "andar_bahar/portraits/riya.png" },
-    { name: "Neha",       av: "andar_bahar/portraits/neha.png" },
     { name: "Karan_VIP",  avIdx: 2 },
     { name: "Simran_K",   avIdx: 10 },
     { name: "Arjun_88",   avIdx: 8 },
     { name: "Priya_Luck", av: "car_roulette/avatar_2.png" },
     { name: "Mr Lalit",   av: "car_roulette/avatar_3.png" },
+    { name: "S.G.K",      avIdx: 1 },
     { name: "Ram Prasad", av: "teen_patti/av_ram_prasad.png" },
     { name: "Rahul_R",    av: "teen_patti/av_rahul_rathod.png" },
-    { name: "Vikram_Pro", avIdx: 4 }
+    { name: "Vikram_Pro", avIdx: 4 },
+    { name: "Ananya_77",  avIdx: 3 }
   ];
   const randBal = () => 620 + Math.floor(Math.random() * 1950);
 
@@ -5954,7 +6082,10 @@ function openLudoRoyaleArena() {
 
   const stage = el("div", "ld-stage");
 
-  const backBtn = button("", closeHubScreen);
+  const backBtn = button("", () => {
+    stayPortrait = Boolean(backFn);
+    closeHubScreen();
+  });
   backBtn.className = "ld-img-btn ld-back-btn";
   backBtn.setAttribute("aria-label", tr("Return to lobby"));
   backBtn.append(mkImg("ludo_royal/controls/back.png"));
@@ -6158,7 +6289,7 @@ function openLudoRoyaleArena() {
         applyAvatar(ui.avSpr, { avatarIndex: s.avIdx ?? 0 });
       }
     }
-    amtVal.textContent = String(potAmount);
+    amtVal.textContent = potAmount > 0 ? String(potAmount) : "FREE";
   }
 
   function syncControls() {
@@ -6331,16 +6462,19 @@ function openLudoRoyaleArena() {
   function startMatch() {
     if (!alive) return;
     const aiPick = [...botPool].sort(() => Math.random() - 0.5).slice(0, 3);
-    if (totalRs() >= 50) {
-      entryFee = 50;
-      potAmount = 200;
+    if (selectedFee > 0 && totalRs() >= selectedFee) {
+      entryFee = selectedFee;
+      potAmount = selectedFee * 4;
       wallet.cash = Math.max(0, Math.round((wallet.cash - entryFee) * 100) / 100);
       saveWallet();
       renderPoints();
+    } else if (selectedFee > 0) {
+      stayPortrait = true;
+      openLudoBetLobby();
+      return;
     } else {
       entryFee = 0;
       potAmount = 0;
-      showToast(tr("Free practice match"), 2200);
     }
 
     seats = {
@@ -6381,9 +6515,9 @@ function openLudoRoyaleArena() {
     bOff.classList.toggle("active", soundVolume <= 0);
     grp.append(bOn, bOff);
     row.append(grp);
-    const bNew = button(tr("Restart"), () => { p.close(); startMatch(); });
-    const bExit = button(tr("Return to lobby"), () => { p.close(); closeHubScreen(); });
-    wrap.append(row, bNew, bExit);
+    const bBet = button(tr("Change Bet"), () => { p.close(); stayPortrait = true; openLudoBetLobby(); });
+    const bExit = button(tr("Return to lobby"), () => { p.close(); stayPortrait = false; hubBackHandler = null; closeHubScreen(); });
+    wrap.append(row, bBet, bExit);
     p.append(h, wrap);
     hubScreen.append(p);
     p.addEventListener("close", () => p.remove(), { once: true });
