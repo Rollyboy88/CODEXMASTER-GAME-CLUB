@@ -4493,6 +4493,7 @@ function openCarRouletteArena() {
   trendBtn.append(mkImg("car_roulette/btn_trend.png"));
   footer.append(footLeft, chipRow, trendBtn);
 
+  const flyLayer = el("div", "cr-fly-layer");
   const toast = el("div", "dt-toast");
   toast.hidden = true;
   function showToast(msg) {
@@ -4523,34 +4524,38 @@ function openCarRouletteArena() {
   function throwChip(fromEl, brandId, chipVal) {
     const cardObj = cardMap[brandId];
     const targetCard = cardObj?.c;
-    if (!overlay.isConnected || !fromEl || !targetCard) return;
+    if (!alive || !flyLayer.isConnected || !fromEl || !targetCard) return;
     const fr = fromEl.getBoundingClientRect();
     const trRect = targetCard.getBoundingClientRect();
     if (!fr.width || !trRect.width) return;
+    const fx = fr.left + fr.width * 0.5;
+    const fy = fr.top + fr.height * 0.5;
+    const tx = trRect.left + trRect.width * (0.24 + Math.random() * 0.52);
+    const ty = trRect.top + trRect.height * (0.38 + Math.random() * 0.36);
     const chip = mkImg(`car_roulette/chip_${chipVal}.png`, "cr-fly-chip");
-    const sx = fr.left + fr.width * 0.5 - 14;
-    const sy = fr.top + fr.height * 0.5 - 14;
-    const ex = trRect.left + trRect.width * (0.28 + Math.random() * 0.44) - 14;
-    const ey = trRect.top + trRect.height * (0.35 + Math.random() * 0.35) - 14;
-    chip.style.transform = `translate3d(${sx}px,${sy}px,0) scale(.75)`;
-    chip.style.opacity = "1";
-    overlay.append(chip);
-    requestAnimationFrame(() => {
-      if (!chip.isConnected) return;
-      requestAnimationFrame(() => {
-        if (!chip.isConnected) return;
-        chip.style.transform = `translate3d(${ex}px,${ey}px,0) scale(.62)`;
-      });
-    });
-    after(() => {
+    flyLayer.append(chip);
+    const deposit = () => {
       if (chip.isConnected) chip.remove();
-      if (phase === "betting" && cardObj.chipPile && cardObj.chipPile.childElementCount < 16) {
-        const landed = mkImg(`car_roulette/chip_${chipVal}.png`, "cr-landed-chip");
-        landed.style.left = `${14 + Math.random() * 64}%`;
-        landed.style.top = `${26 + Math.random() * 44}%`;
-        cardObj.chipPile.append(landed);
-      }
-    }, 560);
+      if (!alive || phase !== "betting" || !cardObj.chipPile) return;
+      if (cardObj.chipPile.childElementCount >= 28) cardObj.chipPile.firstChild.remove();
+      const landed = mkImg(`car_roulette/chip_${chipVal}.png`, "cr-landed-chip");
+      landed.style.left = `${((tx - trRect.left) / trRect.width * 100).toFixed(1)}%`;
+      landed.style.top = `${((ty - trRect.top) / trRect.height * 100).toFixed(1)}%`;
+      cardObj.chipPile.append(landed);
+    };
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && chip.animate) {
+      const midX = (fx + tx) * 0.5;
+      const midY = Math.min(fy, ty) - 26;
+      const anim = chip.animate([
+        { transform: `translate3d(${fx}px,${fy}px,0) translate(-50%,-50%) scale(1.12)` },
+        { transform: `translate3d(${midX}px,${midY}px,0) translate(-50%,-50%) scale(1.06)`, offset: 0.55 },
+        { transform: `translate3d(${tx}px,${ty}px,0) translate(-50%,-50%) scale(.62)` }
+      ], { duration: 480, easing: "ease-in-out" });
+      anim.onfinish = deposit;
+      after(() => { if (chip.isConnected) deposit(); }, 540);
+    } else {
+      after(deposit, 120);
+    }
   }
 
   function pulseToss(node) {
@@ -4830,7 +4835,7 @@ function openCarRouletteArena() {
     p.showModal();
   }
 
-  hubScreen.replaceChildren(topLeft, topRight, leftCol.col, center, rightCol.col, footer, toast);
+  hubScreen.replaceChildren(topLeft, topRight, leftCol.col, center, rightCol.col, footer, flyLayer, toast);
   hubScreen.hidden = false;
   slotEls[0].classList.add("is-lit");
   renderHistory();
@@ -4893,7 +4898,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.38.0";
+const appVersion = "3.39.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
