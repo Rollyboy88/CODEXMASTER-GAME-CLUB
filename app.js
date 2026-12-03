@@ -56,7 +56,8 @@ const extraGames = [
 const themes = [...baseGames, ...extraGames];
 const [featured] = themes;
 const dragonTiger = ["Dragon Tiger", "🐉 🐅", "Cards", "#25768a", rankDuel, null, 0];
-themes.splice(1, 0, dragonTiger);
+const chickenRoad = ["Chicken Road", "🐔", "Arcade", "#16a34a", timing, 12];
+themes.splice(1, 0, dragonTiger, chickenRoad);
 const challengeCount = themes.length;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
@@ -252,6 +253,8 @@ function decorateTile(tile, theme) {
   const [,,,color,,, art = baseGames.indexOf(theme)] = theme;
   if (theme === dragonTiger) {
     tile.className = "tile duel-tile";
+  } else if (theme === chickenRoad) {
+    tile.className = "tile chicken-tile";
   } else if (art >= 12 && art < 32) {
     const idx = art - 12;
     tile.className = "tile pack2";
@@ -335,6 +338,10 @@ function openGame(theme) {
   }
   if (theme[0] === "Car Roulette") {
     openCarRouletteArena();
+    return;
+  }
+  if (theme[0] === "Chicken Road") {
+    openChickenRoadArena();
     return;
   }
   inGameMusic = true;
@@ -4842,6 +4849,335 @@ function openCarRouletteArena() {
   startBetting();
 }
 
+function openChickenRoadArena() {
+  stopCountdown();
+  hubCleanup();
+  if (drawer.open) drawer.close();
+  if (featureModal.open) featureModal.close();
+  if (dialog.open) { reset(); dialog.close(); }
+  hubBackHandler = null;
+  hubScreen.className = "hub-chicken";
+  inGameMusic = true;
+  syncMusic();
+  try { window.CodexTts?.setPortrait?.(false); } catch {}
+
+  let alive = true;
+  let rafId = 0;
+  const timers = [];
+  const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  hubCleanup = () => {
+    alive = false;
+    cancelAnimationFrame(rafId);
+    timers.forEach(clearTimeout);
+  };
+
+  const mkImg = (src, cls) => {
+    const im = document.createElement("img");
+    im.src = src;
+    im.alt = "";
+    im.draggable = false;
+    if (cls) im.className = cls;
+    return im;
+  };
+  const fmtAmt = n => {
+    const v = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.00$/, "").replace(/0$/, "");
+  };
+
+  // Exact lane X% matching chicken_road/road.png white dashed lane centers
+  const laneXs = [21.1, 31.6, 42.2, 52.7, 63.3, 73.8, 84.4, 94.8];
+  const difficulties = [
+    { name: "Easy",     survive: 0.91, speed: 32, mults: [1.01, 1.03, 1.06, 1.1, 1.15, 1.19, 1.24, 1.3] },
+    { name: "Medium",   survive: 0.80, speed: 44, mults: [1.15, 1.32, 1.55, 1.85, 2.25, 2.8, 3.5, 4.5] },
+    { name: "Hard",     survive: 0.66, speed: 58, mults: [1.4, 1.95, 2.75, 4.0, 6.0, 9.2, 14.5, 24] },
+    { name: "Hardcore", survive: 0.50, speed: 74, mults: [1.9, 3.6, 7.0, 13.5, 26, 52, 105, 220] }
+  ];
+  const vehicleFiles = [
+    "ambulance", "cargo_truck", "city_bus", "delivery_van",
+    "dump_truck", "fire_truck", "pickup", "police_car",
+    "school_bus", "sedan", "sports_car", "taxi"
+  ];
+  const betSteps = [5, 10, 20, 50, 100, 200, 500, 1000];
+
+  let betIdx = 1; // ₹10 default
+  let diffIdx = 0; // Easy default
+  let roundActive = false;
+  let hopping = false;
+  let currentLane = 0; // 0 = sidewalk, 1..8 = asphalt lanes
+  let hazardLane = 9; // First fatal lane rolled when round starts
+
+  const stage = el("div", "ck-stage");
+  const backBtn = button("", closeHubScreen);
+  backBtn.className = "ck-back-btn";
+  backBtn.setAttribute("aria-label", tr("Return to lobby"));
+  backBtn.append(mkImg("chicken_road/btn_back.png"));
+
+  const walletPill = el("div", "ck-wallet-pill");
+  const walletInfo = el("div", "ck-wallet-info");
+  const balStrong = el("strong", "", `₹${fmtAmt(totalRs())}`);
+  const brandSub = el("small", "", "CODEXMASTER");
+  walletInfo.append(balStrong, brandSub);
+  const addBtn = button("", () => openAddCashScreen(500, openChickenRoadArena));
+  addBtn.className = "ck-add-btn";
+  addBtn.append(el("span", "", tr("ADD")), el("span", "tp-top-coin tp-mini-coin", "₹"));
+  walletPill.append(walletInfo, addBtn);
+
+  const carsLayer = el("div", "ck-cars-layer");
+  const barriers = [];
+  const manholes = [];
+  for (let i = 0; i < 8; i++) {
+    const laneIdx = i + 1;
+    const xPct = laneXs[i];
+    const bar = el("div", "ck-barrier");
+    bar.style.left = `${xPct}%`;
+    bar.hidden = true;
+    barriers.push(bar);
+
+    const mh = button("", () => {
+      if (roundActive && !hopping && currentLane === i) stepForward();
+    });
+    mh.className = "ck-manhole";
+    mh.style.left = `${xPct}%`;
+    const mhImg = mkImg("chicken_road/manhole.png");
+    const mhTxt = el("span", "", `${difficulties[diffIdx].mults[i]}x`);
+    mh.append(mhImg, mhTxt);
+    manholes.push({ mh, mhTxt });
+    stage.append(bar, mh);
+  }
+
+  const chickenEl = mkImg("chicken_road/chicken.png", "ck-chicken");
+  chickenEl.style.left = "12.2%";
+  const crashBadge = el("div", "ck-crash-badge");
+  crashBadge.hidden = true;
+  stage.append(backBtn, walletPill, carsLayer, chickenEl, crashBadge);
+
+  // Ambient live highway cars across the 8 lanes
+  const activeCars = [];
+  function spawnCar(laneNum, yStart = -18, forcedSpeed = 0) {
+    const fname = vehicleFiles[Math.floor(Math.random() * vehicleFiles.length)];
+    const vehEl = mkImg(`chicken_road/veh_${fname}.png`, "ck-veh");
+    vehEl.style.left = `${laneXs[laneNum - 1]}%`;
+    vehEl.style.top = `${yStart}%`;
+    carsLayer.append(vehEl);
+    activeCars.push({
+      laneNum,
+      y: yStart,
+      speed: forcedSpeed || (difficulties[diffIdx].speed * (0.85 + Math.random() * 0.45)),
+      el: vehEl
+    });
+  }
+  // Seed initial traffic across lanes
+  for (let l = 1; l <= 8; l++) {
+    if (Math.random() < 0.72) spawnCar(l, 15 + Math.random() * 65);
+  }
+
+  let lastTs = performance.now();
+  function tickCars(now) {
+    if (!alive) return;
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    for (let i = activeCars.length - 1; i >= 0; i--) {
+      const car = activeCars[i];
+      // Cleared lanes have barriers at top (y=24%); oncoming cars brake cleanly above barrier!
+      const blocked = roundActive && car.laneNum <= currentLane && car.y <= 17;
+      if (blocked) continue;
+      car.y += car.speed * dt;
+      car.el.style.top = `${car.y}%`;
+      if (car.y > 118) {
+        car.el.remove();
+        activeCars.splice(i, 1);
+      }
+    }
+    if (activeCars.length < 7 && Math.random() < 0.08) {
+      const rndLane = 1 + Math.floor(Math.random() * 8);
+      const occupiedTop = activeCars.some(c => c.laneNum === rndLane && c.y < 28);
+      if (!occupiedTop) spawnCar(rndLane, -16);
+    }
+    rafId = requestAnimationFrame(tickCars);
+  }
+  rafId = requestAnimationFrame(tickCars);
+
+  // Bottom Control Footer matching media_1796267777378_ea96cc0b.jpg
+  const footer = el("footer", "ck-footer");
+  const betGrp = el("div", "ck-ctrl-group");
+  const betLbl = el("span", "ck-grp-lbl", tr("Bet"));
+  const minusBtn = button("−", () => {
+    if (roundActive) return;
+    if (betIdx > 0) betIdx--;
+    syncUi();
+  });
+  minusBtn.className = "ck-step-btn";
+  const betValEl = el("div", "ck-bet-val", `₹ ${betSteps[betIdx]}`);
+  const plusBtn = button("+", () => {
+    if (roundActive) return;
+    if (betIdx < betSteps.length - 1) betIdx++;
+    syncUi();
+  });
+  plusBtn.className = "ck-step-btn";
+  betGrp.append(betLbl, minusBtn, betValEl, plusBtn);
+
+  const diffGrp = el("div", "ck-ctrl-group");
+  const diffLbl = el("span", "ck-grp-lbl", tr("Difficulty"));
+  const diffBtn = button("", () => {
+    if (roundActive) return;
+    diffIdx = (diffIdx + 1) % difficulties.length;
+    syncUi();
+  });
+  diffBtn.className = "ck-diff-btn";
+  const diffTxt = el("span", "", tr(difficulties[diffIdx].name));
+  const diffArr = el("span", "ck-diff-arr", "⌃");
+  diffBtn.append(diffTxt, diffArr);
+  diffGrp.append(diffLbl, diffBtn);
+
+  const actions = el("div", "ck-actions");
+  const cashBtn = button("", () => cashOut());
+  cashBtn.className = "ck-cash-btn";
+  cashBtn.hidden = true;
+  const playBtn = button(tr("PLAY"), () => {
+    if (!roundActive) startRound();
+    else if (!hopping) stepForward();
+  });
+  playBtn.className = "ck-play-btn";
+  actions.append(cashBtn, playBtn);
+
+  footer.append(betGrp, diffGrp, actions);
+
+  const toast = el("div", "dt-toast");
+  toast.hidden = true;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    after(() => { toast.hidden = true; }, 2200);
+  }
+
+  function currentStake() { return betSteps[betIdx]; }
+  function currentWin() {
+    if (currentLane <= 0) return 0;
+    return Math.round(currentStake() * difficulties[diffIdx].mults[currentLane - 1] * 100) / 100;
+  }
+
+  function syncUi() {
+    balStrong.textContent = `₹${fmtAmt(totalRs())}`;
+    betValEl.textContent = `₹ ${currentStake()}`;
+    diffTxt.textContent = tr(difficulties[diffIdx].name);
+    minusBtn.disabled = roundActive || betIdx === 0;
+    plusBtn.disabled = roundActive || betIdx === betSteps.length - 1;
+    diffBtn.disabled = roundActive;
+
+    const mults = difficulties[diffIdx].mults;
+    manholes.forEach(({ mh, mhTxt }, idx) => {
+      mhTxt.textContent = `${mults[idx]}x`;
+      mh.classList.toggle("is-done", roundActive && idx < currentLane);
+      mh.classList.toggle("is-next", roundActive && idx === currentLane);
+      barriers[idx].hidden = !(roundActive && idx < currentLane);
+    });
+
+    if (roundActive) {
+      playBtn.textContent = tr("GO");
+      cashBtn.hidden = currentLane <= 0;
+      cashBtn.textContent = `${tr("Cash Out")} ₹${fmtAmt(currentWin())}`;
+    } else {
+      playBtn.textContent = tr("PLAY");
+      cashBtn.hidden = true;
+    }
+  }
+
+  function rollHazardLane() {
+    const pSurvive = difficulties[diffIdx].survive;
+    for (let l = 1; l <= 8; l++) {
+      if (Math.random() > pSurvive) return l;
+    }
+    return 9; // Safe across all 8 lanes
+  }
+
+  function resetToCurb() {
+    chickenEl.classList.remove("is-hop", "is-crash");
+    chickenEl.style.left = "12.2%";
+    crashBadge.hidden = true;
+    currentLane = 0;
+    roundActive = false;
+    hopping = false;
+    syncUi();
+  }
+
+  function startRound() {
+    const stake = currentStake();
+    if (totalRs() < stake) {
+      openAddCashScreen(stake, openChickenRoadArena);
+      return;
+    }
+    wallet.cash = Math.max(0, Math.round((wallet.cash - stake) * 100) / 100);
+    saveWallet();
+    renderPoints();
+    roundActive = true;
+    currentLane = 0;
+    hazardLane = rollHazardLane();
+    crashBadge.hidden = true;
+    chickenEl.classList.remove("is-crash");
+    syncUi();
+    stepForward();
+  }
+
+  function stepForward() {
+    if (!roundActive || hopping || currentLane >= 8) return;
+    hopping = true;
+    const nextLane = currentLane + 1;
+    chickenEl.classList.add("is-hop");
+    chickenEl.style.left = `${laneXs[nextLane - 1]}%`;
+    playTone(580, soundVolume, 0.06);
+
+    after(() => {
+      chickenEl.classList.remove("is-hop");
+      if (!alive || !roundActive) return;
+      if (nextLane === hazardLane) {
+        // Spawn an incoming vehicle racing down crash lane right onto the chicken
+        spawnCar(nextLane, 6, 175);
+        after(() => {
+          if (!alive) return;
+          chickenEl.classList.add("is-crash");
+          crashBadge.textContent = tr("BOOM! Hit a bomb!") === "धमाका! बम खुल गया!" ? "CRASH!" : "CRASH!";
+          crashBadge.style.left = `${laneXs[nextLane - 1]}%`;
+          crashBadge.hidden = false;
+          playTone(170, soundVolume, 0.25);
+          showToast(`CRASH · -₹${fmtAmt(currentStake())}`);
+          roundActive = false;
+          hopping = false;
+          syncUi();
+          after(resetToCurb, 1500);
+        }, 180);
+      } else {
+        currentLane = nextLane;
+        hopping = false;
+        playCoinDrop();
+        syncUi();
+        if (currentLane === 8) {
+          after(cashOut, 260);
+        }
+      }
+    }, 220);
+  }
+
+  function cashOut() {
+    if (!roundActive || currentLane <= 0) return;
+    const win = currentWin();
+    wallet.cash = Math.round((wallet.cash + win) * 100) / 100;
+    wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + Math.min(50, Math.round(win)));
+    saveWallet();
+    renderPoints();
+    playCoinDrop();
+    playTone(880, soundVolume, 0.14);
+    showToast(`${tr("YOU WIN")} +₹${fmtAmt(win)} (${difficulties[diffIdx].mults[currentLane - 1]}x)`);
+    roundActive = false;
+    hopping = false;
+    syncUi();
+    after(resetToCurb, 950);
+  }
+
+  hubScreen.replaceChildren(stage, footer, toast);
+  hubScreen.hidden = false;
+  syncUi();
+}
+
 get("#add-points").onclick = () => openAddCashScreen(500);
 get("#footer-add").onclick = () => openAddCashScreen(500);
 get("#withdraw-points").onclick = () => openWithdrawScreen(null);
@@ -4898,7 +5234,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.39.0";
+const appVersion = "3.40.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

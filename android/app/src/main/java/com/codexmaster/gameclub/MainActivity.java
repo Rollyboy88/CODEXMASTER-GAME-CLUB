@@ -127,7 +127,7 @@ public final class MainActivity extends FlutterActivity {
                     String mime;
                     if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
                         mime = "image/svg+xml";
-                    } else if (file.matches("^(crystal_mines|car_roulette|teen_patti)/[a-z0-9_]+\\.png$")) {
+                    } else if (file.matches("^(crystal_mines|car_roulette|teen_patti|chicken_road)/[a-z0-9_]+\\.png$")) {
                         mime = "image/png";
                     } else {
                         switch (file) {
