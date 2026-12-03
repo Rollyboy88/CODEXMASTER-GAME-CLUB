@@ -4857,7 +4857,7 @@ function openChickenRoadArena() {
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
   hubScreen.className = "hub-chicken";
-  inGameMusic = true;
+  inGameMusic = "none";
   syncMusic();
   try { window.CodexTts?.setPortrait?.(false); } catch {}
 
@@ -5579,7 +5579,11 @@ function syncMusic() {
     return;
   }
   const vol = Math.min(1, Math.max(0, musicVolume / 100));
-  if (inGameMusic === "aviator") {
+  if (inGameMusic === "none") {
+    lobbyBgm.pause();
+    gameBgm.pause();
+    avBgm.pause();
+  } else if (inGameMusic === "aviator") {
     lobbyBgm.pause();
     gameBgm.pause();
     avBgm.volume = vol;
