@@ -4899,7 +4899,7 @@ function openChickenRoadArena() {
   ];
   const betSteps = [5, 10, 20, 50, 100, 200, 500, 1000];
 
-  let startLevel = 1; // 1..8 starting manhole
+  let betIdx = 1; // ₹10 default
   let diffIdx = 0; // Easy default
   let score = 0;
   let roundActive = false;
@@ -4908,10 +4908,22 @@ function openChickenRoadArena() {
   let hazardLane = 9;
 
   const stage = el("div", "ck-stage");
+  const topLeft = el("div", "ck-top-left");
   const backBtn = button("", closeHubScreen);
   backBtn.className = "ck-back-btn";
   backBtn.setAttribute("aria-label", tr("Return to lobby"));
   backBtn.append(mkImg("chicken_road/btn_back.png"));
+
+  const profPill = button("", () => openAddCashScreen(500, openChickenRoadArena));
+  profPill.className = "cm-profile-pill ck-prof-pill";
+  const profAv = el("span", "avatar-sprite cm-prof-av");
+  applyAvatar(profAv);
+  const profTxt = el("div", "cm-prof-txt");
+  const profName = el("span", "", profile?.name || tr("Player"));
+  const profBal = el("strong", "", `₹ ${fmtAmt(totalRs())}`);
+  profTxt.append(profName, profBal);
+  profPill.append(profAv, profTxt, el("b", "cm-prof-add", "+"));
+  topLeft.append(backBtn, profPill);
 
   const scorePill = el("div", "ck-score-pill");
   const scoreLbl = el("span", "", tr("SCORE"));
@@ -4944,7 +4956,7 @@ function openChickenRoadArena() {
   chickenEl.style.left = "11.2%";
   const crashBadge = el("div", "ck-crash-badge");
   crashBadge.hidden = true;
-  stage.append(backBtn, scorePill, carsLayer, chickenEl, crashBadge);
+  stage.append(topLeft, scorePill, carsLayer, chickenEl, crashBadge);
 
   // Ambient live highway cars across the 8 lanes
   const activeCars = [];
@@ -4992,28 +5004,28 @@ function openChickenRoadArena() {
   }
   rafId = requestAnimationFrame(tickCars);
 
-  // Bottom Control Footer matching media_1796268945407_a593064d.jpg 1:1
+  // Bottom Control Footer matching media_1796268945407_a593064d.jpg + Bet selector from balance
   const footer = el("footer", "ck-footer");
   const leftCtrls = el("div", "ck-left-ctrls");
 
-  const levelCol = el("div", "ck-col");
-  const levelHead = el("div", "ck-head-pill", tr("START LEVEL"));
-  const levelRow = el("div", "ck-btn-row");
+  const betCol = el("div", "ck-col");
+  const betHead = el("div", "ck-head-pill", tr("Bet").toUpperCase());
+  const betRow = el("div", "ck-btn-row");
   const minusBtn = button("−", () => {
     if (roundActive) return;
-    if (startLevel > 1) startLevel--;
+    if (betIdx > 0) betIdx--;
     syncUi();
   });
   minusBtn.className = "ck-sq-btn";
-  const levelValEl = el("div", "ck-lvl-val", String(startLevel));
+  const betValEl = el("div", "ck-lvl-val ck-bet-num", `₹ ${betSteps[betIdx]}`);
   const plusBtn = button("+", () => {
     if (roundActive) return;
-    if (startLevel < 8) startLevel++;
+    if (betIdx < betSteps.length - 1) betIdx++;
     syncUi();
   });
   plusBtn.className = "ck-sq-btn";
-  levelRow.append(minusBtn, levelValEl, plusBtn);
-  levelCol.append(levelHead, levelRow);
+  betRow.append(minusBtn, betValEl, plusBtn);
+  betCol.append(betHead, betRow);
 
   const diffCol = el("div", "ck-col");
   const diffHead = el("div", "ck-head-pill", tr("DIFFICULTY"));
@@ -5030,7 +5042,7 @@ function openChickenRoadArena() {
   diffRow.append(diffMainBtn, diffArrBtn);
   diffCol.append(diffHead, diffRow);
 
-  leftCtrls.append(levelCol, diffCol);
+  leftCtrls.append(betCol, diffCol);
 
   const actions = el("div", "ck-actions");
   const cashBtn = button("", () => cashOut());
@@ -5053,32 +5065,33 @@ function openChickenRoadArena() {
     after(() => { toast.hidden = true; }, 2200);
   }
 
-  function currentStake() { return 10; }
+  function currentStake() { return betSteps[betIdx]; }
   function currentWin() {
     if (currentLane <= 0) return 0;
     return Math.round(currentStake() * difficulties[diffIdx].mults[currentLane - 1] * 100) / 100;
   }
 
   function syncUi() {
+    profBal.textContent = `₹ ${fmtAmt(totalRs())}`;
     scoreVal.textContent = String(score);
-    levelValEl.textContent = String(startLevel);
+    betValEl.textContent = `₹ ${currentStake()}`;
     diffMainBtn.textContent = tr(difficulties[diffIdx].name);
-    minusBtn.disabled = roundActive || startLevel <= 1;
-    plusBtn.disabled = roundActive || startLevel >= 8;
+    minusBtn.disabled = roundActive || betIdx <= 0;
+    plusBtn.disabled = roundActive || betIdx >= betSteps.length - 1;
     diffMainBtn.disabled = roundActive;
     diffArrBtn.disabled = roundActive;
 
     manholes.forEach((mh, idx) => {
       mh.classList.toggle("is-done", roundActive && idx < currentLane);
       mh.classList.toggle("is-next", roundActive && idx === currentLane);
-      mh.classList.toggle("is-start", !roundActive && idx + 1 === startLevel);
       barriers[idx].hidden = !(roundActive && idx < currentLane);
     });
 
     if (roundActive) {
       playBtn.textContent = tr("GO");
+      const m = currentLane > 0 ? difficulties[diffIdx].mults[currentLane - 1] : 1;
       cashBtn.hidden = currentLane <= 0;
-      cashBtn.textContent = `${tr("Cash Out")} ₹${fmtAmt(currentWin())}`;
+      cashBtn.textContent = `${tr("Cash Out")} ₹${fmtAmt(currentWin())} (${m}x)`;
     } else {
       playBtn.textContent = tr("PLAY");
       cashBtn.hidden = true;
@@ -5107,6 +5120,7 @@ function openChickenRoadArena() {
   function startRound() {
     const stake = currentStake();
     if (totalRs() < stake) {
+      showToast(tr("Insufficient balance — tap ADD."));
       openAddCashScreen(stake, openChickenRoadArena);
       return;
     }
@@ -5119,7 +5133,7 @@ function openChickenRoadArena() {
     crashBadge.hidden = true;
     chickenEl.classList.remove("is-crash");
     syncUi();
-    stepForward(startLevel);
+    stepForward(1);
   }
 
   function stepForward(count = 1) {
@@ -5243,7 +5257,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.42.0";
+const appVersion = "3.43.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
