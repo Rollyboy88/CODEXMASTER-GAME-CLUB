@@ -204,13 +204,64 @@ function openHorseRacingArena() {
   const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => { if (alive) fn(); }, ms); intervals.push(id); return id; };
 
+  const HR_MOODS = [
+    { txt: "🔥 Fired Up", cls: "is-hyped" },
+    { txt: "⚡ Lucky", cls: "is-lucky" },
+    { txt: "😎 Chill", cls: "is-chill" },
+    { txt: "🎯 Focused", cls: "is-lucky" },
+    { txt: "🏇 Ready", cls: "is-hyped" },
+    { txt: "💸 Bold Bet", cls: "is-win" },
+    { txt: "😬 Tense", cls: "is-tense" },
+    { txt: "🤩 Thrilled", cls: "is-hyped" },
+  ];
+  const HR_WIN_MOODS = [
+    { txt: "🥳 Won Big!", cls: "is-win" },
+    { txt: "👑 Champion", cls: "is-win" },
+    { txt: "🤑 Cash In!", cls: "is-win" },
+  ];
+  const HR_LOSS_MOODS = [
+    { txt: "😤 Next Race", cls: "is-tense" },
+    { txt: "😅 Close!", cls: "is-chill" },
+    { txt: "🔄 Rebetting", cls: "is-lucky" },
+  ];
+  const HR_PLAYER_ROSTER = [
+    { name: "player_arz7F", av: "games/horse_racing/images/hr_av_1.png", minBal: 185000, maxBal: 540000 },
+    { name: "Alap Shikh", av: "games/horse_racing/images/hr_av_2.png", minBal: 22000, maxBal: 96000 },
+    { name: "player_xZUnB", av: "games/horse_racing/images/hr_av_3.png", minBal: 18000, maxBal: 82000 },
+    { name: "player_frmCC", av: "games/horse_racing/images/hr_av_4.png", minBal: 12000, maxBal: 64000 },
+    { name: "Malli Nalwade", av: "games/horse_racing/images/hr_av_5.png", minBal: 24000, maxBal: 88000 },
+    { name: "Jk Ya Baba", av: "games/horse_racing/images/hr_av_6.png", minBal: 15000, maxBal: 74000 },
+    { name: "Rohan_King99", av: "games/horse_racing/images/hr_av_7.png", minBal: 38000, maxBal: 165000 },
+    { name: "Vikram_Turf", av: "games/horse_racing/images/hr_av_8.png", minBal: 27000, maxBal: 112000 },
+    { name: "Sonia_Star", av: "games/horse_racing/images/hr_av_9.png", minBal: 44000, maxBal: 210000 },
+    { name: "Kabir_777", av: "games/horse_racing/images/hr_av_10.png", minBal: 19000, maxBal: 79000 },
+    { name: "Arjun_Speed", av: "games/horse_racing/images/hr_av_11.png", minBal: 31000, maxBal: 138000 },
+    { name: "Meera_Gold", av: "games/horse_racing/images/hr_av_12.png", minBal: 52000, maxBal: 245000 },
+    { name: "Neha_VIP", av: "games/horse_racing/images/hr_av_13.png", minBal: 64000, maxBal: 310000 },
+    { name: "Dev_Racer", av: "games/horse_racing/images/hr_av_14.png", minBal: 41000, maxBal: 188000 },
+    { name: "Zoya_Luck", av: "games/horse_racing/images/hr_av_1.png", minBal: 29000, maxBal: 118000 },
+    { name: "Prakash_Pro", av: "games/horse_racing/images/hr_av_4.png", minBal: 35000, maxBal: 149000 },
+  ];
+  const pickMood = (list = HR_MOODS) => list[Math.floor(Math.random() * list.length)];
+  const makeSeatBot = (side, profile, role = "") => ({
+    side,
+    role,
+    name: profile.name,
+    av: profile.av,
+    bal: Math.round(profile.minBal + Math.random() * (profile.maxBal - profile.minBal)),
+    mood: pickMood(HR_MOODS),
+    stayRounds: 0,
+    lane: -1,
+    lanes: new Set(),
+  });
+  const initRoster = shuffle(HR_PLAYER_ROSTER).slice(0, 6);
   const sideBots = [
-    { side: "L", role: "winner", name: "player_arz7F", av: "games/horse_racing/images/hr_av_1.png", bal: 483326, lane: -1, lanes: new Set() },
-    { side: "L", role: "", name: "Alap Shikh", av: "games/horse_racing/images/hr_av_2.png", bal: 34242, lane: -1, lanes: new Set() },
-    { side: "L", role: "", name: "player_xZUnB", av: "games/horse_racing/images/hr_av_3.png", bal: 45411, lane: -1, lanes: new Set() },
-    { side: "R", role: "lucky", name: "player_frmCC", av: "games/horse_racing/images/hr_av_4.png", bal: 2770, lane: -1, lanes: new Set() },
-    { side: "R", role: "", name: "Malli Nalwade", av: "games/horse_racing/images/hr_av_5.png", bal: 52674, lane: -1, lanes: new Set() },
-    { side: "R", role: "", name: "Jk Ya Baba", av: "games/horse_racing/images/hr_av_6.png", bal: 27338, lane: -1, lanes: new Set() },
+    makeSeatBot("L", initRoster[0], "winner"),
+    makeSeatBot("L", initRoster[1], ""),
+    makeSeatBot("L", initRoster[2], ""),
+    makeSeatBot("R", initRoster[3], "lucky"),
+    makeSeatBot("R", initRoster[4], ""),
+    makeSeatBot("R", initRoster[5], ""),
   ];
 
   const trackLoopImg = typeof Image === "function" ? new Image() : null;
@@ -335,16 +386,82 @@ function openHorseRacingArena() {
     const avWrap = el("div", "hr-av-wrap");
     const ring = el("div", "hr-av-ring");
     ring.append(imgEl(bot.av, bot.name));
-    avWrap.append(ring);
-    if (bot.role) {
-      avWrap.append(el("span", "hr-role-ribbon", bot.role === "winner" ? "WINNER" : "LUCKY"));
-    }
+    const ribbon = el("span", "hr-role-ribbon", bot.role === "winner" ? "WINNER" : "LUCKY");
+    ribbon.hidden = !bot.role;
+    avWrap.append(ring, ribbon);
     const nm = el("div", "hr-seat-name", bot.name);
     const bal = el("div", "hr-seat-cash", `₹ ${bot.bal.toLocaleString("en-IN")}`);
-    card.append(avWrap, nm, bal);
+    const moodEl = el("div", `hr-seat-mood ${bot.mood.cls}`, bot.mood.txt);
+    card.append(avWrap, nm, bal, moodEl);
     (bot.side === "L" ? leftSide : rightSide).append(card);
-    return { card, avWrap, nm, bal, avImg: ring.firstChild };
+    return { card, avWrap, ribbon, nm, bal, moodEl, avImg: ring.firstChild };
   });
+
+  function applySeatMood(idx, moodObj) {
+    const b = sideBots[idx];
+    const sd = seatDom[idx];
+    if (!b || !sd || !moodObj) return;
+    b.mood = moodObj;
+    sd.moodEl.className = `hr-seat-mood ${moodObj.cls}`;
+    sd.moodEl.textContent = moodObj.txt;
+  }
+
+  function refreshSeatCard(idx, swapped = false) {
+    const b = sideBots[idx];
+    const sd = seatDom[idx];
+    if (!b || !sd) return;
+    sd.card.classList.toggle("is-winner-role", b.role === "winner");
+    sd.card.classList.toggle("is-lucky-role", b.role === "lucky");
+    sd.ribbon.hidden = !b.role;
+    if (b.role) sd.ribbon.textContent = b.role === "winner" ? "WINNER" : "LUCKY";
+    sd.avImg.src = b.av;
+    sd.avImg.alt = b.name;
+    sd.nm.textContent = b.name;
+    sd.bal.textContent = `₹ ${b.bal.toLocaleString("en-IN")}`;
+    applySeatMood(idx, b.mood);
+    if (swapped) {
+      sd.card.classList.remove("is-swapping");
+      void sd.card.offsetWidth;
+      sd.card.classList.add("is-swapping");
+    }
+  }
+
+  function rotateSideBots() {
+    const usedNames = new Set(sideBots.map(b => b.name));
+    const swapFlags = sideBots.map(b => {
+      b.stayRounds += 1;
+      // If a player stayed for 2 rounds, guarantee they rotate out on round 2+;
+      // otherwise randomly swap after 1 round (~55% chance) so turnover mixes 1-round and 2-round stays.
+      return b.stayRounds >= 2 || Math.random() < 0.55;
+    });
+    if (!swapFlags.some(Boolean)) {
+      swapFlags[Math.floor(Math.random() * swapFlags.length)] = true;
+    }
+    const candidates = shuffle(HR_PLAYER_ROSTER.filter(p => !usedNames.has(p.name)));
+    let cPtr = 0;
+    sideBots.forEach((b, idx) => {
+      if (swapFlags[idx]) {
+        const pick = candidates[cPtr++] || HR_PLAYER_ROSTER[(roundNum + idx) % HR_PLAYER_ROSTER.length];
+        usedNames.add(pick.name);
+        b.name = pick.name;
+        b.av = pick.av;
+        b.bal = Math.round(pick.minBal + Math.random() * (pick.maxBal - pick.minBal));
+        b.stayRounds = 0;
+        b.mood = pickMood(HR_MOODS);
+      } else {
+        b.mood = pickMood(HR_MOODS);
+      }
+      b.role = "";
+    });
+    // Dynamically assign WINNER to highest-balance player and LUCKY to a different seat
+    let winSeat = 0;
+    sideBots.forEach((b, idx) => { if (b.bal > sideBots[winSeat].bal) winSeat = idx; });
+    sideBots[winSeat].role = "winner";
+    const luckyPool = sideBots.map((_, i) => i).filter(i => i !== winSeat);
+    const luckySeat = luckyPool[Math.floor(Math.random() * luckyPool.length)];
+    sideBots[luckySeat].role = "lucky";
+    sideBots.forEach((_, idx) => refreshSeatCard(idx, swapFlags[idx]));
+  }
 
   // Center Column: 60fps Canvas Track + 6-Card Betting Turf Board
   const centerEl = el("div", "hr-center");
@@ -967,6 +1084,7 @@ function openHorseRacingArena() {
     myBets = [0, 0, 0, 0, 0, 0];
     totBets = [0, 0, 0, 0, 0, 0];
     sideBots.forEach(b => { b.lane = -1; b.lanes.clear(); });
+    if (roundNum > 1) rotateSideBots();
     laneCards.forEach((lc, i) => {
       lc.btn.classList.remove("is-win", "is-mybet");
       lc.winStamp.hidden = true;
@@ -1034,6 +1152,9 @@ function openHorseRacingArena() {
       phaseToast.hidden = true;
       playHrSfx("ready_go");
       setHrBgm("hr_bgm_race", false);
+      sideBots.forEach((_, idx) => {
+        if (Math.random() < 0.68) applySeatMood(idx, Math.random() < 0.5 ? { txt: "🏇 Watching", cls: "is-hyped" } : { txt: "😬 Tense", cls: "is-tense" });
+      });
       raceStartPerf = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
       after(() => {
         if (phase === "running") showWinnerAndPayout();
@@ -1102,10 +1223,13 @@ function openHorseRacingArena() {
           const gain = Math.round([15000, 7500, 3200, 4800, 2400, 5600][idx % 6] * (winMult / 4.2));
           b.bal += gain;
           seatDom[idx].bal.textContent = `₹ ${b.bal.toLocaleString("en-IN")}`;
+          applySeatMood(idx, pickMood(HR_WIN_MOODS));
           for (let c = 0; c < 4; c++) {
             after(() => flyChip(laneCards[winnerIdx].chipPit, seatDom[idx].avWrap, "games/horse_racing/images/hr_chip_1000.png"), c * 70);
           }
           floatPayout(seatDom[idx].card, gain);
+        } else {
+          applySeatMood(idx, pickMood(HR_LOSS_MOODS));
         }
       });
 
@@ -1129,6 +1253,9 @@ function openHorseRacingArena() {
       sideBots[botIdx].lane = laneIdx;
       sideBots[botIdx].lanes.add(laneIdx);
       addMiniChip(laneIdx, val, true);
+      if (k === 0 && (val >= 100 || Math.random() < 0.25)) {
+        applySeatMood(botIdx, val >= 1000 ? { txt: "💸 All In!", cls: "is-win" } : pickMood(HR_MOODS));
+      }
       if (k < 4 && flyLayer.children.length < 24) {
         const originEl = k < 2 ? onlineBtn : seatDom[botIdx].avWrap;
         flyChip(originEl, laneCards[laneIdx].chipPit, `games/horse_racing/images/hr_chip_${val}.png`);

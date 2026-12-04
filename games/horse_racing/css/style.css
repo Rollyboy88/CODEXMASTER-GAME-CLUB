@@ -184,4 +184,13 @@
 .hr-star-fly{position:fixed;left:0;top:0;font-size:clamp(20px,4.2vh,28px);line-height:1;color:#fff7ae;text-shadow:0 0 8px #facc15,0 0 18px #f59e0b,0 2px 4px #78350f;pointer-events:none;z-index:36;will-change:transform,opacity}
 .hr-odds-card{left:22.5%;top:7%;padding:4px 9px;gap:2px;background:rgba(15,23,42,.56);border-color:rgba(255,255,255,.26)}
 .hr-fly-token{width:clamp(21px,4.8vh,27px);height:clamp(21px,4.8vh,27px);filter:none}
+.hr-seat-mood{margin-top:1px;padding:1px 6px;border-radius:999px;font-size:clamp(.42rem,1.08vh,.54rem);font-weight:850;letter-spacing:.01em;line-height:1.15;white-space:nowrap;max-width:98%;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(148,163,184,.45);background:rgba(15,23,42,.82);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.65);transition:transform .22s ease,background-color .22s ease,border-color .22s ease}
+.hr-seat-mood.is-hyped{border-color:#fb923c;background:rgba(154,52,18,.86);color:#ffedd5}
+.hr-seat-mood.is-lucky{border-color:#38bdf8;background:rgba(7,89,133,.86);color:#e0f2fe}
+.hr-seat-mood.is-win{border-color:#fde047;background:rgba(133,77,14,.92);color:#fef08a;transform:scale(1.06)}
+.hr-seat-mood.is-tense{border-color:#f87171;background:rgba(127,29,29,.86);color:#fecaca}
+.hr-seat-mood.is-chill{border-color:#34d399;background:rgba(6,78,59,.84);color:#d1fae5}
+.hr-seat.is-swapping .hr-av-wrap,.hr-seat.is-swapping .hr-seat-name,.hr-seat.is-swapping .hr-seat-cash,.hr-seat.is-swapping .hr-seat-mood{animation:hrSeatSwap .42s cubic-bezier(.22,1.25,.36,1)}
+@keyframes hrSeatSwap{0%{opacity:0;transform:scale(.78) translateY(6px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+
 

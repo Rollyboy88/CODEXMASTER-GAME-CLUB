@@ -1,9 +1,9 @@
 "use strict";
 
 const CS_WAV_CLIPS = [
-  "cs_bgm_main", "cs_bgm_free", "cs_sfx_click", "cs_sfx_turbo",
-  "cs_sfx_spin_start", "cs_sfx_reel_stop", "cs_sfx_wild_reel", "cs_sfx_wild_hit",
-  "cs_sfx_win", "cs_sfx_big_win", "cs_sfx_free_start", "cs_sfx_fireball"
+  "cs_bgm_main", "cs_bgm_free", "button_click", "turbo",
+  "spin_start", "reel_tick", "reel_stop", "wild",
+  "win", "no_win", "big_win", "free_games", "fireball", "popup"
 ];
 const csWavBuffers = new Map();
 const csWavLoading = new Set();
@@ -104,7 +104,7 @@ function playCsSfx(key, volMult = 1, minGap = 45) {
   csLastSfxAt[clip] = nowMs;
   const decoded = csWavBuffers.get(clip);
   if (!decoded) {
-    if (clip === "cs_sfx_free_start" || clip === "cs_sfx_big_win" || clip === "cs_sfx_wild_reel" || clip === "cs_sfx_fireball") {
+    if (clip === "free_games" || clip === "big_win" || clip === "wild" || clip === "fireball") {
       csPendingPlays.add(clip);
     }
     ensureCsClipLoaded(clip);
@@ -135,9 +135,9 @@ const CS_SYMBOLS = [
   { id: "keeper", img: "games/cricket_star/images/cs_sym_keeper.png", name: "Keeper" },
   { id: "bowler", img: "games/cricket_star/images/cs_sym_bowler.png", name: "Bowler" },
   { id: "batsman", img: "games/cricket_star/images/cs_sym_batsman.png", name: "Batsman" },
-  { id: "wild", img: "games/cricket_star/images/cs_sym_wild.png", name: "Wild" },
+  { id: "wild", img: "games/cricket_star/images/cs_sym_wild.png", img2x: "games/cricket_star/images/cs_sym_wild_2x.png", name: "Wild" },
   { id: "trophy", img: "games/cricket_star/images/cs_sym_trophy.png", name: "Trophy" },
-  { id: "fireball", img: "games/cricket_star/images/cs_sym_fireball.png", name: "Fireball" },
+  { id: "fireball", img: "games/cricket_star/images/cs_sym_fireball.png", imgWin: "games/cricket_star/images/cs_fireball_win.png", name: "Fireball" },
 ];
 const CS_SYM_MAP = Object.fromEntries(CS_SYMBOLS.map(s => [s.id, s]));
 const CS_REGULAR_IDS = ["10", "J", "Q", "K", "A", "fielder", "keeper", "bowler", "batsman"];
@@ -251,6 +251,7 @@ function openCricketStarArena() {
 
   let alive = true;
   let rafId = 0;
+  let lastTickSoundAt = 0;
   const timers = [];
   const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
 
@@ -266,75 +267,109 @@ function openCricketStarArena() {
   let spinning = false;
   let pendingOutcome = null;
   let activeGrid = [
-    ["A", "batsman", "10"],
-    ["K", "wild", "Q"],
-    ["fielder", "trophy", "bowler"],
-    ["keeper", "J", "A"],
-    ["batsman", "10", "K"],
+    ["Q", "batsman", "10"],
+    ["fielder", "A", "K"],
+    ["K", "wild", "keeper"],
+    ["bowler", "10", "J"],
+    ["trophy", "J", "A"],
   ];
   let activeMults = Array.from({ length: 5 }, () => [1, 1, 1]);
 
+  // 1822 x 853 proportional Cricket Star frame matching approved_ui.png
   const shell = el("section", "cs-shell");
   shell.setAttribute("aria-label", tr("Cricket Star"));
 
-  // Top Bar
-  const topBar = el("header", "cs-topbar");
-  const topLeft = el("div", "cs-top-left");
-  const backBtn = button("", closeHubScreen);
-  backBtn.className = "cs-icon-btn cs-back-btn";
+  // Stadium & Pitch Background Layers
+  const bgLayer = el("div", "cs-bg-layer");
+  bgLayer.append(
+    imgEl("games/cricket_star/images/cs_stadium_left.png", "", "cs-stadium-left"),
+    imgEl("games/cricket_star/images/cs_stadium_right.png", "", "cs-stadium-right"),
+    el("div", "cs-turf-floor"),
+    imgEl("games/cricket_star/images/cs_grass_left.png", "", "cs-grass-left"),
+    imgEl("games/cricket_star/images/cs_grass_right.png", "", "cs-grass-right"),
+    el("div", "cs-console-deck")
+  );
+
+  // Top Header Artwork Controls
+  const backBtn = button("", () => { playCsSfx("button_click", 0.85, 25); closeHubScreen(); });
+  backBtn.className = "cs-img-btn cs-back-btn";
   backBtn.setAttribute("aria-label", tr("Back"));
   backBtn.append(imgEl("games/cricket_star/images/cs_btn_back.png", tr("Back")));
 
   const bonusBtn = button("", openBonusModal);
-  bonusBtn.className = "cs-icon-btn cs-bonus-btn";
+  bonusBtn.className = "cs-img-btn cs-bonus-btn";
   bonusBtn.setAttribute("aria-label", tr("Cashback"));
-  const bonusAmtEl = el("span", "cs-bonus-amt", "₹5");
-  const bonusPctEl = el("span", "cs-bonus-pct", `${cashbackPct.toFixed(1)}%`);
+  const bonusAmtEl = el("span", "cs-bonus-mask-top", "₹ 5");
+  const bonusPctEl = el("span", "cs-bonus-mask-pct", `${cashbackPct.toFixed(1)}%`);
   bonusBtn.append(imgEl("games/cricket_star/images/cs_btn_bonus.png", tr("Bonus")), bonusAmtEl, bonusPctEl);
-  topLeft.append(backBtn, bonusBtn);
 
-  const logoWrap = el("div", "cs-logo-wrap");
-  logoWrap.append(imgEl("games/cricket_star/images/cs_logo.png", "Cricket Star", "cs-logo-img"));
+  const logoImg = imgEl("games/cricket_star/images/cs_logo.png", "Cricket Star", "cs-logo-img");
 
-  const topRight = el("div", "cs-top-right");
   const fireballHud = el("div", "cs-fireball-pot");
   fireballHud.hidden = true;
   const fireballHudVal = el("span", "", "₹0");
   fireballHud.append(imgEl("games/cricket_star/images/cs_sym_fireball.png", "Fireball"), fireballHudVal);
 
   const balPill = el("div", "cs-bal-pill");
-  const balValEl = el("span", "cs-bal-val", `₹ ${formatTpAmount(totalRs())}`);
+  const balMask = el("div", "cs-bal-mask");
+  const balValEl = el("span", "cs-bal-val", `₹${formatTpAmount(totalRs())}`);
   balValEl.id = "cs-wallet-bal";
-  const addCashBtn = button(tr("ADD"), () => {
+  const balUserEl = el("span", "cs-bal-user", (typeof userName === "string" && userName.trim()) ? userName.trim() : "Player");
+  balMask.append(balValEl, balUserEl);
+  balPill.append(imgEl("games/cricket_star/images/cs_ui_balance.png", "Balance", "cs-bal-bg"), balMask);
+
+  const addCashBtn = button("", () => {
+    playCsSfx("button_click", 0.9, 25);
     setCsBgm("");
     openAddCashScreen(100, openCricketStarArena);
   });
-  addCashBtn.className = "cs-add-btn";
-  balPill.append(balValEl, addCashBtn);
-  topRight.append(fireballHud, balPill);
-  topBar.append(topLeft, logoWrap, topRight);
+  addCashBtn.className = "cs-img-btn cs-add-btn";
+  addCashBtn.setAttribute("aria-label", tr("Add Cash"));
+  addCashBtn.append(imgEl("games/cricket_star/images/cs_btn_add_cash.png", tr("Add Cash")));
 
-  // Stage (Left Wing | 5x3 Cabinet | Right Wing)
-  const stage = el("main", "cs-stage");
-  const leftWing = el("div", "cs-wing");
+  // Side 243 Ways + EX1 + Help + Turbo Artwork Buttons
   const waysLeftBtn = button("", openPaytableModal);
-  waysLeftBtn.className = "cs-ways-btn";
+  waysLeftBtn.className = "cs-img-btn cs-ways-left";
   waysLeftBtn.setAttribute("aria-label", "243 Ways");
   waysLeftBtn.append(imgEl("games/cricket_star/images/cs_ways_left.png", "243"));
 
-  const exBtn = button("", handleExClick);
-  exBtn.className = "cs-side-btn cs-ex-btn";
-  exBtn.setAttribute("aria-label", "EX1 Feature");
-  const exTag = el("span", "cs-ex-tag", "VIP");
-  exBtn.append(imgEl("games/cricket_star/images/cs_btn_ex.png", "EX1"), el("span", "cs-ex-q", "?"), exTag);
-  leftWing.append(el("div", "cs-wing-spacer"), waysLeftBtn, exBtn);
+  const waysRightBtn = button("", openPaytableModal);
+  waysRightBtn.className = "cs-img-btn cs-ways-right";
+  waysRightBtn.setAttribute("aria-label", "243 Ways");
+  waysRightBtn.append(imgEl("games/cricket_star/images/cs_ways_right.png", "243"));
 
+  const exBtn = button("", handleExClick);
+  exBtn.className = "cs-img-btn cs-ex-btn";
+  exBtn.setAttribute("aria-label", "EX1 Feature");
+  const exTag = el("span", "cs-ex-badge", "VIP");
+  exBtn.append(imgEl("games/cricket_star/images/cs_btn_ex.png", "EX1"), exTag);
+
+  const helpBtn = button("", () => openVipModal(true));
+  helpBtn.className = "cs-img-btn cs-help-btn";
+  helpBtn.setAttribute("aria-label", "EX1 Help");
+  helpBtn.append(imgEl("games/cricket_star/images/cs_btn_help.png", "?"));
+
+  const turboBtn = button("", () => {
+    turboMode = !turboMode;
+    turboBtn.classList.toggle("is-active", turboMode);
+    playCsSfx("turbo", 0.95, 40);
+    showToast(turboMode ? "TURBO ON" : "TURBO OFF");
+  });
+  turboBtn.className = "cs-img-btn cs-turbo-btn";
+  turboBtn.setAttribute("aria-label", tr("TURBO"));
+  turboBtn.append(imgEl("games/cricket_star/images/cs_btn_turbo.png", "TURBO"));
+
+  // Center 5x3 Cabinet & Golden Reel Animated Overlays
   const cabinet = el("div", "cs-cabinet");
   const reelsGrid = el("div", "cs-reels-grid");
   const reels = Array.from({ length: 5 }, (_, c) => {
     const colEl = el("div", "cs-reel-col");
     const stripEl = el("div", "cs-reel-strip");
     const auraEl = el("div", "cs-golden-aura");
+    auraEl.append(
+      imgEl("games/cricket_star/images/cs_golden_reel.png", "", "cs-golden-frame"),
+      imgEl("games/cricket_star/images/fx_gold_reel_glow.gif", "", "cs-golden-gif")
+    );
     colEl.append(stripEl, auraEl);
     reelsGrid.append(colEl);
     return {
@@ -354,73 +389,56 @@ function openCricketStarArena() {
   bannerRibbon.hidden = true;
   cabinet.append(reelsGrid, bannerRibbon);
 
-  const rightWing = el("div", "cs-wing");
-  const waysRightBtn = button("", openPaytableModal);
-  waysRightBtn.className = "cs-ways-btn";
-  waysRightBtn.setAttribute("aria-label", "243 Ways");
-  waysRightBtn.append(imgEl("games/cricket_star/images/cs_ways_right.png", "243"));
-
-  const turboBtn = button("", () => {
-    turboMode = !turboMode;
-    turboBtn.classList.toggle("is-active", turboMode);
-    playCsSfx("cs_sfx_turbo", 0.95, 40);
-    showToast(turboMode ? "TURBO ON" : "TURBO OFF");
-  });
-  turboBtn.className = "cs-side-btn cs-turbo-btn";
-  turboBtn.setAttribute("aria-label", tr("TURBO"));
-  turboBtn.append(imgEl("games/cricket_star/images/cs_btn_turbo.png", "TURBO"), el("span", "cs-turbo-lbl", tr("TURBO")));
-  rightWing.append(el("div", "cs-wing-spacer"), waysRightBtn, turboBtn);
-
-  stage.append(leftWing, cabinet, rightWing);
-
-  // Bottom Console
-  const bottomBar = el("footer", "cs-bottombar");
+  // Bottom Console: Total Bet Frame + Good Luck / Total Win + Spin / Stop / Free Spins Artwork
   const betConsole = el("div", "cs-bet-console");
   const minusBtn = button("", () => stepBet(-1));
-  minusBtn.className = "cs-step-btn";
+  minusBtn.className = "cs-step-btn cs-minus-btn";
   minusBtn.setAttribute("aria-label", "Decrease Bet");
   minusBtn.append(imgEl("games/cricket_star/images/cs_btn_minus.png", "-"));
 
-  const betReadout = el("div", "cs-bet-readout");
+  const betMask = el("div", "cs-bet-mask");
   const betMidEl = el("div", "cs-bet-mid", "0.01x243");
   const betAmtEl = el("div", "cs-bet-amt", "₹2.43");
-  betReadout.append(el("div", "cs-bet-top", tr("TOTAL BET")), betMidEl, betAmtEl);
+  betMask.append(el("div", "cs-bet-top", tr("TOTAL BET")), betMidEl, betAmtEl);
 
   const plusBtn = button("", () => stepBet(1));
-  plusBtn.className = "cs-step-btn";
+  plusBtn.className = "cs-step-btn cs-plus-btn";
   plusBtn.setAttribute("aria-label", "Increase Bet");
   plusBtn.append(imgEl("games/cricket_star/images/cs_btn_plus.png", "+"));
-  betConsole.append(minusBtn, betReadout, plusBtn);
+  betConsole.append(imgEl("games/cricket_star/images/cs_ui_total_bet.png", "TOTAL BET", "cs-bet-bg"), minusBtn, betMask, plusBtn);
 
   const marquee = el("div", "cs-marquee");
+  const marqueeMask = el("div", "cs-marquee-mask");
   const marqueeLbl = el("span", "cs-marquee-lbl", tr("GOOD LUCK"));
   const marqueeAmt = el("strong", "cs-marquee-amt", "");
   marqueeAmt.hidden = true;
-  marquee.append(marqueeLbl, marqueeAmt);
+  marqueeMask.append(marqueeLbl, marqueeAmt);
+  marquee.append(imgEl("games/cricket_star/images/cs_ui_good_luck.png", "GOOD LUCK", "cs-marquee-bg"), marqueeMask);
 
   const spinBtn = button("", () => {});
-  spinBtn.className = "cs-spin-btn";
-  const spinIcoEl = el("span", "cs-spin-ico", "↻");
-  const spinMainEl = el("strong", "", tr("SPIN"));
-  const spinSubEl = el("small", "", tr("HOLD FOR AUTO"));
-  const spinTxtWrap = el("div", "cs-spin-txt");
-  spinTxtWrap.append(spinMainEl, spinSubEl);
-  spinBtn.append(spinIcoEl, spinTxtWrap);
+  spinBtn.className = "cs-img-btn cs-spin-btn";
+  spinBtn.setAttribute("aria-label", tr("SPIN"));
+  const spinImg = imgEl("games/cricket_star/images/cs_btn_spin.png", tr("SPIN"));
+  const spinSubTag = el("span", "cs-spin-subtag", "");
+  spinSubTag.hidden = true;
+  spinBtn.append(spinImg, spinSubTag);
 
-  bottomBar.append(betConsole, marquee, spinBtn);
+  // Effects, Big Win Popup Artwork & Modals
+  const confettiGifEl = imgEl("games/cricket_star/images/fx_confetti.gif", "", "cs-confetti-overlay");
+  confettiGifEl.hidden = true;
 
-  // Overlays: Canvas Particles, Big Win, Modals, Toast
   const fxCanvas = document.createElement("canvas");
   fxCanvas.className = "cs-fx-canvas";
   const particles = [];
 
   const bigWinEl = el("div", "cs-bigwin");
   bigWinEl.hidden = true;
-  const bigWinCard = el("div", "cs-bigwin-card");
+  const bigWinStage = el("div", "cs-bigwin-stage");
+  const bigWinArtEl = imgEl("games/cricket_star/images/popup_big_win.png", "BIG WIN", "cs-bigwin-art");
   const bigWinTitleEl = el("div", "cs-bigwin-title", tr("BIG WIN!"));
   const bigWinAmtEl = el("div", "cs-bigwin-amt", "₹0.00");
-  bigWinCard.append(bigWinTitleEl, bigWinAmtEl);
-  bigWinEl.append(bigWinCard);
+  bigWinStage.append(bigWinArtEl, bigWinTitleEl, bigWinAmtEl);
+  bigWinEl.append(bigWinStage);
 
   const overlay = el("div", "cs-overlay");
   overlay.hidden = true;
@@ -429,7 +447,13 @@ function openCricketStarArena() {
   const toastEl = el("div", "cs-toast", "");
   toastEl.hidden = true;
 
-  shell.append(topBar, stage, bottomBar, fxCanvas, bigWinEl, overlay, toastEl);
+  shell.append(
+    bgLayer,
+    backBtn, bonusBtn, logoImg, fireballHud, balPill, addCashBtn,
+    waysLeftBtn, exBtn, helpBtn, cabinet, waysRightBtn, turboBtn,
+    betConsole, marquee, spinBtn,
+    confettiGifEl, fxCanvas, bigWinEl, overlay, toastEl
+  );
   hubScreen.replaceChildren(shell);
   hubScreen.hidden = false;
 
@@ -448,7 +472,7 @@ function openCricketStarArena() {
     const next = Math.max(0, Math.min(CS_BET_DENOMS.length - 1, betIdx + delta));
     if (next === betIdx) return;
     betIdx = next;
-    playCsSfx("cs_sfx_click", 0.9, 25);
+    playCsSfx("button_click", 0.9, 25);
     syncControls();
   }
 
@@ -459,7 +483,7 @@ function openCricketStarArena() {
     betAmtEl.textContent = `₹${fmtMoney(cost)}`;
     minusBtn.disabled = spinning || freeMode || betIdx <= 0;
     plusBtn.disabled = spinning || freeMode || betIdx >= CS_BET_DENOMS.length - 1;
-    balValEl.textContent = `₹ ${formatTpAmount(totalRs())}`;
+    balValEl.textContent = `₹${formatTpAmount(totalRs())}`;
     bonusPctEl.textContent = `${cashbackPct.toFixed(1)}%`;
     exBtn.classList.toggle("is-active", exActive);
     exTag.textContent = exActive ? "ON" : (wallet.deposit > 0 ? "EX1" : "VIP");
@@ -467,26 +491,22 @@ function openCricketStarArena() {
     fireballHud.hidden = !freeMode;
     fireballHudVal.textContent = `₹${fmtMoney(fireballPot)}`;
 
-    spinBtn.classList.remove("is-stop", "is-auto", "is-free");
+    spinBtn.classList.toggle("is-auto", autoMode && !freeMode);
     if (spinning) {
-      spinBtn.classList.add("is-stop");
-      spinIcoEl.textContent = "■";
-      spinMainEl.textContent = tr("STOP");
-      spinSubEl.textContent = freeMode ? `${freeSpinsLeft}/${freeSpinsTotal} FREE` : "";
+      spinImg.src = "games/cricket_star/images/cs_btn_stop.png";
+      spinSubTag.hidden = !freeMode;
+      spinSubTag.textContent = freeMode ? `${freeSpinsLeft}/${freeSpinsTotal} FREE` : "";
     } else if (freeMode) {
-      spinBtn.classList.add("is-free");
-      spinIcoEl.textContent = "🔥";
-      spinMainEl.textContent = tr("FREE SPINS");
-      spinSubEl.textContent = `${freeSpinsLeft}/${freeSpinsTotal}`;
+      spinImg.src = "games/cricket_star/images/cs_btn_free_spins.png";
+      spinSubTag.hidden = false;
+      spinSubTag.textContent = `${freeSpinsLeft}/${freeSpinsTotal} LEFT`;
     } else if (autoMode) {
-      spinBtn.classList.add("is-auto");
-      spinIcoEl.textContent = "❚❚";
-      spinMainEl.textContent = tr("AUTO");
-      spinSubEl.textContent = tr("STOP");
+      spinImg.src = "games/cricket_star/images/cs_btn_stop.png";
+      spinSubTag.hidden = false;
+      spinSubTag.textContent = "AUTO ON";
     } else {
-      spinIcoEl.textContent = "↻";
-      spinMainEl.textContent = tr("SPIN");
-      spinSubEl.textContent = tr("HOLD FOR AUTO");
+      spinImg.src = "games/cricket_star/images/cs_btn_spin.png";
+      spinSubTag.hidden = true;
     }
     renderPoints();
   }
@@ -495,18 +515,37 @@ function openCricketStarArena() {
     const cell = el("div", "cs-cell");
     if (isWin) cell.classList.add("is-win");
     const info = CS_SYM_MAP[sym] || CS_SYM_MAP["10"];
-    cell.append(imgEl(info.img, info.name, "cs-sym-img"));
+    const imgSrc = (sym === "wild" && mult === 2 && info.img2x)
+      ? info.img2x
+      : (sym === "fireball" && isWin && info.imgWin)
+        ? info.imgWin
+        : info.img;
+    if (sym === "trophy" && isWin) {
+      cell.append(imgEl("games/cricket_star/images/cs_trophy_win_tile.png", "", "cs-trophy-win-aura"));
+    }
+    cell.append(imgEl(imgSrc, info.name, "cs-sym-img"));
     if (sym === "wild" && mult === 2) {
       cell.append(el("span", "cs-cell-badge", "2X"));
     } else if (sym === "fireball") {
       cell.append(el("span", "cs-fire-val", `₹${fmtMoney(fireballPot || baseTotalBet() * 2)}`));
+      cell.append(imgEl("games/cricket_star/images/fx_fireball_aura.gif", "", "cs-fx-gif cs-fx-fireball"));
+    }
+    if (isWin) {
+      cell.append(
+        imgEl("games/cricket_star/images/fx_win_ring.gif", "", "cs-fx-gif cs-fx-win-ring"),
+        imgEl("games/cricket_star/images/fx_sparkle.gif", "", "cs-fx-gif cs-fx-sparkle")
+      );
+      if (sym === "wild") {
+        cell.append(imgEl("games/cricket_star/images/fx_wild_pulse.gif", "", "cs-fx-gif cs-fx-wild-pulse"));
+      }
     }
     return cell;
   }
 
-  function renderIdleColumn(c, winCells = null) {
+  function renderIdleColumn(c, winCells = null, goldenCol = -1) {
     const r = reels[c];
-    r.colEl.classList.remove("is-spinning", "is-golden");
+    r.colEl.classList.remove("is-spinning");
+    r.colEl.classList.toggle("is-golden", c === goldenCol);
     r.stripEl.style.transform = "translate3d(0,0,0)";
     const frag = document.createDocumentFragment();
     for (let row = 0; row < 3; row++) {
@@ -515,9 +554,9 @@ function openCricketStarArena() {
     r.stripEl.replaceChildren(frag);
   }
 
-  function renderAllIdle(winCells = null) {
+  function renderAllIdle(winCells = null, goldenCol = -1) {
     cabinet.classList.toggle("has-win", Boolean(winCells && winCells.size > 0));
-    for (let c = 0; c < 5; c++) renderIdleColumn(c, winCells);
+    for (let c = 0; c < 5; c++) renderIdleColumn(c, winCells, goldenCol);
   }
 
   function pickWeightedSym(col, freeMode) {
@@ -543,7 +582,6 @@ function openCricketStarArena() {
     );
     const multGrid = Array.from({ length: 5 }, () => [1, 1, 1]);
 
-    // Ensure max 1 trophy per reel column cleanly (matching real slot strips)
     for (let c = 0; c < 5; c++) {
       let seenTrophy = false;
       for (let r = 0; r < 3; r++) {
@@ -557,7 +595,6 @@ function openCricketStarArena() {
       }
     }
 
-    // Golden Reel / Wild Reel Feature (stacks full WILD column on reel 2, 3, or 4!)
     let goldenCol = -1;
     const goldenChance = freeMode ? 0.26 : (exActive ? 0.18 : 0.11);
     if (Math.random() < goldenChance) {
@@ -630,12 +667,16 @@ function openCricketStarArena() {
     if (!particles.length) ctx.clearRect(0, 0, w, h);
   }
 
-  function showBigWinBanner(amount, label = tr("BIG WIN!"), onDone = () => {}) {
+  function showBigWinBanner(amount, label = tr("BIG WIN!"), isFreeMode = false, onDone = () => {}) {
+    bigWinArtEl.src = isFreeMode
+      ? "games/cricket_star/images/popup_free_spin_big_win.png"
+      : "games/cricket_star/images/popup_big_win.png";
     bigWinTitleEl.textContent = label;
     bigWinAmtEl.textContent = "₹0.00";
     bigWinEl.hidden = false;
+    confettiGifEl.hidden = false;
     spawnFxBurst(64, true);
-    playCsSfx("cs_sfx_big_win", 1.05, 100);
+    playCsSfx("big_win", 1.05, 100);
     const startT = performance.now();
     const countMs = 1350;
     let closed = false;
@@ -643,6 +684,7 @@ function openCricketStarArena() {
       if (closed) return;
       closed = true;
       bigWinEl.hidden = true;
+      confettiGifEl.hidden = true;
       bigWinEl.onclick = null;
       onDone();
     };
@@ -691,7 +733,7 @@ function openCricketStarArena() {
     spinning = false;
     activeGrid = res.grid;
     activeMults = res.multGrid;
-    renderAllIdle(res.winCells);
+    renderAllIdle(res.winCells, res.goldenCol);
 
     const freeMode = freeSpinsLeft > 0;
     if (res.totalWin > 0) {
@@ -700,37 +742,36 @@ function openCricketStarArena() {
       if (freeMode) freeTotalWin = Math.round((freeTotalWin + res.totalWin) * 100) / 100;
       marquee.classList.add("is-win");
       marqueeLbl.textContent = res.fireballHits > 0 ? tr("FIREBALL WIN!") : tr("TOTAL WIN");
-      marqueeAmt.textContent = `₹ ${fmtMoney(res.totalWin)}`;
+      marqueeAmt.textContent = `₹${fmtMoney(res.totalWin)}`;
       marqueeAmt.hidden = false;
 
       if (res.fireballHits > 0) {
         fireballHud.classList.remove("is-burst");
         void fireballHud.offsetWidth;
         fireballHud.classList.add("is-burst");
-        playCsSfx("cs_sfx_fireball", 1.05, 80);
+        playCsSfx("fireball", 1.05, 80);
       } else if (res.hasWildHit || res.goldenCol >= 0) {
-        playCsSfx("cs_sfx_wild_hit", 1.0, 80);
+        playCsSfx("wild", 1.0, 80);
       } else {
-        playCsSfx("cs_sfx_win", 1.0, 80);
+        playCsSfx("win", 1.0, 80);
       }
     } else {
       marquee.classList.remove("is-win");
       marqueeLbl.textContent = tr("GOOD LUCK");
       marqueeAmt.hidden = true;
+      playCsSfx("no_win", 0.55, 160);
     }
 
     syncControls();
 
     const afterWinUi = () => {
       if (!alive) return;
-      // Triggered 5 Free Games!
       if (res.triggeredFree > 0 && !freeMode) {
         fireballPot = Math.max(Math.round(baseTotalBet() * 2 * 100) / 100, res.totalWin);
         freeTotalWin = 0;
         openFreeGamesIntro(res.triggeredFree, fireballPot);
         return;
       }
-      // Retriggered extra spins inside Free Games
       if (res.triggeredFree > 0 && freeMode) {
         freeSpinsLeft += res.triggeredFree;
         freeSpinsTotal += res.triggeredFree;
@@ -758,9 +799,9 @@ function openCricketStarArena() {
     const bigThreshold = Math.max(effectiveSpinCost() * 6, 15);
     if (res.totalWin >= bigThreshold || res.fireballHits > 0) {
       const lbl = res.totalWin >= effectiveSpinCost() * 20 ? "MEGA WIN!" : (res.fireballHits > 0 ? "FIREBALL BIG WIN!" : tr("BIG WIN!"));
-      showBigWinBanner(res.totalWin, lbl, afterWinUi);
+      showBigWinBanner(res.totalWin, lbl, freeMode, afterWinUi);
     } else {
-      if (res.totalWin > 0) spawnFxBurst(22, false);
+      if (res.totalWin > 0) spawnFxBurst(24, false);
       afterWinUi();
     }
   }
@@ -769,10 +810,12 @@ function openCricketStarArena() {
     if (!alive) return;
     if (spinning && pendingOutcome) {
       let allDone = true;
+      let anySpinning = false;
       for (let c = 0; c < 5; c++) {
         const r = reels[c];
         if (r.state === "spin") {
           allDone = false;
+          anySpinning = true;
           if (now >= r.stopAt) {
             startBrakingReel(c);
           } else {
@@ -787,7 +830,8 @@ function openCricketStarArena() {
           r.stripEl.style.transform = `translate3d(0,${(-50 * (1 - ease)).toFixed(2)}%,0)`;
           if (t >= 1) {
             r.state = "idle";
-            r.colEl.classList.remove("is-spinning", "is-golden");
+            r.colEl.classList.remove("is-spinning");
+            if (c !== pendingOutcome.goldenCol) r.colEl.classList.remove("is-golden");
             r.colEl.classList.add("is-slam");
             after(() => r.colEl.classList.remove("is-slam"), 220);
             r.stripEl.style.transform = "translate3d(0,0,0)";
@@ -796,9 +840,13 @@ function openCricketStarArena() {
               frag.append(makeCellEl(pendingOutcome.grid[c][row], pendingOutcome.multGrid[c][row], false));
             }
             r.stripEl.replaceChildren(frag);
-            playCsSfx("cs_sfx_reel_stop", 0.9, 30);
+            playCsSfx("reel_stop", 0.9, 30);
           }
         }
+      }
+      if (anySpinning && now - lastTickSoundAt >= (turboMode ? 90 : 120)) {
+        lastTickSoundAt = now;
+        playCsSfx("reel_tick", 0.42, 75);
       }
       if (allDone) settleSpin();
     }
@@ -812,7 +860,6 @@ function openCricketStarArena() {
   function triggerSpin() {
     if (!alive || !overlay.hidden || !bigWinEl.hidden) return;
     if (spinning) {
-      // SLAM STOP all reels immediately!
       for (let c = 0; c < 5; c++) {
         if (reels[c].state === "spin") {
           reels[c].stopAt = performance.now();
@@ -845,7 +892,8 @@ function openCricketStarArena() {
 
     pendingOutcome = buildSpinOutcome(freeMode);
     spinning = true;
-    playCsSfx("cs_sfx_spin_start", 0.95, 50);
+    lastTickSoundAt = performance.now();
+    playCsSfx("spin_start", 0.95, 50);
 
     const baseNow = performance.now();
     const stepMs = turboMode ? 85 : 165;
@@ -867,12 +915,11 @@ function openCricketStarArena() {
     }
     if (pendingOutcome.goldenCol >= 0) {
       showBannerRibbon("GOLDEN WILD REEL!", turboMode ? 700 : 1250);
-      playCsSfx("cs_sfx_wild_reel", 1.0, 100);
+      playCsSfx("wild", 1.0, 100);
     }
     syncControls();
   }
 
-  // Spin Button Hold-for-Auto + Tap Spin/Stop
   let holdTimer = 0;
   let heldAuto = false;
   spinBtn.onpointerdown = () => {
@@ -893,6 +940,7 @@ function openCricketStarArena() {
     if (heldAuto) { heldAuto = false; return; }
     if (autoMode && !spinning) {
       autoMode = false;
+      playCsSfx("button_click", 0.85, 25);
       syncControls();
       return;
     }
@@ -900,9 +948,10 @@ function openCricketStarArena() {
   };
 
   function openCsModal(titleTxt, buildFn) {
+    playCsSfx("popup", 0.9, 60);
     modalBox.replaceChildren();
     const head = el("div", "cs-modal-head");
-    const closeX = button("✕", () => { overlay.hidden = true; });
+    const closeX = button("✕", () => { playCsSfx("button_click", 0.8, 25); overlay.hidden = true; });
     closeX.className = "cs-modal-close";
     closeX.setAttribute("aria-label", tr("Close"));
     head.append(el("h3", "", titleTxt), closeX);
@@ -912,12 +961,9 @@ function openCricketStarArena() {
     overlay.hidden = false;
   }
 
-  function handleExClick(event) {
+  function handleExClick() {
     if (freeSpinsLeft > 0 || spinning) return;
-    if (event?.target?.classList?.contains("cs-ex-q")) {
-      openVipModal(true);
-      return;
-    }
+    playCsSfx("button_click", 0.9, 25);
     if (wallet.deposit > 0) {
       exActive = !exActive;
       syncControls();
@@ -931,9 +977,9 @@ function openCricketStarArena() {
     openCsModal("EX1 SUPER WILD VIP", body => {
       const card = el("div", "cs-vip-card");
       const msg = wallet.deposit > 0
-        ? "VIP Unlocked! EX1 doubles Wild & Scatter odds + 2x Wild Multipliers (costs 1.5x Bet)."
+        ? "VIP Unlocked! EX1 doubles Wild & Scatter odds + 2x Wild Multipliers (1.5x Bet)."
         : `${tr("Only VIP player can use this feature")} — ${tr("Add any amount of cash to become a VIP player")}.`;
-      card.append(imgEl("games/cricket_star/images/cs_btn_ex.png", "EX1"), el("p", "", msg));
+      card.append(imgEl("games/cricket_star/images/popup_vip.png", "VIP Feature", "cs-popup-art"), el("p", "", msg));
       if (wallet.deposit <= 0) {
         const goCash = button(tr("Add Cash"), () => {
           overlay.hidden = true;
@@ -958,12 +1004,13 @@ function openCricketStarArena() {
   function openBonusModal() {
     openCsModal(tr("Bonus"), body => {
       const card = el("div", "cs-vip-card");
+      const closeBtn = button(tr("Close"), () => { overlay.hidden = true; });
+      closeBtn.className = "cs-cta-btn";
       card.append(
-        imgEl("games/cricket_star/images/cs_btn_bonus.png", tr("Bonus")),
+        imgEl("games/cricket_star/images/cs_btn_bonus.png", tr("Bonus"), "cs-popup-art"),
         el("p", "", `${tr("Cashback")}: ${cashbackPct.toFixed(1)}% · Earned ₹5`),
-        button(tr("Close"), () => { overlay.hidden = true; }, true)
+        closeBtn
       );
-      card.lastChild.className = "cs-cta-btn";
       body.append(card);
     });
   }
@@ -989,7 +1036,7 @@ function openCricketStarArena() {
   }
 
   function openFreeGamesIntro(count, pot) {
-    playCsSfx("cs_sfx_free_start", 1.05, 100);
+    playCsSfx("free_games", 1.05, 100);
     setCsBgm("cs_bgm_free", true);
     const launch = () => {
       overlay.hidden = true;
@@ -1003,7 +1050,7 @@ function openCricketStarArena() {
       const startBtn = button(tr("START"), launch);
       startBtn.className = "cs-cta-btn cs-cta-green";
       card.append(
-        imgEl("games/cricket_star/images/cs_sym_trophy.png", "Trophy"),
+        imgEl("games/cricket_star/images/popup_free_games.png", "5 Free Games", "cs-popup-art"),
         el("strong", "", `${count} ${tr("FREE SPINS")} WON!`),
         el("p", "", `Trigger Prize transferred to Fireball Pot: ₹${fmtMoney(pot)}. Every Fireball during Free Spins pays ₹${fmtMoney(pot)}!`),
         startBtn
@@ -1015,9 +1062,11 @@ function openCricketStarArena() {
 
   function openFreeSummaryModal() {
     setCsBgm("cs_bgm_main", true);
+    confettiGifEl.hidden = false;
     openCsModal("FREE GAMES COMPLETE!", body => {
       const card = el("div", "cs-vip-card");
       const ok = button("COLLECT", () => {
+        confettiGifEl.hidden = true;
         overlay.hidden = true;
         fireballPot = 0;
         syncControls();
@@ -1025,7 +1074,7 @@ function openCricketStarArena() {
       });
       ok.className = "cs-cta-btn";
       card.append(
-        imgEl("games/cricket_star/images/cs_sym_fireball.png", "Fireball"),
+        imgEl("games/cricket_star/images/popup_free_spin_big_win.png", "Free Spins Win", "cs-popup-art"),
         el("strong", "", `TOTAL WIN: ₹${fmtMoney(freeTotalWin)}`),
         el("p", "", "Returning to Stadium Base Game."),
         ok
@@ -1034,6 +1083,7 @@ function openCricketStarArena() {
     });
     if (autoMode) after(() => {
       if (!overlay.hidden && freeSpinsLeft === 0) {
+        confettiGifEl.hidden = true;
         overlay.hidden = true;
         fireballPot = 0;
         syncControls();
