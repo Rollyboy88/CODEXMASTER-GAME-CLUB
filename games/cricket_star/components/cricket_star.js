@@ -393,9 +393,9 @@ function openCricketStarArena() {
   minusBtn.append(imgEl("games/cricket_star/images/cs_btn_minus.png", "-"));
 
   const betMask = el("div", "cs-bet-mask");
-  const betMidEl = el("div", "cs-bet-mid", "0.01x243");
   const betAmtEl = el("div", "cs-bet-amt", "₹2.43");
-  betMask.append(el("div", "cs-bet-top", tr("TOTAL BET")), betMidEl, betAmtEl);
+  const betMidEl = el("div", "cs-bet-mid", "0.01x243");
+  betMask.append(betAmtEl, betMidEl);
 
   const plusBtn = button("", () => stepBet(1));
   plusBtn.className = "cs-step-btn cs-plus-btn";
@@ -715,9 +715,17 @@ function openCricketStarArena() {
       saveWallet();
       if (freeMode) freeTotalWin = Math.round((freeTotalWin + res.totalWin) * 100) / 100;
       marquee.classList.add("is-win");
-      marqueeLbl.textContent = res.fireballHits > 0 ? tr("FIREBALL WIN!") : tr("TOTAL WIN");
+      marqueeLbl.textContent = res.fireballHits > 0 ? tr("FIREBALL WIN!") : tr("WIN");
       marqueeAmt.textContent = `₹${fmtMoney(res.totalWin)}`;
       marqueeAmt.hidden = false;
+      const winShownAmt = marqueeAmt.textContent;
+      after(() => {
+        if (!spinning && !freeMode && marqueeAmt.textContent === winShownAmt) {
+          marquee.classList.remove("is-win");
+          marqueeLbl.textContent = tr("GOOD LUCK");
+          marqueeAmt.hidden = true;
+        }
+      }, 2600);
 
       if (res.fireballHits > 0) {
         fireballHud.classList.remove("is-burst");
@@ -861,7 +869,7 @@ function openCricketStarArena() {
 
     cabinet.classList.remove("has-win");
     marquee.classList.remove("is-win");
-    marqueeLbl.textContent = freeMode ? `${tr("FREE SPINS")} ${freeSpinsLeft}/${freeSpinsTotal}` : tr("GOOD LUCK");
+    marqueeLbl.textContent = freeMode ? `${tr("FREE SPINS")} ${freeSpinsLeft}/${freeSpinsTotal}` : "✦ SPINNING ✦";
     marqueeAmt.hidden = true;
 
     pendingOutcome = buildSpinOutcome(freeMode);

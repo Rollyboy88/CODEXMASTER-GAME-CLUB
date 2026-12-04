@@ -504,10 +504,15 @@ function openTeenPattiLobby(initialTab = "Teen Patti") {
 
   const frame = el("div", "tp-frame");
   const topBar = el("header", "tp-lobby-top");
+  const leftGroup = el("div", "tp-lobby-left");
+  const lobbyBackBtn = button("‹", closeHubScreen);
+  lobbyBackBtn.className = "tp-lobby-back";
+  lobbyBackBtn.setAttribute("aria-label", tr("Back"));
   const brandBtn = button("", closeHubScreen);
   brandBtn.className = "tp-brand-btn";
   brandBtn.setAttribute("aria-label", tr("Return to lobby"));
   brandBtn.append(imgNode("games/teen_patti/images/lobby_logo.png", tr("Teen Patti Royale"), "tp-brand-logo"));
+  leftGroup.append(lobbyBackBtn, brandBtn);
 
   const topCenter = el("div", "tp-top-center");
   const walletBar = el("div", "tp-wallet-bar");
@@ -570,7 +575,7 @@ function openTeenPattiLobby(initialTab = "Teen Patti") {
   menuBtn.setAttribute("aria-label", tr("More"));
   menuBtn.append(imgNode("games/teen_patti/images/ico_menu.png", tr("More")));
   rightGroup.append(notifBtn, giftBtn, menuBtn);
-  topBar.append(brandBtn, topCenter, rightGroup);
+  topBar.append(leftGroup, topCenter, rightGroup);
 
   const body = el("div", "tp-lobby-body");
   const sidebar = el("aside", "tp-side-list");
@@ -692,14 +697,18 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
     ].forEach(src => { const pre = new Image(); pre.src = src; });
   }
   const oppRoster = [
-    { name: "Ram Prasad", av: "games/teen_patti/images/av_ram_prasad.png" },
-    { name: "player_r9dz6", av: "games/teen_patti/images/av_player_r9dz6.png" },
-    { name: "Rahul Rathod", av: "games/teen_patti/images/av_rahul_rathod.png" },
-    { name: "player_FvAhz", av: "games/teen_patti/images/av_player_fvahz.png" },
-    { name: "Unknown", av: "games/teen_patti/images/av_unknown.png" },
-    { name: "player_kaZzc", av: "games/teen_patti/images/av_player_fvahz.png" },
-    { name: "Jignesh K", av: "games/teen_patti/images/av_ram_prasad.png" },
-    { name: "Vinay_88", av: "games/teen_patti/images/av_player_r9dz6.png" },
+    { name: "Ram Prasad", av: "games/teen_patti/images/av_ram_prasad.png", min: 2800, max: 18500 },
+    { name: "player_r9dz6", av: "games/teen_patti/images/av_player_r9dz6.png", min: 1500, max: 14000 },
+    { name: "Rahul Rathod", av: "games/teen_patti/images/av_rahul_rathod.png", min: 3400, max: 24000 },
+    { name: "player_FvAhz", av: "games/teen_patti/images/av_player_fvahz.png", min: 2100, max: 16200 },
+    { name: "Aman_VIP", av: "games/teen_patti/images/av_opp_1.png", min: 4800, max: 32000 },
+    { name: "Rohan_King", av: "games/teen_patti/images/av_opp_2.png", min: 3200, max: 21500 },
+    { name: "Kabir_777", av: "games/teen_patti/images/av_opp_3.png", min: 2400, max: 19400 },
+    { name: "Vikram_Pro", av: "games/teen_patti/images/av_opp_4.png", min: 6500, max: 42000 },
+    { name: "Neha_Star", av: "games/teen_patti/images/av_opp_5.png", min: 5400, max: 36500 },
+    { name: "Dev_Royale", av: "games/teen_patti/images/av_opp_6.png", min: 3900, max: 27800 },
+    { name: "Jignesh K", av: "games/teen_patti/images/av_ram_prasad.png", min: 1900, max: 12800 },
+    { name: "Vinay_88", av: "games/teen_patti/images/av_player_r9dz6.png", min: 4100, max: 25600 },
   ];
   const imgNode = (src, alt = "", cls = "") => {
     const im = document.createElement("img");
@@ -883,21 +892,6 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
   winStage.hidden = true;
   const nextPill = el("div", "tp-next-pill");
   nextPill.hidden = true;
-
-  let claimedBonus = false;
-  const claimCornerBtn = button("", () => {
-    if (claimedBonus) return;
-    claimedBonus = true;
-    claimCornerBtn.disabled = true;
-    claimCornerBtn.style.opacity = "0.58";
-    addCash(500);
-    playTpSfx("chip_collect", 0.95);
-    refreshTableUi();
-    setTickerHtml(meEls.nm.textContent, tr("claimed"), "500", tr("bonus"));
-  });
-  claimCornerBtn.className = "tp-claim-corner";
-  claimCornerBtn.setAttribute("aria-label", tr("Claim ₹500"));
-  claimCornerBtn.append(imgNode("games/teen_patti/images/btn_claim.png", tr("Claim ₹500")));
 
   const addCashCornerBtn = button(tr("ADD CASH"), () => {
     openAddCashScreen(500, () => openTeenPattiTable({ mode, boot, minBuyin, isPractice }));
@@ -1120,7 +1114,8 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
       avRing.append(avImg, avPacked, dTag, winnerBanner);
       seatTimerEls[i] = attachTurnRing(avRing);
       const nameEl = el("div", "tp-opp-name");
-      avCol.append(avRing, nameEl);
+      const balEl = el("div", "tp-opp-bal");
+      avCol.append(avRing, nameEl, balEl);
 
       const metaCol = el("div", "tp-opp-meta");
       const actionTxt = el("div", "tp-opp-act");
@@ -1140,7 +1135,7 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
       metaCol.append(actionTxt, cardsWrap, betPill);
 
       box.append(avCol, metaCol);
-      seatEls[i] = { box, avImg, avPacked, nameEl, statusPill, actionTxt, betPill, cardsMini, miniImgs, dTag, winnerBanner };
+      seatEls[i] = { box, avImg, avPacked, nameEl, balEl, statusPill, actionTxt, betPill, cardsMini, miniImgs, dTag, winnerBanner };
       felt.append(box);
     }
   }
@@ -1288,26 +1283,59 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
 
   felt.append(dealerArch, feltBoard, dealerZone, winStage, ctrlBar, nextPill, bannerNote, vsOverlay, rewardOverlay);
   feltStage.append(felt);
-  frame.append(topHud, feltStage, claimCornerBtn, addCashCornerBtn, sideMenu, chatPop);
+  frame.append(topHud, feltStage, addCashCornerBtn, sideMenu, chatPop);
   hubScreen.replaceChildren(frame);
   hubScreen.hidden = false;
   syncMusic();
 
+  let handCount = 0;
+  let headToHeadChaals = 0;
   function initSeats(randomize = false) {
-    const oppOrder = randomize ? shuffle([...oppRoster]).slice(0, 4) : oppRoster.slice(0, 4);
-    seats = [0, 1, 2, 3, 4].map(idx => {
-      if (idx === 2) {
-        return { idx, name: meEls.nm.textContent, isMe: true, cards: [], seen: false, packed: false, betShown: 0 };
-      }
-      const oIdx = idx > 2 ? idx - 1 : idx;
-      const pick = oppOrder[oIdx];
-      return { idx, name: pick.name, av: pick.av, isMe: false, cards: [], seen: false, packed: false, betShown: 0 };
+    const pickOpp = (pick) => ({
+      name: pick.name,
+      av: pick.av,
+      bal: Math.max(boot * 120, Math.round((pick.min + Math.random() * (pick.max - pick.min)) * (boot >= 1 ? boot : 1))),
     });
+    if (!randomize || !seats.length) {
+      const oppOrder = shuffle([...oppRoster]).slice(0, 4);
+      seats = [0, 1, 2, 3, 4].map(idx => {
+        if (idx === 2) {
+          return { idx, name: meEls.nm.textContent, isMe: true, cards: [], seen: false, packed: false, betShown: 0 };
+        }
+        const oIdx = idx > 2 ? idx - 1 : idx;
+        const p = pickOpp(oppOrder[oIdx]);
+        return { idx, name: p.name, av: p.av, bal: p.bal, stay: 0, isMe: false, cards: [], seen: false, packed: false, betShown: 0 };
+      });
+    } else {
+      const activeNames = new Set(seats.filter(s => !s.isMe).map(s => s.name));
+      const swapIndices = seats.filter(s => !s.isMe).map(s => {
+        s.stay = (s.stay || 0) + 1;
+        return s.stay >= 2 || Math.random() < 0.65;
+      });
+      if (!swapIndices.some(Boolean)) swapIndices[0] = true;
+      const pool = shuffle(oppRoster.filter(r => !activeNames.has(r.name)));
+      let ptr = 0;
+      let oSlot = 0;
+      seats.forEach(s => {
+        if (s.isMe) return;
+        if (swapIndices[oSlot++] && pool[ptr]) {
+          const p = pickOpp(pool[ptr++]);
+          s.name = p.name;
+          s.av = p.av;
+          s.bal = p.bal;
+          s.stay = 0;
+        } else {
+          // Shift remaining player's balance dynamically
+          s.bal = Math.max(boot * 50, Math.round(s.bal + (Math.random() - 0.45) * Math.max(200, boot * 80)));
+        }
+      });
+    }
     seats.forEach((s, i) => {
       if (s.isMe) return;
       seatEls[i].avImg.src = s.av;
       seatEls[i].avImg.alt = s.name;
       seatEls[i].nameEl.textContent = s.name;
+      seatEls[i].balEl.textContent = `₹${fmtRs(s.bal)}`;
     });
   }
 
@@ -1443,6 +1471,7 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
           ui.statusPill.hidden = true;
         }
         setChipPill(ui.betPill, s.betShown);
+        if (ui.balEl && typeof s.bal === "number") ui.balEl.textContent = `₹${fmtRs(s.bal)}`;
       }
     });
   }
@@ -1572,10 +1601,6 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
       finishHand(aliveList[0]?.idx ?? 2, false);
       return;
     }
-    if (pot >= boot * 24) {
-      finishHand(null, true);
-      return;
-    }
     turnIdx = nextActiveIndex(turnIdx);
     refreshTableUi();
     updateControls();
@@ -1588,22 +1613,26 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
     const s = seats[idx];
     const hand = evalTpHand(s.cards);
     const ui = seatEls[idx];
-    if (!s.seen && mode !== "Pot Blind" && Math.random() < 0.45) {
+    if (!s.seen && mode !== "Pot Blind" && Math.random() < 0.42) {
       s.seen = true;
     }
     const rem = activeSeats().length;
     const stake = Math.round((s.seen ? roundUnit : Math.max(boot, roundUnit / 2)) * 100) / 100;
-    if (rem === 2 && Math.random() < 0.32 && pot >= boot * 5) {
-      pot = Math.round((pot + stake) * 100) / 100;
-      s.betShown = stake;
-      tossBetChip(idx, stake);
-      playTpSfx("chip_place", 0.78, 70);
-      ui.actionTxt.textContent = tr("Show");
-      ui.actionTxt.hidden = false;
-      finishHand(null, true);
-      return;
+    if (rem === 2) {
+      headToHeadChaals += 1;
+      if (headToHeadChaals >= 3 && Math.random() < 0.34) {
+        pot = Math.round((pot + stake) * 100) / 100;
+        s.bal = Math.max(0, Math.round((s.bal - stake) * 100) / 100);
+        s.betShown = stake;
+        tossBetChip(idx, stake);
+        playTpSfx("chip_place", 0.78, 70);
+        ui.actionTxt.textContent = tr("Show");
+        ui.actionTxt.hidden = false;
+        finishHand(null, true);
+        return;
+      }
     }
-    const packChance = hand.cat <= 1 ? (pot > boot * 7 ? 0.42 : 0.18) : 0.05;
+    const packChance = rem > 2 ? (hand.cat <= 1 ? (pot > boot * 8 ? 0.42 : 0.22) : 0.08) : 0;
     if (rem > 2 && Math.random() < packChance) {
       playTpSfx("pack_fold", 0.62, 80);
       s.packed = true;
@@ -1612,10 +1641,11 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
       advanceTurn();
       return;
     }
-    const doubleUp = hand.cat >= 2 && Math.random() < 0.28;
+    const doubleUp = hand.cat >= 2 && Math.random() < 0.25;
     if (doubleUp) roundUnit = Math.min(boot * 8, Math.round(roundUnit * 2 * 100) / 100);
     const pay = Math.round((s.seen ? roundUnit : Math.max(boot, roundUnit / 2)) * 100) / 100;
     pot = Math.round((pot + pay) * 100) / 100;
+    s.bal = Math.max(0, Math.round((s.bal - pay) * 100) / 100);
     s.betShown = pay;
     tossBetChip(idx, pay);
     playTpSfx("chip_place", 0.78, 70);
@@ -1792,6 +1822,7 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
         playTpSfx("round_win", 0.96, 80);
         setTickerHtml(meEls.nm.textContent, tr("winning"), fmtRs(wonAmount), `in ${mode}`);
       } else {
+        winner.bal = Math.round(((winner.bal || 0) + wonAmount) * 100) / 100;
         playTpSfx("round_lose", 0.88, 80);
         setTickerHtml(winner.name, tr("winning"), fmtRs(wonAmount), `in ${mode}`);
       }
@@ -1882,6 +1913,9 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
   function startHand() {
     clearAllTimers();
     handEpoch++;
+    handCount++;
+    headToHeadChaals = 0;
+    if (handCount > 1) initSeats(true);
     felt.querySelectorAll(".tp-fly-anchor, .tp-fly-chip-wrap, .tp-chip-burst, .tp-pot-ripple").forEach(el => el.remove());
     vsOverlay.hidden = true;
     rewardOverlay.hidden = true;

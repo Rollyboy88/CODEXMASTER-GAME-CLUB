@@ -4,5 +4,5 @@ window.GameModules = window.GameModules || {};
 window.GameModules["plinko"] = {
   slug: "plinko",
   name: "Plinko",
-  open(theme) { launchCatalogGame(theme, "plinko"); }
+  open(theme) { openThemedArena(theme, "plinko"); }
 };

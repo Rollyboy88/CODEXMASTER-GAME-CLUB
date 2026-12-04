@@ -72,6 +72,7 @@
 @media(max-width:640px),(orientation:portrait){.jp-top-grid{grid-template-columns:1fr}.jp-boxes{grid-template-columns:repeat(3,1fr)}}
 
 /* === Teen Patti Royale Lobby & Table === */
+#hub-screen.hub-tplobby[hidden],#hub-screen.hub-tptable[hidden],#hub-screen.hub-3patti[hidden]{display:none}
 #hub-screen.hub-tplobby,#hub-screen.hub-tptable{display:block;grid-template:none;padding:0;background:radial-gradient(ellipse at 20% 0%,rgba(217,119,6,.24),transparent 46%),radial-gradient(ellipse at 85% 5%,rgba(245,158,11,.2),transparent 42%),radial-gradient(ellipse at 50% 45%,#2a1125,#140712 68%,#090309);color:#fff;overflow:hidden;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #hub-screen.hub-tptable{background:url("../images/tbl_bg.png") center/cover no-repeat,#0b050f}
 #hub-screen.hub-tplobby::before{content:"";position:absolute;inset:0;background:url("../images/bg_texture.png") center/cover no-repeat;opacity:.24;pointer-events:none}
@@ -82,6 +83,9 @@
 
 /* Lobby Top Bar */
 .tp-lobby-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;background:linear-gradient(180deg,rgba(45,16,40,.92),rgba(24,8,22,.84));border-bottom:1px solid rgba(234,179,8,.3)}
+.tp-lobby-left{display:flex;align-items:center;gap:8px;flex:none}
+.tp-lobby-back{width:clamp(28px,5.4vh,36px);height:clamp(28px,5.4vh,36px);border-radius:50%;border:1.5px solid #fde047;background:linear-gradient(180deg,#3d1a38,#1c0a1a);color:#fef08a;font-size:1.15rem;font-weight:950;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.65);transition:transform .12s ease}
+.tp-lobby-back:active{transform:scale(.92)}
 .tp-brand-btn{display:flex;align-items:center;gap:6px;background:transparent;border:0;padding:0;cursor:pointer;flex:none}
 .tp-brand-logo{height:clamp(28px,5.6vh,44px);width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
 .tp-top-center{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
@@ -202,6 +206,7 @@
 .tp-d-chip{position:absolute;top:-2px;right:-4px;width:17px;height:17px;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.75);z-index:5;pointer-events:none}
 .tp-d-chip[hidden]{display:none}
 .tp-opp-name{font-size:clamp(.64rem,1.7vh,.76rem);font-weight:750;color:#f8fafc;text-shadow:0 1px 4px #000;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.tp-opp-bal{font-size:clamp(.56rem,1.4vh,.68rem);font-weight:900;color:#fde047;text-shadow:0 1px 3px #000;white-space:nowrap}
 
 /* Opponent Cards & Bet Side */
 .tp-opp-meta{display:grid;justify-items:center;gap:3px}

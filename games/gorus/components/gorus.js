@@ -4,5 +4,5 @@ window.GameModules = window.GameModules || {};
 window.GameModules["gorus"] = {
   slug: "gorus",
   name: "Gorus",
-  open(theme) { launchCatalogGame(theme, "gorus"); }
+  open(theme) { openThemedArena(theme, "gorus"); }
 };

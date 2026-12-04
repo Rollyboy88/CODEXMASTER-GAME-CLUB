@@ -204,18 +204,41 @@ function openRoyalRouletteArena() {
   const after = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => { if (alive) fn(); }, ms); intervals.push(id); return id; };
 
-  const bots = [
-    { name: "Anaya_28", av: "games/roulette_vip/images/rr_av_1.png", bal: 192340, crown: true, bets: {} },
-    { name: "Rohit_09", av: "games/roulette_vip/images/rr_av_2.png", bal: 76800, crown: false, bets: {} },
-    { name: "Sana_77", av: "games/roulette_vip/images/rr_av_3.png", bal: 58620, crown: false, bets: {} },
-    { name: "Karan_21", av: "games/roulette_vip/images/rr_av_4.png", bal: 43500, crown: false, bets: {} },
+  const RR_BOT_ROSTER = [
+    { name: "Anaya_28", av: "games/roulette_vip/images/rr_av_1.png", min: 95000, max: 240000 },
+    { name: "Rohit_09", av: "games/roulette_vip/images/rr_av_2.png", min: 35000, max: 110000 },
+    { name: "Sana_77", av: "games/roulette_vip/images/rr_av_3.png", min: 28000, max: 94000 },
+    { name: "Karan_21", av: "games/roulette_vip/images/rr_av_4.png", min: 18000, max: 76000 },
+    { name: "Vivaan_Pro", av: "games/roulette_vip/images/rr_av_5.png", min: 42000, max: 168000 },
+    { name: "Meera_77", av: "games/roulette_vip/images/rr_av_6.png", min: 52000, max: 195000 },
+    { name: "Kabir_Roy", av: "games/roulette_vip/images/rr_av_7.png", min: 24000, max: 89000 },
+    { name: "Zoya_VIP", av: "games/roulette_vip/images/rr_av_8.png", min: 64000, max: 225000 },
+    { name: "Neha_Star", av: "games/roulette_vip/images/rr_av_9.png", min: 78000, max: 280000 },
+    { name: "Dev_King", av: "games/roulette_vip/images/rr_av_10.png", min: 31000, max: 132000 },
   ];
+  const shuffleRr = arr => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  const initPool = shuffleRr(RR_BOT_ROSTER).slice(0, 4);
+  const bots = initPool.map((p, idx) => ({
+    name: p.name,
+    av: p.av,
+    bal: Math.round(p.min + Math.random() * (p.max - p.min)),
+    crown: idx === 0,
+    stay: 0,
+    bets: {},
+  }));
 
+  let roundNum = 0;
   let history = [32, 0, 17, 25, 6, 36, 11, 30];
   let selectedChip = 100;
-  let autoSpin = false;
   let phase = "betting";
-  let countdown = 15;
+  let countdown = 12;
   let myBets = {};
   let botBets = {};
   let betUndoStack = [];
@@ -318,14 +341,47 @@ function openRoyalRouletteArena() {
   const botDom = bots.map(bot => {
     const card = el("div", "rr-bot-card");
     const avWrap = el("div", "rr-bot-av-wrap");
-    avWrap.append(imgEl(bot.av, bot.name));
-    if (bot.crown) avWrap.append(el("span", "rr-bot-crown", "👑"));
+    const avImg = imgEl(bot.av, bot.name);
+    const crownEl = el("span", "rr-bot-crown", "👑");
+    crownEl.hidden = !bot.crown;
+    avWrap.append(avImg, crownEl);
     const nm = el("div", "rr-bot-name", bot.name);
     const bal = el("div", "rr-bot-bal", `₹ ${bot.bal.toLocaleString("en-IN")}`);
     card.append(avWrap, nm, bal);
     botsCol.append(card);
-    return { card, avWrap, bal };
+    return { card, avWrap, avImg, crownEl, nm, bal };
   });
+
+  function rotateBots() {
+    const activeNames = new Set(bots.map(b => b.name));
+    const swaps = bots.map(b => {
+      b.stay += 1;
+      return b.stay >= 2 || Math.random() < 0.6;
+    });
+    if (!swaps.some(Boolean)) swaps[Math.floor(Math.random() * swaps.length)] = true;
+    const pool = shuffleRr(RR_BOT_ROSTER.filter(p => !activeNames.has(p.name)));
+    let pIdx = 0;
+    let richIdx = 0;
+    bots.forEach((b, i) => {
+      if (swaps[i] && pool[pIdx]) {
+        const pick = pool[pIdx++];
+        b.name = pick.name;
+        b.av = pick.av;
+        b.bal = Math.round(pick.min + Math.random() * (pick.max - pick.min));
+        b.stay = 0;
+      }
+      b.crown = false;
+      if (b.bal > bots[richIdx].bal) richIdx = i;
+    });
+    bots[richIdx].crown = true;
+    bots.forEach((b, i) => {
+      botDom[i].avImg.src = b.av;
+      botDom[i].avImg.alt = b.name;
+      botDom[i].nm.textContent = b.name;
+      botDom[i].crownEl.hidden = !b.crown;
+      botDom[i].bal.textContent = `₹ ${Math.round(b.bal).toLocaleString("en-IN")}`;
+    });
+  }
   const morePlayersBtn = button("▾", openOnlineModal);
   morePlayersBtn.className = "rr-more-players";
   playersRail.append(onlineBtn, botsCol, morePlayersBtn);
@@ -359,7 +415,7 @@ function openRoyalRouletteArena() {
   ringFg.setAttribute("stroke-dasharray", "94.25"); ringFg.setAttribute("stroke-dashoffset", "0");
   ringSvg.append(ringBg, ringFg);
   const clockTxt = el("div", "rr-clock-txt");
-  const clockNumEl = el("strong", "", "15");
+  const clockNumEl = el("strong", "", "12");
   clockTxt.append(clockNumEl, el("small", "", tr("Sec")));
   clockRing.append(ringSvg, clockTxt);
 
@@ -505,13 +561,7 @@ function openRoyalRouletteArena() {
   clearBtn.append(imgEl("games/roulette_vip/images/rr_btn_clear.png", "Clear"));
   actionsBar.append(doubleBtn, undoBtn, clearBtn);
 
-  const spinBtn = button("", () => {});
-  spinBtn.className = "rr-spin-btn";
-  const spinMainEl = el("strong", "", "↻ SPIN");
-  const spinSubEl = el("small", "", tr("HOLD FOR AUTO SPIN"));
-  spinBtn.append(spinMainEl, spinSubEl);
-
-  footer.append(totalBetBox, chipsBar, actionsBar, spinBtn);
+  footer.append(totalBetBox, chipsBar, actionsBar);
 
   // FX, Fly Layer, Result Banner, Modal, Toast
   const fxCanvas = document.createElement("canvas");
@@ -576,9 +626,6 @@ function openRoyalRouletteArena() {
     doubleBtn.disabled = locked || sumBets(myBets) <= 0;
     clearBtn.disabled = locked || sumBets(myBets) <= 0;
     undoBtn.disabled = locked;
-    spinBtn.disabled = phase === "spinning" || phase === "payout";
-    spinBtn.classList.toggle("is-auto", autoSpin);
-    spinMainEl.textContent = autoSpin ? `↻ ${tr("AUTO SPIN")}` : "↻ SPIN";
     botDom.forEach((bd, idx) => {
       bd.bal.textContent = `₹ ${Math.round(bots[idx].bal).toLocaleString("en-IN")}`;
     });
@@ -781,6 +828,7 @@ function openRoyalRouletteArena() {
       ctx.restore();
     }
 
+    // Perfectly concentric circular wheel rotated strictly around center (0, 0)
     if (wheelFullImg && wheelFullImg.complete && wheelFullImg.naturalWidth) {
       ctx.save();
       ctx.beginPath();
@@ -788,9 +836,8 @@ function openRoyalRouletteArena() {
       ctx.clip();
       ctx.translate(cx, cy);
       ctx.rotate(rotorAngle);
-      const drawW = sz * 1.03;
-      const drawH = sz * 1.08;
-      ctx.drawImage(wheelFullImg, -drawW * 0.495, -drawH * 0.478, drawW, drawH);
+      const drawDia = R * 1.62;
+      ctx.drawImage(wheelFullImg, -drawDia * 0.5, -drawDia * 0.5, drawDia, drawDia);
       ctx.restore();
     } else {
       ctx.beginPath();
@@ -930,11 +977,13 @@ function openRoyalRouletteArena() {
   }
 
   function startRound() {
+    roundNum++;
     phase = "betting";
-    countdown = 15;
+    countdown = 12;
     myBets = {};
     botBets = {};
     betUndoStack = [];
+    if (roundNum > 1) rotateBots();
     bots.forEach((b, i) => {
       b.bets = {};
       botDom[i].card.classList.remove("is-win");
@@ -942,7 +991,7 @@ function openRoyalRouletteArena() {
     for (const list of slotMap.values()) {
       list.forEach(({ btn }) => btn.classList.remove("is-win", "is-my"));
     }
-    clockNumEl.textContent = "15";
+    clockNumEl.textContent = "12";
     ringFg.setAttribute("stroke", "#22c55e");
     ringFg.setAttribute("stroke-dashoffset", "0");
     progFill.style.width = "100%";
@@ -951,12 +1000,6 @@ function openRoyalRouletteArena() {
     renderSlotChips();
     syncUi();
     playRrSfx("rr_sfx_round_start", 0.85, 80);
-
-    if (autoSpin && sumBets(lastRoundBets) > 0 && totalRs() >= sumBets(lastRoundBets)) {
-      after(() => {
-        if (phase === "betting") undoOrRebet();
-      }, 450);
-    }
   }
 
   function frameLoop(nowPerf) {
@@ -1036,7 +1079,7 @@ function openRoyalRouletteArena() {
       return;
     }
     clockNumEl.textContent = String(countdown);
-    const frac = countdown / 15;
+    const frac = countdown / 12;
     ringFg.setAttribute("stroke-dashoffset", String((94.25 * (1 - frac)).toFixed(2)));
     progFill.style.width = `${Math.round(frac * 100)}%`;
     const isUrg = countdown <= 4;
@@ -1044,27 +1087,6 @@ function openRoyalRouletteArena() {
     progFill.classList.toggle("is-urg", isUrg);
     playRrSfx(isUrg ? "rr_sfx_warn" : "rr_sfx_tick", 0.65, 200);
   }, 1000);
-
-  // Spin Button Hold-for-Auto + Instant Spin
-  let holdTimer = 0;
-  let heldAuto = false;
-  spinBtn.onpointerdown = () => {
-    heldAuto = false;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      heldAuto = true;
-      autoSpin = !autoSpin;
-      syncUi();
-      showToast(autoSpin ? "AUTO SPIN ON" : "AUTO SPIN OFF");
-      if (autoSpin && phase === "betting") launchWheelSpin();
-    }, 520);
-  };
-  spinBtn.onpointerup = spinBtn.onpointercancel = spinBtn.onpointerleave = () => clearTimeout(holdTimer);
-  spinBtn.onclick = () => {
-    clearTimeout(holdTimer);
-    if (heldAuto) { heldAuto = false; return; }
-    if (phase === "betting") launchWheelSpin();
-  };
 
   function openRrModal(titleTxt, buildFn) {
     playRrSfx("rr_sfx_popup_open", 0.85, 50);
@@ -1143,7 +1165,6 @@ function openRoyalRouletteArena() {
     if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
     while (timers.length) clearTimeout(timers.pop());
     while (intervals.length) clearInterval(intervals.pop());
-    clearTimeout(holdTimer);
     stopSpinLoops();
     flyLayer.replaceChildren();
     setRrBgm("");
