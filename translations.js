@@ -269,6 +269,15 @@ const hindi = {
   "Horse Racing":"हॉर्स रेसिंग", "Cricket Star":"क्रिकेट स्टार",
   "Next Round":"अगला राउंड", "GOOD LUCK":"गुड लक", "AUTO":"ऑटो", "STOP":"रोकें", "TURBO":"टर्बो",
   "FREE SPINS":"फ़्री स्पिन", "243 WAYS PAYTABLE":"243 वेज़ पे-टेबल", "BIG WIN!":"बड़ी जीत!", "5 Free Games":"5 फ़्री गेम्स", "START":"शुरू करें",
+  "Min Buy-in":"न्यूनतम बाय-इन",
+  "Teen Patti Royale":"तीन पत्ती रॉयल",
+  "More Games":"अन्य गेम्स",
+  "Point Rummy":"पॉइंट रम्मी",
+  "Texas Hold'em":"टेक्सास होल्डम",
+  "High Card":"हाई कार्ड",
+  "Quick Chat":"क्विक चैट",
+  "Side Show accepted":"साइड शो स्वीकार",
+  "Side Show declined":"साइड शो अस्वीकार",
 };
 
 let language = "en";

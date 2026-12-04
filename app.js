@@ -1521,7 +1521,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.48.0";
+const appVersion = "3.49.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1801,7 +1801,12 @@ function syncMusic() {
 
 document.addEventListener("visibilitychange", syncMusic);
 document.addEventListener("click", event => {
-  if (event.target.closest("button:not(:disabled)")) playTone(480, soundVolume, .07);
+  const btn = event.target.closest("button:not(:disabled)");
+  if (!btn) return;
+  if (btn.closest(".hub-tptable, .hub-tplobby")) { playTpSfx("button_tap", 0.9, 35); return; }
+  if (btn.closest(".hub-horseracing")) { playHrSfx("tap"); return; }
+  if (btn.closest(".hub-cricketstar")) { playCsSfx("cs_sfx_click", 0.85, 25); return; }
+  playTone(480, soundVolume, .07);
 }, true);
 document.addEventListener("pointerdown", () => {
   ensureCoinDropLoaded();
