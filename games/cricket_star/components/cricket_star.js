@@ -135,9 +135,9 @@ const CS_SYMBOLS = [
   { id: "keeper", img: "games/cricket_star/images/cs_sym_keeper.png", name: "Keeper" },
   { id: "bowler", img: "games/cricket_star/images/cs_sym_bowler.png", name: "Bowler" },
   { id: "batsman", img: "games/cricket_star/images/cs_sym_batsman.png", name: "Batsman" },
-  { id: "wild", img: "games/cricket_star/images/cs_sym_wild.png", img2x: "games/cricket_star/images/cs_sym_wild_2x.png", name: "Wild" },
+  { id: "wild", img: "games/cricket_star/images/cs_sym_wild.png", name: "Wild" },
   { id: "trophy", img: "games/cricket_star/images/cs_sym_trophy.png", name: "Trophy" },
-  { id: "fireball", img: "games/cricket_star/images/cs_sym_fireball.png", imgWin: "games/cricket_star/images/cs_fireball_win.png", name: "Fireball" },
+  { id: "fireball", img: "games/cricket_star/images/cs_sym_fireball.png", name: "Fireball" },
 ];
 const CS_SYM_MAP = Object.fromEntries(CS_SYMBOLS.map(s => [s.id, s]));
 const CS_REGULAR_IDS = ["10", "J", "Q", "K", "A", "fielder", "keeper", "bowler", "batsman"];
@@ -366,10 +366,6 @@ function openCricketStarArena() {
     const colEl = el("div", "cs-reel-col");
     const stripEl = el("div", "cs-reel-strip");
     const auraEl = el("div", "cs-golden-aura");
-    auraEl.append(
-      imgEl("games/cricket_star/images/cs_golden_reel.png", "", "cs-golden-frame"),
-      imgEl("games/cricket_star/images/fx_gold_reel_glow.gif", "", "cs-golden-gif")
-    );
     colEl.append(stripEl, auraEl);
     reelsGrid.append(colEl);
     return {
@@ -423,22 +419,20 @@ function openCricketStarArena() {
   spinSubTag.hidden = true;
   spinBtn.append(spinImg, spinSubTag);
 
-  // Effects, Big Win Popup Artwork & Modals
-  const confettiGifEl = imgEl("games/cricket_star/images/fx_confetti.gif", "", "cs-confetti-overlay");
-  confettiGifEl.hidden = true;
-
+  // Effects, Big Win Plaque & Modals
   const fxCanvas = document.createElement("canvas");
   fxCanvas.className = "cs-fx-canvas";
   const particles = [];
 
   const bigWinEl = el("div", "cs-bigwin");
   bigWinEl.hidden = true;
-  const bigWinStage = el("div", "cs-bigwin-stage");
-  const bigWinArtEl = imgEl("games/cricket_star/images/popup_big_win.png", "BIG WIN", "cs-bigwin-art");
+  const bigWinCard = el("div", "cs-bigwin-card");
+  const bigWinCrestEl = imgEl("games/cricket_star/images/cs_sym_trophy.png", "Trophy", "cs-bigwin-crest");
   const bigWinTitleEl = el("div", "cs-bigwin-title", tr("BIG WIN!"));
   const bigWinAmtEl = el("div", "cs-bigwin-amt", "₹0.00");
-  bigWinStage.append(bigWinArtEl, bigWinTitleEl, bigWinAmtEl);
-  bigWinEl.append(bigWinStage);
+  const bigWinHintEl = el("div", "cs-bigwin-hint", tr("Tap to collect"));
+  bigWinCard.append(bigWinCrestEl, bigWinTitleEl, bigWinAmtEl, bigWinHintEl);
+  bigWinEl.append(bigWinCard);
 
   const overlay = el("div", "cs-overlay");
   overlay.hidden = true;
@@ -452,7 +446,7 @@ function openCricketStarArena() {
     backBtn, bonusBtn, logoImg, fireballHud, balPill, addCashBtn,
     waysLeftBtn, exBtn, helpBtn, cabinet, waysRightBtn, turboBtn,
     betConsole, marquee, spinBtn,
-    confettiGifEl, fxCanvas, bigWinEl, overlay, toastEl
+    fxCanvas, bigWinEl, overlay, toastEl
   );
   hubScreen.replaceChildren(shell);
   hubScreen.hidden = false;
@@ -515,29 +509,11 @@ function openCricketStarArena() {
     const cell = el("div", "cs-cell");
     if (isWin) cell.classList.add("is-win");
     const info = CS_SYM_MAP[sym] || CS_SYM_MAP["10"];
-    const imgSrc = (sym === "wild" && mult === 2 && info.img2x)
-      ? info.img2x
-      : (sym === "fireball" && isWin && info.imgWin)
-        ? info.imgWin
-        : info.img;
-    if (sym === "trophy" && isWin) {
-      cell.append(imgEl("games/cricket_star/images/cs_trophy_win_tile.png", "", "cs-trophy-win-aura"));
-    }
-    cell.append(imgEl(imgSrc, info.name, "cs-sym-img"));
+    cell.append(imgEl(info.img, info.name, "cs-sym-img"));
     if (sym === "wild" && mult === 2) {
       cell.append(el("span", "cs-cell-badge", "2X"));
     } else if (sym === "fireball") {
       cell.append(el("span", "cs-fire-val", `₹${fmtMoney(fireballPot || baseTotalBet() * 2)}`));
-      cell.append(imgEl("games/cricket_star/images/fx_fireball_aura.gif", "", "cs-fx-gif cs-fx-fireball"));
-    }
-    if (isWin) {
-      cell.append(
-        imgEl("games/cricket_star/images/fx_win_ring.gif", "", "cs-fx-gif cs-fx-win-ring"),
-        imgEl("games/cricket_star/images/fx_sparkle.gif", "", "cs-fx-gif cs-fx-sparkle")
-      );
-      if (sym === "wild") {
-        cell.append(imgEl("games/cricket_star/images/fx_wild_pulse.gif", "", "cs-fx-gif cs-fx-wild-pulse"));
-      }
     }
     return cell;
   }
@@ -668,23 +644,21 @@ function openCricketStarArena() {
   }
 
   function showBigWinBanner(amount, label = tr("BIG WIN!"), isFreeMode = false, onDone = () => {}) {
-    bigWinArtEl.src = isFreeMode
-      ? "games/cricket_star/images/popup_free_spin_big_win.png"
-      : "games/cricket_star/images/popup_big_win.png";
+    bigWinCrestEl.src = isFreeMode
+      ? "games/cricket_star/images/cs_sym_fireball.png"
+      : "games/cricket_star/images/cs_sym_trophy.png";
     bigWinTitleEl.textContent = label;
     bigWinAmtEl.textContent = "₹0.00";
     bigWinEl.hidden = false;
-    confettiGifEl.hidden = false;
     spawnFxBurst(64, true);
     playCsSfx("big_win", 1.05, 100);
     const startT = performance.now();
-    const countMs = 1350;
+    const countMs = 1250;
     let closed = false;
     const finishBanner = () => {
       if (closed) return;
       closed = true;
       bigWinEl.hidden = true;
-      confettiGifEl.hidden = true;
       bigWinEl.onclick = null;
       onDone();
     };
@@ -979,7 +953,12 @@ function openCricketStarArena() {
       const msg = wallet.deposit > 0
         ? "VIP Unlocked! EX1 doubles Wild & Scatter odds + 2x Wild Multipliers (1.5x Bet)."
         : `${tr("Only VIP player can use this feature")} — ${tr("Add any amount of cash to become a VIP player")}.`;
-      card.append(imgEl("games/cricket_star/images/popup_vip.png", "VIP Feature", "cs-popup-art"), el("p", "", msg));
+      const crest = el("div", "cs-free-crest");
+      crest.append(
+        imgEl("games/cricket_star/images/cs_btn_ex.png", "EX1"),
+        imgEl("games/cricket_star/images/cs_sym_wild.png", "Wild")
+      );
+      card.append(crest, el("p", "", msg));
       if (wallet.deposit <= 0) {
         const goCash = button(tr("Add Cash"), () => {
           overlay.hidden = true;
@@ -1038,52 +1017,63 @@ function openCricketStarArena() {
   function openFreeGamesIntro(count, pot) {
     playCsSfx("free_games", 1.05, 100);
     setCsBgm("cs_bgm_free", true);
+    let launched = false;
     const launch = () => {
+      if (launched) return;
+      launched = true;
       overlay.hidden = true;
       freeSpinsLeft = count;
       freeSpinsTotal = count;
       syncControls();
-      after(() => triggerSpin(), 450);
+      after(() => triggerSpin(), 280);
     };
     openCsModal(tr("5 Free Games"), body => {
       const card = el("div", "cs-vip-card");
-      const startBtn = button(tr("START"), launch);
+      const crest = el("div", "cs-free-crest");
+      crest.append(
+        imgEl("games/cricket_star/images/cs_sym_trophy.png", "Trophy"),
+        imgEl("games/cricket_star/images/cs_sym_fireball.png", "Fireball")
+      );
+      const startBtn = button(`▶ ${tr("START")} (${count} ${tr("FREE SPINS")})`, launch);
       startBtn.className = "cs-cta-btn cs-cta-green";
       card.append(
-        imgEl("games/cricket_star/images/popup_free_games.png", "5 Free Games", "cs-popup-art"),
-        el("strong", "", `${count} ${tr("FREE SPINS")} WON!`),
-        el("p", "", `Trigger Prize transferred to Fireball Pot: ₹${fmtMoney(pot)}. Every Fireball during Free Spins pays ₹${fmtMoney(pot)}!`),
+        crest,
+        el("div", "cs-free-count", `${count} ${tr("FREE SPINS")} WON!`),
+        el("p", "", `Fireball Pot: ₹${fmtMoney(pot)} — Free spins cost ₹0 & every win adds directly to your wallet!`),
         startBtn
       );
       body.append(card);
     });
-    if (autoMode) after(() => { if (!overlay.hidden && freeSpinsLeft === 0) launch(); }, 1800);
+    if (autoMode) after(() => { if (!overlay.hidden && freeSpinsLeft === 0) launch(); }, 1500);
   }
 
   function openFreeSummaryModal() {
     setCsBgm("cs_bgm_main", true);
-    confettiGifEl.hidden = false;
+    spawnFxBurst(48, true);
     openCsModal("FREE GAMES COMPLETE!", body => {
       const card = el("div", "cs-vip-card");
+      const crest = el("div", "cs-free-crest");
+      crest.append(
+        imgEl("games/cricket_star/images/cs_sym_trophy.png", "Trophy"),
+        imgEl("games/cricket_star/images/cs_sym_fireball.png", "Fireball")
+      );
       const ok = button("COLLECT", () => {
-        confettiGifEl.hidden = true;
         overlay.hidden = true;
         fireballPot = 0;
         syncControls();
         if (autoMode) after(() => triggerSpin(), 650);
       });
-      ok.className = "cs-cta-btn";
+      ok.className = "cs-cta-btn cs-cta-green";
       card.append(
-        imgEl("games/cricket_star/images/popup_free_spin_big_win.png", "Free Spins Win", "cs-popup-art"),
-        el("strong", "", `TOTAL WIN: ₹${fmtMoney(freeTotalWin)}`),
-        el("p", "", "Returning to Stadium Base Game."),
+        crest,
+        el("div", "cs-free-count", `TOTAL WIN: ₹${fmtMoney(freeTotalWin)}`),
+        el("p", "", "All winnings credited directly to your wallet balance!"),
         ok
       );
       body.append(card);
     });
     if (autoMode) after(() => {
       if (!overlay.hidden && freeSpinsLeft === 0) {
-        confettiGifEl.hidden = true;
         overlay.hidden = true;
         fireballPot = 0;
         syncControls();
