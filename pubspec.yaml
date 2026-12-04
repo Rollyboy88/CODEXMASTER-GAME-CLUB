@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.45.0+65
+version: 3.46.0+66
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -18,52 +18,66 @@ flutter:
     - tiles.webp
     - tiles-pack2.webp
     - tiles-pack3.webp
-    - dragon-tiger.png
     - splash-stage.webp
     - shortcut-icons.png
-    - tp-icons.png
-    - tp-dealer.jpg
     - login-stage.jpg
-    - dt-stage.jpg
     - avatars.jpg
     - background.mp3
-    - background_bollywood.mp3
     - game-bgm.mp3
     - coins-drop.mp3
-    - plane-crash.mp3
-    - bomb.mp3
-    - diamond.mp3
-    - aviator-plane.png
-    - crystal_mines/
-    - car_roulette/
-    - teen_patti/
-    - chicken_road/
     - cards/
-    - andar_bahar/
-    - andar_bahar/background/
-    - andar_bahar/cards/
-    - andar_bahar/deck/
-    - andar_bahar/effects/
-    - andar_bahar/footer/
-    - andar_bahar/header/
-    - andar_bahar/labels/
-    - andar_bahar/layers/
-    - andar_bahar/milestones/
-    - andar_bahar/nav/
-    - andar_bahar/portraits/
-    - andar_bahar/seats/
-    - andar_bahar/table/
-    - ludo_royal/
-    - ludo_royal/audio/
-    - ludo_royal/background/
-    - ludo_royal/board/
-    - ludo_royal/board/homes/
-    - ludo_royal/board/tiles/
-    - ludo_royal/controls/
-    - ludo_royal/header/
-    - ludo_royal/pawns/
-    - ludo_royal/players/
-    - ludo_royal/players/ammy/
-    - ludo_royal/players/imran/
-    - ludo_royal/players/manya/
-    - ludo_royal/players/rajesh/
+    - games/andar_bahar/audio/
+    - games/andar_bahar/components/
+    - games/andar_bahar/css/
+    - games/andar_bahar/images/background/
+    - games/andar_bahar/images/cards/
+    - games/andar_bahar/images/deck/
+    - games/andar_bahar/images/effects/
+    - games/andar_bahar/images/footer/
+    - games/andar_bahar/images/header/
+    - games/andar_bahar/images/labels/
+    - games/andar_bahar/images/layers/
+    - games/andar_bahar/images/milestones/
+    - games/andar_bahar/images/nav/
+    - games/andar_bahar/images/portraits/
+    - games/andar_bahar/images/seats/
+    - games/andar_bahar/images/table/
+    - games/aviator/audio/
+    - games/aviator/components/
+    - games/aviator/css/
+    - games/aviator/images/
+    - games/car_roulette/audio/
+    - games/car_roulette/components/
+    - games/car_roulette/css/
+    - games/car_roulette/images/
+    - games/chicken_road/audio/
+    - games/chicken_road/components/
+    - games/chicken_road/css/
+    - games/chicken_road/images/
+    - games/crown_table/audio/
+    - games/crown_table/components/
+    - games/crown_table/css/
+    - games/crown_table/images/
+    - games/crystal_mines/audio/
+    - games/crystal_mines/components/
+    - games/crystal_mines/css/
+    - games/crystal_mines/images/
+    - games/dragon_tiger/audio/
+    - games/dragon_tiger/components/
+    - games/dragon_tiger/css/
+    - games/dragon_tiger/images/
+    - games/ludo_royal/audio/
+    - games/ludo_royal/components/
+    - games/ludo_royal/css/
+    - games/ludo_royal/images/background/
+    - games/ludo_royal/images/board/
+    - games/ludo_royal/images/board/homes/
+    - games/ludo_royal/images/board/tiles/
+    - games/ludo_royal/images/controls/
+    - games/ludo_royal/images/header/
+    - games/ludo_royal/images/pawns/
+    - games/ludo_royal/images/players/
+    - games/ludo_royal/images/players/ammy/
+    - games/ludo_royal/images/players/imran/
+    - games/ludo_royal/images/players/manya/
+    - games/ludo_royal/images/players/rajesh/

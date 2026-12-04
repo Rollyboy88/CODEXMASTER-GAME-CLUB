@@ -127,16 +127,23 @@ public final class MainActivity extends FlutterActivity {
                     String mime;
                     if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
                         mime = "image/svg+xml";
-                    } else if (file.matches("^(crystal_mines|car_roulette|teen_patti|chicken_road|andar_bahar|ludo_royal)/(?:[a-z0-9_]+/)*[a-zA-Z0-9_]+\\.png$")) {
-                        mime = "image/png";
-                    } else if (file.matches("^(chicken_road|andar_bahar)/(?:[a-z0-9_]+/)?[a-z0-9_]+\\.gif$")) {
-                        mime = "image/gif";
-                    } else if (file.matches("^(chicken_road|andar_bahar)/(?:[a-z0-9_]+/)?[a-z0-9_]+\\.webp$")) {
-                        mime = "image/webp";
-                    } else if (file.matches("^chicken_road/[a-z0-9_]+\\.jpg$")) {
-                        mime = "image/jpeg";
-                    } else if (file.matches("^(chicken_road|ludo_royal)/(?:[a-z0-9_]+/)*[a-zA-Z0-9_]+\\.wav$")) {
-                        mime = "audio/wav";
+                    } else if (file.matches("^games/[a-z0-9_]+/(?:[a-z0-9_]+/)*[a-zA-Z0-9_-]+\\.(?:png|jpe?g|webp|gif|svg|wav|mp3|css|js|json)$")) {
+                        int dot = file.lastIndexOf('.');
+                        String ext = file.substring(dot + 1);
+                        switch (ext) {
+                            case "png": mime = "image/png"; break;
+                            case "jpg":
+                            case "jpeg": mime = "image/jpeg"; break;
+                            case "webp": mime = "image/webp"; break;
+                            case "gif": mime = "image/gif"; break;
+                            case "svg": mime = "image/svg+xml"; break;
+                            case "wav": mime = "audio/wav"; break;
+                            case "mp3": mime = "audio/mpeg"; break;
+                            case "css": mime = "text/css"; break;
+                            case "js": mime = "text/javascript"; break;
+                            case "json": mime = "application/json"; break;
+                            default: return empty();
+                        }
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
@@ -148,20 +155,11 @@ public final class MainActivity extends FlutterActivity {
                             case "tiles-pack2.webp":
                             case "tiles-pack3.webp":
                             case "tiles.webp": mime = "image/webp"; break;
-                            case "dragon-tiger.png":
-                            case "shortcut-icons.png":
-                            case "tp-icons.png":
-                            case "aviator-plane.png": mime = "image/png"; break;
+                            case "shortcut-icons.png": mime = "image/png"; break;
                             case "login-stage.jpg":
-                            case "dt-stage.jpg":
-                            case "tp-dealer.jpg":
                             case "avatars.jpg": mime = "image/jpeg"; break;
                             case "background.mp3":
-                            case "background_bollywood.mp3":
                             case "game-bgm.mp3":
-                            case "plane-crash.mp3":
-                            case "bomb.mp3":
-                            case "diamond.mp3":
                             case "coins-drop.mp3": mime = "audio/mpeg"; break;
                             default: return empty();
                         }
