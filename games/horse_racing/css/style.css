@@ -1,0 +1,187 @@
+/* ================= Horse Racing Arena ================= */
+#hub-screen.hub-horseracing{position:fixed;inset:0;z-index:22;display:grid;background:radial-gradient(ellipse at 50% 42%,#243b7a 0%,#0f1c42 54%,#070e24 100%);color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,sans-serif}
+#hub-screen.hub-horseracing[hidden]{display:none}
+.hr-shell{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;width:100%;padding:clamp(2px,.5vh,5px) clamp(4px,.9vw,9px) clamp(2px,.5vh,4px);gap:clamp(2px,.55vh,5px);overflow:hidden}
+.hr-shell::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 12% 18%,rgba(96,165,250,.18),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(96,165,250,.18),transparent 42%);pointer-events:none}
+
+/* Top Header */
+.hr-top{position:relative;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(6px,1.2vw,12px);min-height:clamp(30px,7.6vh,44px)}
+.hr-top-left{display:flex;align-items:center;gap:clamp(6px,1vw,12px)}
+.hr-glass-btn{width:clamp(28px,6.8vh,38px);height:clamp(28px,6.8vh,38px);padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65));transition:transform .12s ease}
+.hr-glass-btn:active{transform:scale(.92)}
+.hr-glass-btn img{width:100%;height:100%;object-fit:contain;display:block}
+.hr-pot-btn{position:relative;display:grid;justify-items:center;padding:0;border:0;background:transparent;cursor:pointer;filter:drop-shadow(0 2px 8px rgba(0,0,0,.7));transition:transform .12s ease}
+.hr-pot-btn:active{transform:scale(.94)}
+.hr-pot-btn img{width:clamp(30px,6.8vh,40px);height:auto;display:block}
+.hr-pot-amt{position:absolute;top:24%;font-size:clamp(.62rem,1.6vh,.8rem);font-weight:950;color:#fef08a;text-shadow:0 1px 3px #7f1d1d,0 0 6px #000}
+.hr-pot-pct{margin-top:-6px;padding:1px 7px;border-radius:999px;background:#7c2d12;border:1px solid #f59e0b;font-size:clamp(.48rem,1.25vh,.62rem);font-weight:850;color:#fff;white-space:nowrap}
+
+.hr-top-center{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.9vw,8px);min-width:0}
+.hr-top-crest{font-size:clamp(.82rem,2vh,1.1rem);color:#cbd5e1;opacity:.88;filter:drop-shadow(0 1px 4px rgba(59,130,246,.7));flex:none}
+.hr-jp-pill{display:inline-flex;align-items:center;gap:6px;padding:clamp(2px,.5vh,4px) clamp(8px,1.2vw,14px);border-radius:999px;border:2px solid #60a5fa;background:linear-gradient(180deg,#1e3a8a,#0f172a);box-shadow:0 0 12px rgba(59,130,246,.65),inset 0 0 8px rgba(147,197,253,.35);cursor:pointer;white-space:nowrap}
+.hr-jp-lbl{font-size:clamp(.64rem,1.85vh,.92rem);font-weight:950;letter-spacing:.03em;background:linear-gradient(180deg,#fef9c3,#facc15 55%,#d97706);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 1px 2px #000)}
+.hr-jp-info{width:clamp(15px,3.6vh,20px);height:clamp(15px,3.6vh,20px);border-radius:50%;border:1.5px solid #e9d5ff;background:radial-gradient(circle,#7c3aed,#4c1d95);color:#fff;font-size:clamp(.55rem,1.4vh,.72rem);font-weight:950;display:grid;place-items:center}
+
+.hr-hist-pill{display:inline-flex;align-items:center;gap:clamp(3px,.5vw,5px);padding:clamp(3px,.6vh,5px) clamp(8px,1.1vw,12px);border-radius:999px;border:2px solid #60a5fa;background:linear-gradient(180deg,#172554,#09122e);box-shadow:0 0 10px rgba(59,130,246,.55);cursor:pointer;overflow:hidden;max-width:clamp(160px,31vw,320px)}
+.hr-hist-ball{width:clamp(15px,3.6vh,22px);height:clamp(15px,3.6vh,22px);border-radius:50%;display:grid;place-items:center;font-size:clamp(.58rem,1.5vh,.78rem);font-weight:950;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75);flex:none;box-shadow:inset 0 1px 2px rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.6)}
+.hr-hist-ball.is-new{outline:1.8px solid #fef08a;transform:scale(1.08)}
+.hr-c1{background:linear-gradient(180deg,#34d399,#059669)}
+.hr-c2{background:linear-gradient(180deg,#facc15,#ca8a04)}
+.hr-c3{background:linear-gradient(180deg,#a855f7,#6b21a8)}
+.hr-c4{background:linear-gradient(180deg,#fb923c,#c2410c)}
+.hr-c5{background:linear-gradient(180deg,#38bdf8,#1d4ed8)}
+.hr-c6{background:linear-gradient(180deg,#f87171,#b91c1c)}
+
+.hr-add-btn{position:relative;display:inline-flex;align-items:center;height:clamp(26px,6.4vh,34px);padding:0 clamp(26px,5.6vw,34px) 0 clamp(10px,1.4vw,15px);border-radius:10px;border:1.5px solid #fef08a;background:linear-gradient(180deg,#fff238,#f59e0b 65%,#d97706);color:#2c0d03;font-size:clamp(.62rem,1.7vh,.84rem);font-weight:950;font-style:italic;letter-spacing:.02em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.65);white-space:nowrap;transition:transform .12s ease}
+.hr-add-btn:active{transform:scale(.94)}
+.hr-add-btn img{position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:clamp(28px,6.8vh,38px);height:auto;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+
+/* Main 3-Column Stage (Expanded Center Track & Larger 6-Box Betting Turf Table) */
+.hr-body{position:relative;z-index:2;display:grid;grid-template-columns:clamp(50px,7.5vw,78px) minmax(0,1fr) clamp(50px,7.5vw,78px);gap:clamp(2px,.5vw,6px);min-height:0;align-items:stretch}
+.hr-side{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;gap:clamp(2px,.4vh,4px);min-height:0}
+.hr-seat{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;width:100%;text-align:center}
+.hr-av-wrap{position:relative;width:clamp(34px,9.2vh,52px);height:clamp(34px,9.2vh,52px);display:grid;place-items:center}
+.hr-av-ring{width:100%;height:100%;border-radius:50%;padding:2px;background:linear-gradient(180deg,#e2e8f0,#64748b);box-shadow:0 4px 12px rgba(0,0,0,.78);overflow:hidden}
+.hr-seat.is-winner-role .hr-av-ring{background:linear-gradient(180deg,#fffbeb,#facc15 55%,#b45309);box-shadow:0 0 18px rgba(250,204,21,.75),0 4px 12px rgba(0,0,0,.85)}
+.hr-seat.is-lucky-role .hr-av-ring{background:linear-gradient(180deg,#e0f2fe,#38bdf8 55%,#0284c7);box-shadow:0 0 16px rgba(56,189,248,.68),0 4px 12px rgba(0,0,0,.85)}
+.hr-av-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.hr-role-ribbon{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:999px;font-size:clamp(.46rem,1.2vh,.58rem);font-weight:950;letter-spacing:.05em;white-space:nowrap;z-index:3;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.7)}
+.hr-seat.is-winner-role .hr-role-ribbon{background:linear-gradient(180deg,#f472b6,#db2777);border:1px solid #fde047;color:#fef08a}
+.hr-seat.is-winner-role .hr-role-ribbon::before{content:"♛ ";color:#fde047}
+.hr-seat.is-lucky-role .hr-role-ribbon{background:linear-gradient(180deg,#e0f2fe,#0284c7);border:1px solid #fef08a;color:#fff}
+.hr-seat-name{max-width:96%;font-size:clamp(.52rem,1.35vh,.68rem);font-weight:750;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.hr-seat-cash{font-size:clamp(.56rem,1.45vh,.72rem);font-weight:900;color:#facc15;text-shadow:0 1px 3px #000;white-space:nowrap}
+.hr-payout-pop{position:absolute;top:16%;left:50%;transform:translateX(-50%);font-size:clamp(.72rem,2vh,1.02rem);font-weight:950;color:#fde047;text-shadow:0 2px 6px #000,0 0 10px rgba(245,158,11,.95);white-space:nowrap;pointer-events:none;z-index:20;animation:hrPayoutFloat 1.5s cubic-bezier(.22,1,.36,1) forwards}
+
+/* Center Arena (Track + Bigger 2x3 Illuminated Turf Betting Board) */
+.hr-center{display:grid;grid-template-rows:minmax(0,.94fr) minmax(0,1.24fr);gap:clamp(2px,.5vh,4px);min-height:0}
+.hr-track-stage{position:relative;border-radius:10px;border:2px solid #60a5fa;background:#c98a32;overflow:hidden;box-shadow:0 0 16px rgba(59,130,246,.42),inset 0 0 12px rgba(0,0,0,.4)}
+.hr-track-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hr-clock-wrap{position:absolute;left:50%;top:3px;transform:translateX(-50%);width:clamp(36px,9.6vh,54px);height:clamp(36px,9.6vh,54px);display:grid;place-items:center;z-index:4;pointer-events:none}
+.hr-clock-wrap[hidden]{display:none}
+.hr-clock-wrap img{width:100%;height:100%;object-fit:contain;display:block}
+.hr-clock-num{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);font-size:clamp(.82rem,2.5vh,1.25rem);font-weight:950;color:#fef08a;text-shadow:0 1px 4px #000;letter-spacing:-.02em}
+.hr-clock-wrap.is-urg{animation:hrClockPulse .48s ease-in-out infinite alternate}
+.hr-clock-wrap.is-urg .hr-clock-num{color:#fca5a5}
+
+.hr-odds-card{position:absolute;left:22%;top:8%;display:grid;gap:1px;padding:3px 7px;border-radius:6px;background:rgba(15,23,42,.64);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(2px);z-index:3;pointer-events:none}
+.hr-odds-card[hidden]{display:none}
+.hr-odds-row{display:flex;align-items:center;gap:5px;font-size:clamp(.52rem,1.45vh,.72rem);font-weight:850;color:#f8fafc;line-height:1.15}
+.hr-odds-tag{width:13px;height:13px;border-radius:3px;display:grid;place-items:center;font-size:.55rem;font-weight:950;color:#fff}
+
+.hr-phase-toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:clamp(6px,1.5vh,10px) clamp(18px,3.6vw,34px);border-radius:999px;border:2px solid #fde047;background:linear-gradient(180deg,rgba(153,27,27,.95),rgba(69,10,10,.96));color:#fef08a;font-size:clamp(.92rem,2.6vh,1.38rem);font-weight:950;letter-spacing:.06em;text-shadow:0 2px 6px #000;box-shadow:0 0 24px rgba(245,158,11,.72);z-index:6;pointer-events:none;white-space:nowrap;animation:hrPopIn .24s cubic-bezier(.22,1.25,.36,1)}
+.hr-phase-toast[hidden]{display:none}
+
+.hr-photo-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+.hr-photo-flash.is-flash{animation:hrFlash .42s ease-out}
+
+.hr-win-banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,rgba(69,36,8,.82),rgba(15,23,42,.38) 68%,transparent);z-index:6;pointer-events:none;animation:hrFadeIn .26s ease}
+.hr-win-banner[hidden]{display:none}
+.hr-win-bar{display:flex;align-items:center;gap:clamp(10px,2.2vw,20px);padding:clamp(4px,1vh,8px) clamp(16px,3.5vw,32px);border-top:2px solid rgba(250,204,21,.88);border-bottom:2px solid rgba(250,204,21,.88);background:linear-gradient(90deg,transparent,rgba(66,32,6,.9) 18%,rgba(66,32,6,.9) 82%,transparent);animation:hrWinSlide .36s cubic-bezier(.22,1.2,.36,1)}
+.hr-win-medallion{position:relative;width:clamp(56px,15.5vh,92px);height:clamp(56px,15.5vh,92px);border-radius:50%;border:3px solid #fde047;background:radial-gradient(circle,#7f1d1d,#2b0808);box-shadow:0 0 22px rgba(250,204,21,.86);overflow:visible;flex:none;display:grid;place-items:center}
+.hr-win-medallion img{width:92%;height:92%;object-fit:contain;border-radius:50%;display:block}
+.hr-win-ribbon-num{position:absolute;left:-8px;top:6px;width:clamp(20px,5vh,28px);height:clamp(24px,6vh,34px);clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);display:grid;place-items:center;font-size:clamp(.72rem,2vh,1rem);font-weight:950;color:#fff;text-shadow:0 1px 3px #000;border-top:1px solid rgba(255,255,255,.5);box-shadow:0 2px 6px rgba(0,0,0,.75)}
+.hr-win-copy{display:grid;line-height:1.05;text-align:center}
+.hr-win-copy b{font-size:clamp(1.2rem,3.8vh,2.05rem);font-weight:950;letter-spacing:.05em;background:linear-gradient(180deg,#fffbeb,#fde047 55%,#d97706);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000)}
+.hr-win-copy span{font-size:clamp(.95rem,3vh,1.58rem);font-weight:950;color:#fde68a;text-shadow:0 2px 5px #000}
+
+/* 6-Box Turf Betting Board (Richer Beveled Casino Pads + Large Card Area) */
+.hr-bet-wrap{position:relative;display:grid;min-height:0;padding:clamp(3px,.55vh,5px);border-radius:10px 10px 15px 15px;border:2px solid #64748b;border-top-color:#94a3b8;background:linear-gradient(180deg,#1a6b5f,#0b3c36);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 16px rgba(0,0,0,.48),0 6px 18px rgba(0,0,0,.72)}
+.hr-bet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(4px,.75vh,7px);min-height:0}
+.hr-lane-card{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);padding:clamp(3px,.55vh,6px) clamp(7px,1vw,12px);border-radius:8px;border:1.8px solid rgba(110,231,183,.48);background:linear-gradient(180deg,#1d8272 0%,#125b50 56%,#0b3d36 100%);color:#fff;text-align:left;cursor:pointer;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -8px 16px rgba(4,24,20,.58),0 2px 6px rgba(0,0,0,.4);transition:transform .1s ease,border-color .2s ease}
+.hr-lane-card:active{transform:scale(.97)}
+.hr-lane-card.is-mybet{border-color:#fde047;background:linear-gradient(180deg,#239481 0%,#15695c 56%,#0d463e 100%);box-shadow:inset 0 0 14px rgba(250,204,21,.28),0 0 8px rgba(250,204,21,.35)}
+.hr-lane-card.is-win{border-color:#fde047;box-shadow:0 0 18px #facc15,inset 0 0 18px rgba(250,204,21,.45);animation:hrWinCardGlow .6s ease-in-out infinite alternate}
+.hr-lane-head{position:relative;z-index:4;display:flex;align-items:center;gap:clamp(4px,.65vw,8px);padding:1px 3px 2px;border-radius:5px;background:linear-gradient(180deg,rgba(4,24,21,.46),rgba(4,24,21,.12))}
+.hr-num-flag{width:clamp(17px,4vh,24px);height:clamp(20px,4.8vh,28px);clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);display:grid;place-items:center;font-size:clamp(.7rem,1.8vh,.92rem);font-weight:950;color:#fff;text-shadow:0 1px 2px #000;flex:none}
+.hr-lane-odds{font-size:clamp(.82rem,2.3vh,1.1rem);font-weight:950;color:#fff;text-shadow:0 1px 3px #000}
+.hr-lane-tots{flex:1;text-align:center;font-size:clamp(.64rem,1.65vh,.82rem);font-weight:850;color:#fde047;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-lane-tots b{color:#86efac}
+.hr-fav-star{font-size:clamp(.76rem,1.9vh,.98rem);color:#f59e0b;filter:drop-shadow(0 0 4px rgba(245,158,11,.7))}
+.hr-fav-star.is-off{opacity:.22;filter:none}
+.hr-lane-body{position:relative;display:flex;align-items:flex-end;justify-content:space-between;min-height:0}
+.hr-lane-head-img{height:clamp(48px,13.5vh,80px);width:auto;object-fit:contain;display:block;pointer-events:none;z-index:3}
+.hr-lane-chips{position:relative;flex:1;height:100%;min-height:0;overflow:hidden;pointer-events:none;z-index:2;contain:layout style}
+.hr-mini-chip{position:absolute;width:clamp(21px,5.2vh,29px);height:clamp(21px,5.2vh,29px);object-fit:contain}
+.hr-box-plus{position:absolute;right:6px;bottom:3px;font-size:clamp(.62rem,1.6vh,.78rem);font-weight:950;color:#fde047;text-shadow:0 1px 4px #000;z-index:4;pointer-events:none;animation:hrPlusUp .65s ease-out forwards}
+
+/* Bottom Footer Dock */
+.hr-bottom{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:clamp(6px,1.2vw,12px);padding:clamp(3px,.7vh,5px) clamp(8px,1.6vw,18px);border-radius:14px 14px 4px 4px;border-top:1.5px solid rgba(148,163,184,.42);background:linear-gradient(180deg,rgba(30,41,59,.92),rgba(15,23,42,.97));box-shadow:0 -4px 16px rgba(0,0,0,.6)}
+.hr-bot-left{display:flex;align-items:center;gap:clamp(5px,.9vw,10px);min-width:0}
+.hr-online-btn{position:relative;width:clamp(28px,6.8vh,38px);height:clamp(28px,6.8vh,38px);padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(148,163,184,.55),rgba(30,41,59,.92));border:1px solid rgba(255,255,255,.32);color:#e2e8f0;font-size:clamp(.78rem,1.9vh,1rem);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.hr-online-cnt{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:999px;background:#dc2626;border:1px solid #fecaca;color:#fff;font-size:clamp(.48rem,1.2vh,.6rem);font-weight:950;line-height:1.2}
+.hr-me-chip{display:flex;align-items:center;gap:6px;min-width:0}
+.hr-me-av{width:clamp(30px,7.2vh,42px);height:clamp(30px,7.2vh,42px);border-radius:50%;border:1.5px solid #fde047;overflow:hidden;flex:none;background:#4c1d95}
+.hr-me-av img,.hr-me-av .tp-av-custom{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:0}
+.hr-me-meta{display:grid;line-height:1.12;min-width:0}
+.hr-me-meta small{font-size:clamp(.56rem,1.45vh,.72rem);font-weight:750;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(54px,8vw,96px)}
+.hr-me-bal{font-size:clamp(.66rem,1.8vh,.88rem);font-weight:950;color:#facc15;white-space:nowrap}
+
+.hr-chips-rack{display:flex;align-items:center;gap:clamp(4px,.9vw,10px)}
+.hr-chip-pick{position:relative;width:clamp(30px,7.8vh,46px);height:clamp(30px,7.8vh,46px);padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;transition:transform .14s ease,filter .14s ease}
+.hr-chip-pick img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.72))}
+.hr-chip-pick.is-selected{transform:translateY(-3px) scale(1.14);filter:drop-shadow(0 0 10px rgba(254,240,138,.95)) drop-shadow(0 0 18px rgba(34,197,94,.75))}
+.hr-chip-pick.is-selected::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(254,240,138,.92);box-shadow:0 0 12px rgba(250,204,21,.9);pointer-events:none}
+
+.hr-bot-right{display:flex;align-items:center;gap:clamp(5px,.8vw,9px)}
+.hr-rebet-btn{height:clamp(24px,5.6vh,30px);padding:0 10px;border-radius:999px;border:1.5px solid #fde047;background:linear-gradient(180deg,#0284c7,#0369a1);color:#fff;font-size:clamp(.58rem,1.5vh,.74rem);font-weight:900;cursor:pointer;white-space:nowrap}
+.hr-rebet-btn:disabled{opacity:.42;cursor:default}
+
+/* Flying Chips & Popups */
+.hr-fly-layer{position:fixed;inset:0;pointer-events:none;z-index:35}
+.hr-fly-token{position:fixed;left:0;top:0;width:24px;height:24px;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75))}
+.hr-toast{position:absolute;left:50%;bottom:clamp(46px,11vh,62px);transform:translateX(-50%);padding:6px 16px;border-radius:999px;border:1.5px solid #fde047;background:rgba(15,23,42,.95);color:#fef08a;font-size:.82rem;font-weight:850;z-index:12;pointer-events:none;white-space:nowrap}
+.hr-toast[hidden]{display:none}
+.hr-chat-pop{position:absolute;left:12px;bottom:clamp(46px,11vh,60px);width:min(220px,56vw);padding:8px;border-radius:12px;border:1.5px solid #60a5fa;background:rgba(15,23,42,.96);display:grid;gap:5px;z-index:11;box-shadow:0 8px 24px rgba(0,0,0,.8)}
+.hr-chat-pop[hidden]{display:none}
+.hr-chat-pop button{padding:6px 9px;border-radius:8px;border:1px solid rgba(96,165,250,.35);background:#1e293b;color:#f8fafc;text-align:left;font-size:.78rem;font-weight:750;cursor:pointer}
+.hr-chat-bubble{position:absolute;left:2px;bottom:108%;padding:3px 9px;border-radius:10px;border:1px solid #fde047;background:#0f172a;color:#fef08a;font-size:.66rem;font-weight:850;white-space:nowrap;z-index:10;box-shadow:0 3px 10px rgba(0,0,0,.75)}
+
+.hr-modal{max-width:min(460px,92vw);max-height:82vh;border-radius:16px;border:2px solid #60a5fa;background:linear-gradient(180deg,#172554,#09122e);color:#fff;padding:14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.88)}
+.hr-modal::backdrop{background:rgba(4,7,18,.78)}
+.hr-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid rgba(96,165,250,.35);margin-bottom:10px}
+.hr-modal-head h3{margin:0;color:#fde047;font-size:1.05rem}
+.hr-modal-close{width:28px;height:28px;border-radius:50%;border:1.5px solid #fde047;background:#dc2626;color:#fff;font-weight:900;cursor:pointer}
+.hr-trend-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.hr-trend-stat{display:grid;justify-items:center;gap:3px;padding:6px 4px;border-radius:10px;background:rgba(30,41,59,.75);border:1px solid rgba(96,165,250,.28)}
+.hr-trend-stat img{width:34px;height:34px;object-fit:contain}
+.hr-trend-stat b{font-size:.78rem;color:#fde047}
+.hr-trend-stat small{font-size:.66rem;color:#cbd5e1}
+.hr-trend-balls{display:flex;flex-wrap:wrap;gap:5px;padding:8px;border-radius:10px;background:rgba(15,23,42,.8)}
+.hr-players-list{display:grid;gap:6px;max-height:54vh;overflow:auto}
+.hr-player-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(30,41,59,.75)}
+.hr-player-left{display:flex;align-items:center;gap:8px}
+.hr-player-left img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #fde047}
+
+@keyframes hrClockPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.1)}}
+@keyframes hrPopIn{from{opacity:0;transform:translate(-50%,-50%) scale(.72)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes hrFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes hrWinSlide{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes hrFlash{0%{opacity:.55}100%{opacity:0}}
+@keyframes hrWinCardGlow{from{box-shadow:0 0 12px #facc15,inset 0 0 12px rgba(250,204,21,.35)}to{box-shadow:0 0 24px #fef08a,inset 0 0 22px rgba(250,204,21,.72)}}
+@keyframes hrPayoutFloat{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.06)}80%{opacity:1;transform:translate(-50%,-18px)}100%{opacity:0;transform:translate(-50%,-28px)}}
+@keyframes hrPlusUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+
+@media(max-height:390px){
+  .hr-body{grid-template-columns:clamp(48px,7.5vw,70px) minmax(0,1fr) clamp(48px,7.5vw,70px)}
+  .hr-av-wrap{width:32px;height:32px}
+  .hr-lane-head-img{height:44px}
+  .hr-chip-pick{width:28px;height:28px}
+}
+@media(min-width:900px) and (min-height:560px){
+  .hr-shell{padding:4px 8px 3px;gap:4px}
+  .hr-body{grid-template-columns:clamp(70px,7.8vw,90px) minmax(0,1fr) clamp(70px,7.8vw,90px)}
+  .hr-av-wrap{width:54px;height:54px}
+  .hr-lane-head-img{height:76px}
+  .hr-chip-pick{width:46px;height:46px}
+}
+/* Horse Racing v2/v3 Real-Match Enhancements */
+.hr-chip-pick:not(.is-selected){opacity:.74;filter:brightness(.78)}
+.hr-lane-card.is-win{background:radial-gradient(ellipse at 55% 55%,rgba(234,179,8,.58),rgba(202,138,4,.42) 55%,rgba(20,83,45,.88))}
+.hr-card-winstamp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(1rem,3.1vh,1.75rem);font-weight:950;font-style:italic;letter-spacing:.03em;color:#fff7ae;text-shadow:0 2px 0 #b45309,0 4px 10px rgba(0,0,0,.92);background:linear-gradient(180deg,rgba(250,204,21,.16),rgba(180,83,9,.28));z-index:5;pointer-events:none;animation:hrWinSlide .3s ease}
+.hr-mini-chip{width:clamp(21px,5.2vh,29px);height:clamp(21px,5.2vh,29px);transform:translateZ(0)}
+.hr-payout-pop{top:10%;font-size:clamp(.88rem,2.6vh,1.35rem);font-weight:950;letter-spacing:-.02em;color:#fde047;-webkit-text-stroke:1px #7c2d12;text-shadow:0 2px 0 #7c2d12,0 3px 8px rgba(0,0,0,.92),0 0 12px rgba(245,158,11,.95);animation:hrPayoutFloat 1.95s cubic-bezier(.22,1,.36,1) forwards}
+.hr-star-fly{position:fixed;left:0;top:0;font-size:clamp(20px,4.2vh,28px);line-height:1;color:#fff7ae;text-shadow:0 0 8px #facc15,0 0 18px #f59e0b,0 2px 4px #78350f;pointer-events:none;z-index:36;will-change:transform,opacity}
+.hr-odds-card{left:22.5%;top:7%;padding:4px 9px;gap:2px;background:rgba(15,23,42,.56);border-color:rgba(255,255,255,.26)}
+.hr-fly-token{width:clamp(21px,4.8vh,27px);height:clamp(21px,4.8vh,27px);filter:none}
+

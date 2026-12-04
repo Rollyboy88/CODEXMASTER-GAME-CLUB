@@ -83,6 +83,8 @@ dialog::backdrop{background:#070315df}
 
 .with-tile-art .duel-tile::before{background:url("games/dragon_tiger/images/dragon-tiger.png") center/cover no-repeat}
 .with-tile-art .chicken-tile::before{background:url("games/chicken_road/images/chicken_tile.png") center/cover no-repeat}
+.with-tile-art .hr-tile::before{background:url("games/horse_racing/images/hr_head_1.png") center/cover no-repeat,#0f1c42}
+.with-tile-art .cs-tile::before{background:url("games/cricket_star/images/cs_sym_wild.png") center/cover no-repeat,#062a3e}
 .with-tile-art .tile.pack2::before{background:url("tiles-pack2.webp") var(--art-x) var(--art-y)/500% 400% no-repeat}
 .with-tile-art .tile.pack3::before{background:url("tiles-pack3.webp") var(--art-x) var(--art-y)/500% 400% no-repeat}
 #board.duel-board{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}

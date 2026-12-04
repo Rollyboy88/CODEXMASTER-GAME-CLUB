@@ -8,7 +8,7 @@ function openJackpot3Patti() {
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = null;
   hubScreen.className = "hub-3patti";
-  inGameMusic = "games/crown_table/audio/bgm.mp3";
+  inGameMusic = "games/teen_patti/audio/bgm.mp3";
   syncMusic();
 
   const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
@@ -402,7 +402,7 @@ function openTeenPattiLobby(initialTab = "Teen Patti") {
 
   const mkTpImg = (file, cls = "") => {
     const im = document.createElement("img");
-    im.src = `games/crown_table/images/${file}`;
+    im.src = `games/teen_patti/images/${file}`;
     im.alt = "";
     im.draggable = false;
     if (cls) im.className = cls;
@@ -582,12 +582,12 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = () => openTeenPattiLobby(isPractice ? "Practice" : mode);
   hubScreen.className = "hub-tptable";
-  inGameMusic = "games/crown_table/audio/bgm.mp3";
+  inGameMusic = "games/teen_patti/audio/bgm.mp3";
   syncMusic();
 
   const mkTpImg = (file, cls = "") => {
     const im = document.createElement("img");
-    im.src = `games/crown_table/images/${file}`;
+    im.src = `games/teen_patti/images/${file}`;
     im.alt = "";
     im.draggable = false;
     if (cls) im.className = cls;
@@ -600,13 +600,13 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
   const tpCardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="9" fill="#f8fafc"/><rect x="5" y="5" width="90" height="130" rx="6" fill="#be2327"/><rect x="10" y="10" width="80" height="120" rx="4" fill="none" stroke="#f5b3a8" stroke-width="1.4"/><path d="M50 32 L68 70 L50 108 L32 70 Z" fill="#991b1f" stroke="#fca5a5" stroke-width="1.3"/><circle cx="50" cy="70" r="10" fill="#d97706" opacity=".65"/></svg>');
 
   const oppRoster = [
-    { name: "Ram Prasad", avImg: "games/crown_table/images/av_ram_prasad.png" },
+    { name: "Ram Prasad", avImg: "games/teen_patti/images/av_ram_prasad.png" },
     { name: "player_r9dz6", avIdx: 1 },
-    { name: "Rahul Rathod", avImg: "games/crown_table/images/av_rahul_rathod.png" },
-    { name: "player_FvAhz", avImg: "games/crown_table/images/av_fvahz.png" },
+    { name: "Rahul Rathod", avImg: "games/teen_patti/images/av_rahul_rathod.png" },
+    { name: "player_FvAhz", avImg: "games/teen_patti/images/av_fvahz.png" },
     { name: "Jignesh_Pro", avIdx: 2 },
     { name: "Pric_Hi", avIdx: 4 },
-    { name: "Unknown", avImg: "games/crown_table/images/av_unknown.png" },
+    { name: "Unknown", avImg: "games/teen_patti/images/av_unknown.png" },
     { name: "Karan_King", avIdx: 6 }
   ];
   const tickers = [
@@ -1051,11 +1051,11 @@ function openTeenPattiTable({ mode = "Teen Patti", boot = 0.3, minBuyin = 5, isP
         ui.dTag.hidden = dealerIdx !== i;
         ui.packedBadge.hidden = !s.packed;
         if (s.packed) {
-          ui.cardsSprite.src = "games/crown_table/images/opp_packed.png";
+          ui.cardsSprite.src = "games/teen_patti/images/opp_packed.png";
         } else if (s.seen) {
-          ui.cardsSprite.src = "games/crown_table/images/opp_seen.png";
+          ui.cardsSprite.src = "games/teen_patti/images/opp_seen.png";
         } else {
-          ui.cardsSprite.src = ui.isRightSide ? "games/crown_table/images/opp_hidden_right.png" : "games/crown_table/images/opp_hidden.png";
+          ui.cardsSprite.src = ui.isRightSide ? "games/teen_patti/images/opp_hidden_right.png" : "games/teen_patti/images/opp_hidden.png";
         }
         ui.betPill.hidden = s.betShown <= 0;
         ui.betPill.textContent = `₹ ${fmtRs(s.betShown)}`;

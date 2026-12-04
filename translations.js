@@ -265,6 +265,10 @@ const hindi = {
   "SET":"सेट", "Jackpot 20%":"जैकपॉट 20%", "PURE SEQ":"प्योर सीक्वेंस", "SEQ":"सीक्वेंस",
   "COLOR":"कलर", "PAIR":"पेयर", "HIGH CARD":"हाई कार्ड",
   "Bet on the 3-card Teen Patti hand! Pair 4X, Color 5X, Seq 6X, Pure Seq 10X, Set Jackpot.":"3-पत्ती हैंड पर दांव लगाएँ! पेयर 4X, कलर 5X, सीक्वेंस 6X, प्योर 10X, सेट जैकपॉट।",
+  "Teen Patti":"तीन पत्ती", "Play Teen Patti":"तीन पत्ती खेलें",
+  "Horse Racing":"हॉर्स रेसिंग", "Cricket Star":"क्रिकेट स्टार",
+  "Next Round":"अगला राउंड", "GOOD LUCK":"गुड लक", "AUTO":"ऑटो", "STOP":"रोकें", "TURBO":"टर्बो",
+  "FREE SPINS":"फ़्री स्पिन", "243 WAYS PAYTABLE":"243 वेज़ पे-टेबल", "BIG WIN!":"बड़ी जीत!", "5 Free Games":"5 फ़्री गेम्स", "START":"शुरू करें",
 };
 
 let language = "en";

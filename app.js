@@ -1,7 +1,7 @@
 "use strict";
 
 const baseGames = [
-  ["Crown Table", "♛", "Cards", "#7c40ab", memory, ["♛","♜","♞","♟","♚","♝"]],
+  ["Teen Patti", "♛", "Cards", "#7c40ab", memory, ["♛","♜","♞","♟","♚","♝"]],
   ["Gem Shift", "💎", "Puzzle", "#326eb8", slide, "💎"],
   ["Track Signal", "🏎️", "Reflex", "#a64b41", timing, 16],
   ["Card Ladder", "♦", "Cards", "#952a66", order, ["A","2","3","4","5","6","7","8","9","10","J","Q","K"]],
@@ -57,7 +57,9 @@ const themes = [...baseGames, ...extraGames];
 const [featured] = themes;
 const dragonTiger = ["Dragon Tiger", "🐉 🐅", "Cards", "#25768a", rankDuel, null, 0];
 const chickenRoad = ["Chicken Road", "🐔", "Arcade", "#16a34a", timing, 12];
-themes.splice(1, 0, dragonTiger, chickenRoad);
+const horseRacing = ["Horse Racing", "🐎", "Racing", "#ca8a04", timing, 13, 34];
+const cricketStar = ["Cricket Star", "🏏", "Sports", "#0284c7", timing, 15, 46];
+themes.splice(1, 0, dragonTiger, chickenRoad, horseRacing, cricketStar);
 const challengeCount = themes.length;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
@@ -192,11 +194,22 @@ function totalRs() {
   return Math.max(0, Math.round((wallet.cash + progressTotals().total - vaultBalance()) * 100) / 100);
 }
 
+function formatTpAmount(n) {
+  const v = Math.round(Number(n) * 100) / 100;
+  return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
 function renderPoints() {
   const balance = tr("Rs {0}", totalRs().toLocaleString());
   get("#arcade-points").textContent = balance;
   const arenaBalance = get("#dt-wallet-balance");
   if (arenaBalance) arenaBalance.textContent = balance;
+  const tpLobbyBal = get("#tp-lobby-bal");
+  if (tpLobbyBal) tpLobbyBal.textContent = `₹ ${formatTpAmount(totalRs())}`;
+  const hrBal = get("#hr-wallet-bal");
+  if (hrBal) hrBal.textContent = `₹ ${formatTpAmount(totalRs())}`;
+  const csBal = get("#cs-wallet-bal");
+  if (csBal) csBal.textContent = `₹ ${formatTpAmount(totalRs())}`;
 }
 
 function vaultBalance() {
@@ -255,6 +268,10 @@ function decorateTile(tile, theme) {
     tile.className = "tile duel-tile";
   } else if (theme === chickenRoad) {
     tile.className = "tile chicken-tile";
+  } else if (theme === horseRacing || theme?.[0] === "Horse Racing") {
+    tile.className = "tile hr-tile";
+  } else if (theme === cricketStar || theme?.[0] === "Cricket Star") {
+    tile.className = "tile cs-tile";
   } else if (art >= 12 && art < 32) {
     const idx = art - 12;
     tile.className = "tile pack2";
@@ -351,6 +368,14 @@ function openGame(theme) {
   }
   if (theme[0] === "Ludo Royale") {
     openLudoBetLobby();
+    return;
+  }
+  if (theme === horseRacing || theme[0] === "Horse Racing") {
+    openHorseRacingArena();
+    return;
+  }
+  if (theme === cricketStar || theme[0] === "Cricket Star") {
+    openCricketStarArena();
     return;
   }
   const slug = theme[0].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -1496,7 +1521,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.47.0";
+const appVersion = "3.48.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1734,9 +1759,18 @@ function syncMusic() {
     lobbyBgm.pause();
     gameBgm.pause();
     pauseCustomBgms();
+    try { window.activeArenaBgmStop?.(); } catch {}
     return;
   }
   const vol = Math.min(1, Math.max(0, musicVolume / 100));
+  if (typeof window.activeArenaBgm === "function" && !hubScreen.hidden) {
+    lobbyBgm.pause();
+    gameBgm.pause();
+    pauseCustomBgms();
+    window.activeArenaBgm(vol);
+    return;
+  }
+  try { window.activeArenaBgmStop?.(); } catch {}
   if (inGameMusic === "none") {
     lobbyBgm.pause();
     gameBgm.pause();

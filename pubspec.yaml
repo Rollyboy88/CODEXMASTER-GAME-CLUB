@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.47.0+67
+version: 3.48.0+68
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -98,10 +98,10 @@ flutter:
     - games/cricket_clash/components/
     - games/cricket_clash/css/
     - games/cricket_clash/images/
-    - games/crown_table/audio/
-    - games/crown_table/components/
-    - games/crown_table/css/
-    - games/crown_table/images/
+    - games/cricket_star/audio/
+    - games/cricket_star/components/
+    - games/cricket_star/css/
+    - games/cricket_star/images/
     - games/crystal_mines/audio/
     - games/crystal_mines/components/
     - games/crystal_mines/css/
@@ -142,6 +142,10 @@ flutter:
     - games/horse_derby/components/
     - games/horse_derby/css/
     - games/horse_derby/images/
+    - games/horse_racing/audio/
+    - games/horse_racing/components/
+    - games/horse_racing/css/
+    - games/horse_racing/images/
     - games/jhandi_munda/audio/
     - games/jhandi_munda/components/
     - games/jhandi_munda/css/
@@ -237,6 +241,10 @@ flutter:
     - games/star_sequence/components/
     - games/star_sequence/css/
     - games/star_sequence/images/
+    - games/teen_patti/audio/
+    - games/teen_patti/components/
+    - games/teen_patti/css/
+    - games/teen_patti/images/
     - games/tiger_temple/audio/
     - games/tiger_temple/components/
     - games/tiger_temple/css/
