@@ -1,0 +1,15 @@
+{
+  "name": "Star Sequence",
+  "slug": "star_sequence",
+  "category": "Puzzle",
+  "accent": "#a47930",
+  "components": "games/star_sequence/components/star_sequence.js",
+  "css": "games/star_sequence/css/style.css",
+  "images": [
+    "games/star_sequence/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/star_sequence/audio/bgm.wav",
+    "sfx": "games/star_sequence/audio/sfx.wav"
+  }
+}

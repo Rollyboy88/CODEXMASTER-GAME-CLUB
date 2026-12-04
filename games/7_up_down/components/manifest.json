@@ -1,0 +1,15 @@
+{
+  "name": "7 Up Down",
+  "slug": "7_up_down",
+  "category": "Dice",
+  "accent": "#d97706",
+  "components": "games/7_up_down/components/7_up_down.js",
+  "css": "games/7_up_down/css/style.css",
+  "images": [
+    "games/7_up_down/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/7_up_down/audio/bgm.wav",
+    "sfx": "games/7_up_down/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Dragon Pearl",
+  "slug": "dragon_pearl",
+  "category": "Cards",
+  "accent": "#059669",
+  "components": "games/dragon_pearl/components/dragon_pearl.js",
+  "css": "games/dragon_pearl/css/style.css",
+  "images": [
+    "games/dragon_pearl/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/dragon_pearl/audio/bgm.wav",
+    "sfx": "games/dragon_pearl/audio/sfx.wav"
+  }
+}

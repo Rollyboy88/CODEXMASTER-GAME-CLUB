@@ -1,0 +1,4 @@
+/* Track Signal (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="track_signal"]{border-color:#a64b41;box-shadow:0 0 28px #a64b4155}
+dialog#dialog[data-game-theme="track_signal"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="track_signal"] button.primary,.dlg-badge-track_signal{accent-color:#a64b41}

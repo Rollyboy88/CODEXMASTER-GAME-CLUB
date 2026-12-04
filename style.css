@@ -311,3 +311,5 @@ dialog::backdrop{background:#070315df}
 .email-row{padding:10px;border-radius:10px;background:#1e2352;border:1px solid #5966b8;display:grid;gap:3px}
 .email-row.unread{border-color:#fde047}
 @media(max-width:640px),(orientation:portrait){.vip-cards,.spin-layout{grid-template-columns:1fr}}
+
+.dlg-game-badge{width:26px;height:26px;border-radius:6px;object-fit:contain;vertical-align:middle;margin-right:7px}

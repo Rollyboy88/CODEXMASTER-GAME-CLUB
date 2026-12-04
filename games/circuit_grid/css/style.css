@@ -1,0 +1,4 @@
+/* Circuit Grid (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="circuit_grid"]{border-color:#23847e;box-shadow:0 0 28px #23847e55}
+dialog#dialog[data-game-theme="circuit_grid"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="circuit_grid"] button.primary,.dlg-badge-circuit_grid{accent-color:#23847e}

@@ -1,0 +1,4 @@
+/* Mega Slots (Slots) Stylesheet */
+dialog#dialog[data-game-theme="mega_slots"]{border-color:#b45309;box-shadow:0 0 28px #b4530955}
+dialog#dialog[data-game-theme="mega_slots"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="mega_slots"] button.primary,.dlg-badge-mega_slots{accent-color:#b45309}

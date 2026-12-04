@@ -1,0 +1,15 @@
+{
+  "name": "Roulette VIP",
+  "slug": "roulette_vip",
+  "category": "Casino",
+  "accent": "#991b1b",
+  "components": "games/roulette_vip/components/roulette_vip.js",
+  "css": "games/roulette_vip/css/style.css",
+  "images": [
+    "games/roulette_vip/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/roulette_vip/audio/bgm.wav",
+    "sfx": "games/roulette_vip/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,4 @@
+/* Blackjack 21 (Cards) Stylesheet */
+dialog#dialog[data-game-theme="blackjack_21"]{border-color:#4338ca;box-shadow:0 0 28px #4338ca55}
+dialog#dialog[data-game-theme="blackjack_21"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="blackjack_21"] button.primary,.dlg-badge-blackjack_21{accent-color:#4338ca}

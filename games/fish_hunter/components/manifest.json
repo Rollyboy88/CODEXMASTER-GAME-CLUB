@@ -1,0 +1,15 @@
+{
+  "name": "Fish Hunter",
+  "slug": "fish_hunter",
+  "category": "Arcade",
+  "accent": "#0369a1",
+  "components": "games/fish_hunter/components/fish_hunter.js",
+  "css": "games/fish_hunter/css/style.css",
+  "images": [
+    "games/fish_hunter/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/fish_hunter/audio/bgm.wav",
+    "sfx": "games/fish_hunter/audio/sfx.wav"
+  }
+}

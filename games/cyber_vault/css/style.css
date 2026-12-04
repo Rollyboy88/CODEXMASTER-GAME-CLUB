@@ -1,0 +1,4 @@
+/* Cyber Vault (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="cyber_vault"]{border-color:#0f766e;box-shadow:0 0 28px #0f766e55}
+dialog#dialog[data-game-theme="cyber_vault"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="cyber_vault"] button.primary,.dlg-badge-cyber_vault{accent-color:#0f766e}

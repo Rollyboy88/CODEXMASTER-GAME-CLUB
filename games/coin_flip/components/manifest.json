@@ -1,0 +1,15 @@
+{
+  "name": "Coin Flip",
+  "slug": "coin_flip",
+  "category": "Luck",
+  "accent": "#c2410c",
+  "components": "games/coin_flip/components/coin_flip.js",
+  "css": "games/coin_flip/css/style.css",
+  "images": [
+    "games/coin_flip/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/coin_flip/audio/bgm.wav",
+    "sfx": "games/coin_flip/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,4 @@
+/* Rune Grid (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="rune_grid"]{border-color:#973f89;box-shadow:0 0 28px #973f8955}
+dialog#dialog[data-game-theme="rune_grid"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="rune_grid"] button.primary,.dlg-badge-rune_grid{accent-color:#973f89}

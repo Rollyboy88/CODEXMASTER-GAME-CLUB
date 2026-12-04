@@ -1,0 +1,15 @@
+{
+  "name": "Crash Rocket",
+  "slug": "crash_rocket",
+  "category": "Reflex",
+  "accent": "#4f46e5",
+  "components": "games/crash_rocket/components/crash_rocket.js",
+  "css": "games/crash_rocket/css/style.css",
+  "images": [
+    "games/crash_rocket/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/crash_rocket/audio/bgm.wav",
+    "sfx": "games/crash_rocket/audio/sfx.wav"
+  }
+}

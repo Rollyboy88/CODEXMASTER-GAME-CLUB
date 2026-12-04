@@ -1,0 +1,15 @@
+{
+  "name": "Viking Gold",
+  "slug": "viking_gold",
+  "category": "Adventure",
+  "accent": "#1d4ed8",
+  "components": "games/viking_gold/components/viking_gold.js",
+  "css": "games/viking_gold/css/style.css",
+  "images": [
+    "games/viking_gold/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/viking_gold/audio/bgm.wav",
+    "sfx": "games/viking_gold/audio/sfx.wav"
+  }
+}

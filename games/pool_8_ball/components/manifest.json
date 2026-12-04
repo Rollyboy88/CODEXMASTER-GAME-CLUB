@@ -1,0 +1,15 @@
+{
+  "name": "Pool 8-Ball",
+  "slug": "pool_8_ball",
+  "category": "Sports",
+  "accent": "#166534",
+  "components": "games/pool_8_ball/components/pool_8_ball.js",
+  "css": "games/pool_8_ball/css/style.css",
+  "images": [
+    "games/pool_8_ball/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/pool_8_ball/audio/bgm.wav",
+    "sfx": "games/pool_8_ball/audio/sfx.wav"
+  }
+}

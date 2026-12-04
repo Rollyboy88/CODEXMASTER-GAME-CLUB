@@ -1,0 +1,15 @@
+{
+  "name": "Color King",
+  "slug": "color_king",
+  "category": "Puzzle",
+  "accent": "#7e22ce",
+  "components": "games/color_king/components/color_king.js",
+  "css": "games/color_king/css/style.css",
+  "images": [
+    "games/color_king/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/color_king/audio/bgm.wav",
+    "sfx": "games/color_king/audio/sfx.wav"
+  }
+}

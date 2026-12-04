@@ -1,0 +1,15 @@
+{
+  "name": "Gorus",
+  "slug": "gorus",
+  "category": "Casino",
+  "accent": "#b45309",
+  "components": "games/gorus/components/gorus.js",
+  "css": "games/gorus/css/style.css",
+  "images": [
+    "games/gorus/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/gorus/audio/bgm.wav",
+    "sfx": "games/gorus/audio/sfx.wav"
+  }
+}

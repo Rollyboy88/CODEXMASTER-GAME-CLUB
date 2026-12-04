@@ -1,0 +1,15 @@
+{
+  "name": "Circuit Grid",
+  "slug": "circuit_grid",
+  "category": "Puzzle",
+  "accent": "#23847e",
+  "components": "games/circuit_grid/components/circuit_grid.js",
+  "css": "games/circuit_grid/css/style.css",
+  "images": [
+    "games/circuit_grid/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/circuit_grid/audio/bgm.wav",
+    "sfx": "games/circuit_grid/audio/sfx.wav"
+  }
+}

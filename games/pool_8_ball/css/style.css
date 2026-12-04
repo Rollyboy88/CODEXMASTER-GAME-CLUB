@@ -1,0 +1,4 @@
+/* Pool 8-Ball (Sports) Stylesheet */
+dialog#dialog[data-game-theme="pool_8_ball"]{border-color:#166534;box-shadow:0 0 28px #16653455}
+dialog#dialog[data-game-theme="pool_8_ball"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="pool_8_ball"] button.primary,.dlg-badge-pool_8_ball{accent-color:#166534}

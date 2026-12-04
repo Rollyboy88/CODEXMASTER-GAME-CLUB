@@ -312,6 +312,7 @@ search.oninput = render;
 
 function reset() {
   cleanup();
+  delete dialog.dataset.gameTheme;
   cleanup = () => {};
   board.className = "";
   board.replaceChildren();
@@ -352,14 +353,61 @@ function openGame(theme) {
     openLudoBetLobby();
     return;
   }
-  inGameMusic = true;
+  const slug = theme[0].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  loadAndLaunchGame(theme, slug);
+}
+
+const loadedGameCss = new Set();
+const loadedGameJs = new Set();
+
+function loadAndLaunchGame(theme, slug) {
+  if (!loadedGameCss.has(slug)) {
+    loadedGameCss.add(slug);
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `games/${slug}/css/style.css`;
+    document.head?.append(link);
+  }
+  const mod = window.GameModules?.[slug];
+  if (mod && typeof mod.open === "function") {
+    mod.open(theme);
+    return;
+  }
+  if (!loadedGameJs.has(slug) && typeof document.createElement === "function" && document.head) {
+    loadedGameJs.add(slug);
+    const s = document.createElement("script");
+    s.src = `games/${slug}/components/${slug}.js`;
+    s.onload = () => {
+      const m = window.GameModules?.[slug];
+      if (m && typeof m.open === "function") m.open(theme);
+      else launchCatalogGame(theme, slug);
+    };
+    s.onerror = () => launchCatalogGame(theme, slug);
+    document.head.append(s);
+    return;
+  }
+  launchCatalogGame(theme, slug);
+}
+
+function launchCatalogGame(theme, slug) {
+  const bgmUrl = `games/${slug}/audio/bgm.wav`;
+  const sfxUrl = `games/${slug}/audio/sfx.wav`;
+  preloadSfx(sfxUrl);
+  inGameMusic = bgmUrl;
   syncMusic();
   if (!dialog.open) dialog.showModal();
   reset();
   const [name,,,, play, variant, art, level = 1] = theme;
-  get("#title").textContent = gameName(name);
+  dialog.dataset.gameTheme = slug;
+  const titleEl = get("#title");
+  const badge = document.createElement("img");
+  badge.src = `games/${slug}/images/icon.svg`;
+  badge.alt = "";
+  badge.className = "dlg-game-badge";
+  titleEl.replaceChildren(badge, document.createTextNode(gameName(name)));
   controls.append(button(tr("Restart"), () => openGame(theme)));
   play(variant, (score, unit) => {
+    playSfxFile(sfxUrl, 0.3);
     const best = Math.min(score, records[name]?.score ?? Infinity);
     records[name] = { score: best, unit };
     wallet.freeTaskDone.winAmount = Math.min(50, (wallet.freeTaskDone.winAmount || 0) + 25);
@@ -1403,8 +1451,8 @@ get("#footer-vip").onclick = openVipGiftModal;
 get("#footer-service").onclick = openSupportModal;
 get("#footer-email").onclick = openEmailModal;
 get("#footer-activity").onclick = () => openActivityModal("vip");
-get("#footer-challenge").onclick = openJackpot3Patti;
-get("#rail-extra-cards").onclick = openJackpot3Patti;
+get("#footer-challenge").onclick = () => openJackpot3Patti();
+get("#rail-extra-cards").onclick = () => openJackpot3Patti();
 get("#rail-extra-code").onclick = () => openActivityModal("promo");
 get("#rail-more").onclick = () => {
   const show = get("#rail-extra-cards").hidden;
@@ -1448,7 +1496,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.46.0";
+const appVersion = "3.47.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

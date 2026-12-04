@@ -1,0 +1,15 @@
+{
+  "name": "Mega Slots",
+  "slug": "mega_slots",
+  "category": "Slots",
+  "accent": "#b45309",
+  "components": "games/mega_slots/components/mega_slots.js",
+  "css": "games/mega_slots/css/style.css",
+  "images": [
+    "games/mega_slots/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/mega_slots/audio/bgm.wav",
+    "sfx": "games/mega_slots/audio/sfx.wav"
+  }
+}

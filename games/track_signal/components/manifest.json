@@ -1,0 +1,15 @@
+{
+  "name": "Track Signal",
+  "slug": "track_signal",
+  "category": "Reflex",
+  "accent": "#a64b41",
+  "components": "games/track_signal/components/track_signal.js",
+  "css": "games/track_signal/css/style.css",
+  "images": [
+    "games/track_signal/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/track_signal/audio/bgm.wav",
+    "sfx": "games/track_signal/audio/sfx.wav"
+  }
+}

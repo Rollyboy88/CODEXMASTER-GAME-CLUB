@@ -1,0 +1,15 @@
+{
+  "name": "Pharaoh Vault",
+  "slug": "pharaoh_vault",
+  "category": "Puzzle",
+  "accent": "#b45309",
+  "components": "games/pharaoh_vault/components/pharaoh_vault.js",
+  "css": "games/pharaoh_vault/css/style.css",
+  "images": [
+    "games/pharaoh_vault/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/pharaoh_vault/audio/bgm.wav",
+    "sfx": "games/pharaoh_vault/audio/sfx.wav"
+  }
+}

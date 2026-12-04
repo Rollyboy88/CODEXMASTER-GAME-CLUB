@@ -1,0 +1,15 @@
+{
+  "name": "Horse Derby",
+  "slug": "horse_derby",
+  "category": "Racing",
+  "accent": "#ca8a04",
+  "components": "games/horse_derby/components/horse_derby.js",
+  "css": "games/horse_derby/css/style.css",
+  "images": [
+    "games/horse_derby/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/horse_derby/audio/bgm.wav",
+    "sfx": "games/horse_derby/audio/sfx.wav"
+  }
+}

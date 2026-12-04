@@ -1,0 +1,4 @@
+/* Orbit Dock (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="orbit_dock"]{border-color:#4b54b2;box-shadow:0 0 28px #4b54b255}
+dialog#dialog[data-game-theme="orbit_dock"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="orbit_dock"] button.primary,.dlg-badge-orbit_dock{accent-color:#4b54b2}

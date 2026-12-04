@@ -1,0 +1,4 @@
+/* Fish Hunter (Arcade) Stylesheet */
+dialog#dialog[data-game-theme="fish_hunter"]{border-color:#0369a1;box-shadow:0 0 28px #0369a155}
+dialog#dialog[data-game-theme="fish_hunter"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="fish_hunter"] button.primary,.dlg-badge-fish_hunter{accent-color:#0369a1}

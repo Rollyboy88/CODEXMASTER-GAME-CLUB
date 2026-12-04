@@ -1,0 +1,15 @@
+{
+  "name": "Bingo Bash",
+  "slug": "bingo_bash",
+  "category": "Numbers",
+  "accent": "#6d28d9",
+  "components": "games/bingo_bash/components/bingo_bash.js",
+  "css": "games/bingo_bash/css/style.css",
+  "images": [
+    "games/bingo_bash/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/bingo_bash/audio/bgm.wav",
+    "sfx": "games/bingo_bash/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Card Ladder",
+  "slug": "card_ladder",
+  "category": "Cards",
+  "accent": "#952a66",
+  "components": "games/card_ladder/components/card_ladder.js",
+  "css": "games/card_ladder/css/style.css",
+  "images": [
+    "games/card_ladder/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/card_ladder/audio/bgm.wav",
+    "sfx": "games/card_ladder/audio/sfx.wav"
+  }
+}

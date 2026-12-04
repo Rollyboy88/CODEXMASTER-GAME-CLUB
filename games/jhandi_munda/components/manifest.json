@@ -1,0 +1,15 @@
+{
+  "name": "Jhandi Munda",
+  "slug": "jhandi_munda",
+  "category": "Dice",
+  "accent": "#7c3aed",
+  "components": "games/jhandi_munda/components/jhandi_munda.js",
+  "css": "games/jhandi_munda/css/style.css",
+  "images": [
+    "games/jhandi_munda/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/jhandi_munda/audio/bgm.wav",
+    "sfx": "games/jhandi_munda/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Penalty Kick",
+  "slug": "penalty_kick",
+  "category": "Sports",
+  "accent": "#0d9488",
+  "components": "games/penalty_kick/components/penalty_kick.js",
+  "css": "games/penalty_kick/css/style.css",
+  "images": [
+    "games/penalty_kick/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/penalty_kick/audio/bgm.wav",
+    "sfx": "games/penalty_kick/audio/sfx.wav"
+  }
+}

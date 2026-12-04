@@ -1,0 +1,4 @@
+/* Forest Pairs (Cards) Stylesheet */
+dialog#dialog[data-game-theme="forest_pairs"]{border-color:#377e53;box-shadow:0 0 28px #377e5355}
+dialog#dialog[data-game-theme="forest_pairs"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="forest_pairs"] button.primary,.dlg-badge-forest_pairs{accent-color:#377e53}

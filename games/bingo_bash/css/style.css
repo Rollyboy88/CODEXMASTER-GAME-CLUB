@@ -1,0 +1,4 @@
+/* Bingo Bash (Numbers) Stylesheet */
+dialog#dialog[data-game-theme="bingo_bash"]{border-color:#6d28d9;box-shadow:0 0 28px #6d28d955}
+dialog#dialog[data-game-theme="bingo_bash"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="bingo_bash"] button.primary,.dlg-badge-bingo_bash{accent-color:#6d28d9}

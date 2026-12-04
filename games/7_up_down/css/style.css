@@ -1,0 +1,4 @@
+/* 7 Up Down (Dice) Stylesheet */
+dialog#dialog[data-game-theme="7_up_down"]{border-color:#d97706;box-shadow:0 0 28px #d9770655}
+dialog#dialog[data-game-theme="7_up_down"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="7_up_down"] button.primary,.dlg-badge-7_up_down{accent-color:#d97706}

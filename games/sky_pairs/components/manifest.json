@@ -1,0 +1,15 @@
+{
+  "name": "Sky Pairs",
+  "slug": "sky_pairs",
+  "category": "Cards",
+  "accent": "#3c70a3",
+  "components": "games/sky_pairs/components/sky_pairs.js",
+  "css": "games/sky_pairs/css/style.css",
+  "images": [
+    "games/sky_pairs/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/sky_pairs/audio/bgm.wav",
+    "sfx": "games/sky_pairs/audio/sfx.wav"
+  }
+}

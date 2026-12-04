@@ -1,0 +1,15 @@
+{
+  "name": "Ninja Blade",
+  "slug": "ninja_blade",
+  "category": "Reflex",
+  "accent": "#991b1b",
+  "components": "games/ninja_blade/components/ninja_blade.js",
+  "css": "games/ninja_blade/css/style.css",
+  "images": [
+    "games/ninja_blade/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/ninja_blade/audio/bgm.wav",
+    "sfx": "games/ninja_blade/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,4 @@
+/* Horse Derby (Racing) Stylesheet */
+dialog#dialog[data-game-theme="horse_derby"]{border-color:#ca8a04;box-shadow:0 0 28px #ca8a0455}
+dialog#dialog[data-game-theme="horse_derby"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="horse_derby"] button.primary,.dlg-badge-horse_derby{accent-color:#ca8a04}

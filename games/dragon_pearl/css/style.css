@@ -1,0 +1,4 @@
+/* Dragon Pearl (Cards) Stylesheet */
+dialog#dialog[data-game-theme="dragon_pearl"]{border-color:#059669;box-shadow:0 0 28px #05966955}
+dialog#dialog[data-game-theme="dragon_pearl"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="dragon_pearl"] button.primary,.dlg-badge-dragon_pearl{accent-color:#059669}

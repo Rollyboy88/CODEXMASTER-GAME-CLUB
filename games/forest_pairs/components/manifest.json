@@ -1,0 +1,15 @@
+{
+  "name": "Forest Pairs",
+  "slug": "forest_pairs",
+  "category": "Cards",
+  "accent": "#377e53",
+  "components": "games/forest_pairs/components/forest_pairs.js",
+  "css": "games/forest_pairs/css/style.css",
+  "images": [
+    "games/forest_pairs/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/forest_pairs/audio/bgm.wav",
+    "sfx": "games/forest_pairs/audio/sfx.wav"
+  }
+}

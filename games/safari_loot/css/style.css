@@ -1,0 +1,4 @@
+/* Safari Loot (Adventure) Stylesheet */
+dialog#dialog[data-game-theme="safari_loot"]{border-color:#a16207;box-shadow:0 0 28px #a1620755}
+dialog#dialog[data-game-theme="safari_loot"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="safari_loot"] button.primary,.dlg-badge-safari_loot{accent-color:#a16207}

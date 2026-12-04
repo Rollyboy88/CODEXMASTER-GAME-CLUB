@@ -1,0 +1,4 @@
+/* Neon Relay (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="neon_relay"]{border-color:#7846c8;box-shadow:0 0 28px #7846c855}
+dialog#dialog[data-game-theme="neon_relay"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="neon_relay"] button.primary,.dlg-badge-neon_relay{accent-color:#7846c8}

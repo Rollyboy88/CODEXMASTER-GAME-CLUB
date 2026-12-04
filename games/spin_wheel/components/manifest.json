@@ -1,0 +1,15 @@
+{
+  "name": "Spin Wheel",
+  "slug": "spin_wheel",
+  "category": "Reflex",
+  "accent": "#047857",
+  "components": "games/spin_wheel/components/spin_wheel.js",
+  "css": "games/spin_wheel/css/style.css",
+  "images": [
+    "games/spin_wheel/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/spin_wheel/audio/bgm.wav",
+    "sfx": "games/spin_wheel/audio/sfx.wav"
+  }
+}

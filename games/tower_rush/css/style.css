@@ -1,0 +1,4 @@
+/* Tower Rush (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="tower_rush"]{border-color:#a16207;box-shadow:0 0 28px #a1620755}
+dialog#dialog[data-game-theme="tower_rush"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="tower_rush"] button.primary,.dlg-badge-tower_rush{accent-color:#a16207}

@@ -1,0 +1,4 @@
+/* Gorus (Casino) Stylesheet */
+dialog#dialog[data-game-theme="gorus"]{border-color:#b45309;box-shadow:0 0 28px #b4530955}
+dialog#dialog[data-game-theme="gorus"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="gorus"] button.primary,.dlg-badge-gorus{accent-color:#b45309}

@@ -1,0 +1,4 @@
+/* Spin Wheel (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="spin_wheel"]{border-color:#047857;box-shadow:0 0 28px #04785755}
+dialog#dialog[data-game-theme="spin_wheel"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="spin_wheel"] button.primary,.dlg-badge-spin_wheel{accent-color:#047857}

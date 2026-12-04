@@ -1,0 +1,15 @@
+{
+  "name": "Cyber Vault",
+  "slug": "cyber_vault",
+  "category": "Puzzle",
+  "accent": "#0f766e",
+  "components": "games/cyber_vault/components/cyber_vault.js",
+  "css": "games/cyber_vault/css/style.css",
+  "images": [
+    "games/cyber_vault/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/cyber_vault/audio/bgm.wav",
+    "sfx": "games/cyber_vault/audio/sfx.wav"
+  }
+}

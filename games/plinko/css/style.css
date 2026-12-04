@@ -1,0 +1,4 @@
+/* Plinko (Arcade) Stylesheet */
+dialog#dialog[data-game-theme="plinko"]{border-color:#c2410c;box-shadow:0 0 28px #c2410c55}
+dialog#dialog[data-game-theme="plinko"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="plinko"] button.primary,.dlg-badge-plinko{accent-color:#c2410c}

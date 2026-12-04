@@ -1,0 +1,15 @@
+{
+  "name": "Safari Loot",
+  "slug": "safari_loot",
+  "category": "Adventure",
+  "accent": "#a16207",
+  "components": "games/safari_loot/components/safari_loot.js",
+  "css": "games/safari_loot/css/style.css",
+  "images": [
+    "games/safari_loot/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/safari_loot/audio/bgm.wav",
+    "sfx": "games/safari_loot/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Orbit Dock",
+  "slug": "orbit_dock",
+  "category": "Reflex",
+  "accent": "#4b54b2",
+  "components": "games/orbit_dock/components/orbit_dock.js",
+  "css": "games/orbit_dock/css/style.css",
+  "images": [
+    "games/orbit_dock/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/orbit_dock/audio/bgm.wav",
+    "sfx": "games/orbit_dock/audio/sfx.wav"
+  }
+}

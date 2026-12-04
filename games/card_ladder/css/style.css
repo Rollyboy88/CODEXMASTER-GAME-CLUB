@@ -1,0 +1,4 @@
+/* Card Ladder (Cards) Stylesheet */
+dialog#dialog[data-game-theme="card_ladder"]{border-color:#952a66;box-shadow:0 0 28px #952a6655}
+dialog#dialog[data-game-theme="card_ladder"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="card_ladder"] button.primary,.dlg-badge-card_ladder{accent-color:#952a66}

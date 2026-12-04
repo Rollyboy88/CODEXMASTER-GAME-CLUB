@@ -1,0 +1,15 @@
+{
+  "name": "Fruit Fiesta",
+  "slug": "fruit_fiesta",
+  "category": "Arcade",
+  "accent": "#be123c",
+  "components": "games/fruit_fiesta/components/fruit_fiesta.js",
+  "css": "games/fruit_fiesta/css/style.css",
+  "images": [
+    "games/fruit_fiesta/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/fruit_fiesta/audio/bgm.wav",
+    "sfx": "games/fruit_fiesta/audio/sfx.wav"
+  }
+}

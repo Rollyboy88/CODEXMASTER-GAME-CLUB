@@ -1,0 +1,4 @@
+/* Sic Bo (Dice) Stylesheet */
+dialog#dialog[data-game-theme="sic_bo"]{border-color:#b91c1c;box-shadow:0 0 28px #b91c1c55}
+dialog#dialog[data-game-theme="sic_bo"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="sic_bo"] button.primary,.dlg-badge-sic_bo{accent-color:#b91c1c}

@@ -1,0 +1,15 @@
+{
+  "name": "Blackjack 21",
+  "slug": "blackjack_21",
+  "category": "Cards",
+  "accent": "#4338ca",
+  "components": "games/blackjack_21/components/blackjack_21.js",
+  "css": "games/blackjack_21/css/style.css",
+  "images": [
+    "games/blackjack_21/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/blackjack_21/audio/bgm.wav",
+    "sfx": "games/blackjack_21/audio/sfx.wav"
+  }
+}

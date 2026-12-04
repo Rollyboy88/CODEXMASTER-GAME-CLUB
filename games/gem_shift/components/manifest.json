@@ -1,0 +1,15 @@
+{
+  "name": "Gem Shift",
+  "slug": "gem_shift",
+  "category": "Puzzle",
+  "accent": "#326eb8",
+  "components": "games/gem_shift/components/gem_shift.js",
+  "css": "games/gem_shift/css/style.css",
+  "images": [
+    "games/gem_shift/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/gem_shift/audio/bgm.wav",
+    "sfx": "games/gem_shift/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,4 @@
+/* Roulette VIP (Casino) Stylesheet */
+dialog#dialog[data-game-theme="roulette_vip"]{border-color:#991b1b;box-shadow:0 0 28px #991b1b55}
+dialog#dialog[data-game-theme="roulette_vip"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="roulette_vip"] button.primary,.dlg-badge-roulette_vip{accent-color:#991b1b}

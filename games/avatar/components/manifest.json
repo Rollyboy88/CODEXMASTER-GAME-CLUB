@@ -1,0 +1,15 @@
+{
+  "name": "Avatar",
+  "slug": "avatar",
+  "category": "Adventure",
+  "accent": "#1d4ed8",
+  "components": "games/avatar/components/avatar.js",
+  "css": "games/avatar/css/style.css",
+  "images": [
+    "games/avatar/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/avatar/audio/bgm.wav",
+    "sfx": "games/avatar/audio/sfx.wav"
+  }
+}

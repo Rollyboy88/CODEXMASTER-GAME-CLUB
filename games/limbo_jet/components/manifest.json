@@ -1,0 +1,15 @@
+{
+  "name": "Limbo Jet",
+  "slug": "limbo_jet",
+  "category": "Reflex",
+  "accent": "#1d4ed8",
+  "components": "games/limbo_jet/components/limbo_jet.js",
+  "css": "games/limbo_jet/css/style.css",
+  "images": [
+    "games/limbo_jet/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/limbo_jet/audio/bgm.wav",
+    "sfx": "games/limbo_jet/audio/sfx.wav"
+  }
+}

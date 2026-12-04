@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.46.0+66
+version: 3.47.0+67
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -26,6 +26,10 @@ flutter:
     - game-bgm.mp3
     - coins-drop.mp3
     - cards/
+    - games/7_up_down/audio/
+    - games/7_up_down/components/
+    - games/7_up_down/css/
+    - games/7_up_down/images/
     - games/andar_bahar/audio/
     - games/andar_bahar/components/
     - games/andar_bahar/css/
@@ -42,18 +46,58 @@ flutter:
     - games/andar_bahar/images/portraits/
     - games/andar_bahar/images/seats/
     - games/andar_bahar/images/table/
+    - games/avatar/audio/
+    - games/avatar/components/
+    - games/avatar/css/
+    - games/avatar/images/
     - games/aviator/audio/
     - games/aviator/components/
     - games/aviator/css/
     - games/aviator/images/
+    - games/baccarat/audio/
+    - games/baccarat/components/
+    - games/baccarat/css/
+    - games/baccarat/images/
+    - games/bingo_bash/audio/
+    - games/bingo_bash/components/
+    - games/bingo_bash/css/
+    - games/bingo_bash/images/
+    - games/blackjack_21/audio/
+    - games/blackjack_21/components/
+    - games/blackjack_21/css/
+    - games/blackjack_21/images/
     - games/car_roulette/audio/
     - games/car_roulette/components/
     - games/car_roulette/css/
     - games/car_roulette/images/
+    - games/card_ladder/audio/
+    - games/card_ladder/components/
+    - games/card_ladder/css/
+    - games/card_ladder/images/
     - games/chicken_road/audio/
     - games/chicken_road/components/
     - games/chicken_road/css/
     - games/chicken_road/images/
+    - games/circuit_grid/audio/
+    - games/circuit_grid/components/
+    - games/circuit_grid/css/
+    - games/circuit_grid/images/
+    - games/coin_flip/audio/
+    - games/coin_flip/components/
+    - games/coin_flip/css/
+    - games/coin_flip/images/
+    - games/color_king/audio/
+    - games/color_king/components/
+    - games/color_king/css/
+    - games/color_king/images/
+    - games/crash_rocket/audio/
+    - games/crash_rocket/components/
+    - games/crash_rocket/css/
+    - games/crash_rocket/images/
+    - games/cricket_clash/audio/
+    - games/cricket_clash/components/
+    - games/cricket_clash/css/
+    - games/cricket_clash/images/
     - games/crown_table/audio/
     - games/crown_table/components/
     - games/crown_table/css/
@@ -62,10 +106,54 @@ flutter:
     - games/crystal_mines/components/
     - games/crystal_mines/css/
     - games/crystal_mines/images/
+    - games/cyber_vault/audio/
+    - games/cyber_vault/components/
+    - games/cyber_vault/css/
+    - games/cyber_vault/images/
+    - games/dragon_pearl/audio/
+    - games/dragon_pearl/components/
+    - games/dragon_pearl/css/
+    - games/dragon_pearl/images/
     - games/dragon_tiger/audio/
     - games/dragon_tiger/components/
     - games/dragon_tiger/css/
     - games/dragon_tiger/images/
+    - games/fish_hunter/audio/
+    - games/fish_hunter/components/
+    - games/fish_hunter/css/
+    - games/fish_hunter/images/
+    - games/forest_pairs/audio/
+    - games/forest_pairs/components/
+    - games/forest_pairs/css/
+    - games/forest_pairs/images/
+    - games/fruit_fiesta/audio/
+    - games/fruit_fiesta/components/
+    - games/fruit_fiesta/css/
+    - games/fruit_fiesta/images/
+    - games/gem_shift/audio/
+    - games/gem_shift/components/
+    - games/gem_shift/css/
+    - games/gem_shift/images/
+    - games/gorus/audio/
+    - games/gorus/components/
+    - games/gorus/css/
+    - games/gorus/images/
+    - games/horse_derby/audio/
+    - games/horse_derby/components/
+    - games/horse_derby/css/
+    - games/horse_derby/images/
+    - games/jhandi_munda/audio/
+    - games/jhandi_munda/components/
+    - games/jhandi_munda/css/
+    - games/jhandi_munda/images/
+    - games/keno_blast/audio/
+    - games/keno_blast/components/
+    - games/keno_blast/css/
+    - games/keno_blast/images/
+    - games/limbo_jet/audio/
+    - games/limbo_jet/components/
+    - games/limbo_jet/css/
+    - games/limbo_jet/images/
     - games/ludo_royal/audio/
     - games/ludo_royal/components/
     - games/ludo_royal/css/
@@ -81,3 +169,87 @@ flutter:
     - games/ludo_royal/images/players/imran/
     - games/ludo_royal/images/players/manya/
     - games/ludo_royal/images/players/rajesh/
+    - games/mega_slots/audio/
+    - games/mega_slots/components/
+    - games/mega_slots/css/
+    - games/mega_slots/images/
+    - games/neon_relay/audio/
+    - games/neon_relay/components/
+    - games/neon_relay/css/
+    - games/neon_relay/images/
+    - games/ninja_blade/audio/
+    - games/ninja_blade/components/
+    - games/ninja_blade/css/
+    - games/ninja_blade/images/
+    - games/ocean_shift/audio/
+    - games/ocean_shift/components/
+    - games/ocean_shift/css/
+    - games/ocean_shift/images/
+    - games/orbit_dock/audio/
+    - games/orbit_dock/components/
+    - games/orbit_dock/css/
+    - games/orbit_dock/images/
+    - games/penalty_kick/audio/
+    - games/penalty_kick/components/
+    - games/penalty_kick/css/
+    - games/penalty_kick/images/
+    - games/pharaoh_vault/audio/
+    - games/pharaoh_vault/components/
+    - games/pharaoh_vault/css/
+    - games/pharaoh_vault/images/
+    - games/plinko/audio/
+    - games/plinko/components/
+    - games/plinko/css/
+    - games/plinko/images/
+    - games/point_rummy/audio/
+    - games/point_rummy/components/
+    - games/point_rummy/css/
+    - games/point_rummy/images/
+    - games/pool_8_ball/audio/
+    - games/pool_8_ball/components/
+    - games/pool_8_ball/css/
+    - games/pool_8_ball/images/
+    - games/roulette_vip/audio/
+    - games/roulette_vip/components/
+    - games/roulette_vip/css/
+    - games/roulette_vip/images/
+    - games/rune_grid/audio/
+    - games/rune_grid/components/
+    - games/rune_grid/css/
+    - games/rune_grid/images/
+    - games/safari_loot/audio/
+    - games/safari_loot/components/
+    - games/safari_loot/css/
+    - games/safari_loot/images/
+    - games/sic_bo/audio/
+    - games/sic_bo/components/
+    - games/sic_bo/css/
+    - games/sic_bo/images/
+    - games/sky_pairs/audio/
+    - games/sky_pairs/components/
+    - games/sky_pairs/css/
+    - games/sky_pairs/images/
+    - games/spin_wheel/audio/
+    - games/spin_wheel/components/
+    - games/spin_wheel/css/
+    - games/spin_wheel/images/
+    - games/star_sequence/audio/
+    - games/star_sequence/components/
+    - games/star_sequence/css/
+    - games/star_sequence/images/
+    - games/tiger_temple/audio/
+    - games/tiger_temple/components/
+    - games/tiger_temple/css/
+    - games/tiger_temple/images/
+    - games/tower_rush/audio/
+    - games/tower_rush/components/
+    - games/tower_rush/css/
+    - games/tower_rush/images/
+    - games/track_signal/audio/
+    - games/track_signal/components/
+    - games/track_signal/css/
+    - games/track_signal/images/
+    - games/viking_gold/audio/
+    - games/viking_gold/components/
+    - games/viking_gold/css/
+    - games/viking_gold/images/

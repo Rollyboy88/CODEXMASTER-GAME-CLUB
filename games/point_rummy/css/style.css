@@ -1,0 +1,4 @@
+/* Point Rummy (Cards) Stylesheet */
+dialog#dialog[data-game-theme="point_rummy"]{border-color:#15803d;box-shadow:0 0 28px #15803d55}
+dialog#dialog[data-game-theme="point_rummy"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="point_rummy"] button.primary,.dlg-badge-point_rummy{accent-color:#15803d}

@@ -1,0 +1,4 @@
+/* Sky Pairs (Cards) Stylesheet */
+dialog#dialog[data-game-theme="sky_pairs"]{border-color:#3c70a3;box-shadow:0 0 28px #3c70a355}
+dialog#dialog[data-game-theme="sky_pairs"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="sky_pairs"] button.primary,.dlg-badge-sky_pairs{accent-color:#3c70a3}

@@ -1,0 +1,4 @@
+/* Baccarat (Cards) Stylesheet */
+dialog#dialog[data-game-theme="baccarat"]{border-color:#1e40af;box-shadow:0 0 28px #1e40af55}
+dialog#dialog[data-game-theme="baccarat"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="baccarat"] button.primary,.dlg-badge-baccarat{accent-color:#1e40af}

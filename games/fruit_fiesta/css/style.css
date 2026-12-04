@@ -1,0 +1,4 @@
+/* Fruit Fiesta (Arcade) Stylesheet */
+dialog#dialog[data-game-theme="fruit_fiesta"]{border-color:#be123c;box-shadow:0 0 28px #be123c55}
+dialog#dialog[data-game-theme="fruit_fiesta"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="fruit_fiesta"] button.primary,.dlg-badge-fruit_fiesta{accent-color:#be123c}

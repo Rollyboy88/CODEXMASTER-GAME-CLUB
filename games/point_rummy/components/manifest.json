@@ -1,0 +1,15 @@
+{
+  "name": "Point Rummy",
+  "slug": "point_rummy",
+  "category": "Cards",
+  "accent": "#15803d",
+  "components": "games/point_rummy/components/point_rummy.js",
+  "css": "games/point_rummy/css/style.css",
+  "images": [
+    "games/point_rummy/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/point_rummy/audio/bgm.wav",
+    "sfx": "games/point_rummy/audio/sfx.wav"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Tiger Temple",
+  "slug": "tiger_temple",
+  "category": "Puzzle",
+  "accent": "#15803d",
+  "components": "games/tiger_temple/components/tiger_temple.js",
+  "css": "games/tiger_temple/css/style.css",
+  "images": [
+    "games/tiger_temple/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/tiger_temple/audio/bgm.wav",
+    "sfx": "games/tiger_temple/audio/sfx.wav"
+  }
+}

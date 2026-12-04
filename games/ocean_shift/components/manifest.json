@@ -1,0 +1,15 @@
+{
+  "name": "Ocean Shift",
+  "slug": "ocean_shift",
+  "category": "Puzzle",
+  "accent": "#286d94",
+  "components": "games/ocean_shift/components/ocean_shift.js",
+  "css": "games/ocean_shift/css/style.css",
+  "images": [
+    "games/ocean_shift/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/ocean_shift/audio/bgm.wav",
+    "sfx": "games/ocean_shift/audio/sfx.wav"
+  }
+}

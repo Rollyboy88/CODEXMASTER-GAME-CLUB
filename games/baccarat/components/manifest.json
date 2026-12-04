@@ -1,0 +1,15 @@
+{
+  "name": "Baccarat",
+  "slug": "baccarat",
+  "category": "Cards",
+  "accent": "#1e40af",
+  "components": "games/baccarat/components/baccarat.js",
+  "css": "games/baccarat/css/style.css",
+  "images": [
+    "games/baccarat/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/baccarat/audio/bgm.wav",
+    "sfx": "games/baccarat/audio/sfx.wav"
+  }
+}

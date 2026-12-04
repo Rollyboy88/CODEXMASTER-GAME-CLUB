@@ -1,0 +1,15 @@
+{
+  "name": "Sic Bo",
+  "slug": "sic_bo",
+  "category": "Dice",
+  "accent": "#b91c1c",
+  "components": "games/sic_bo/components/sic_bo.js",
+  "css": "games/sic_bo/css/style.css",
+  "images": [
+    "games/sic_bo/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/sic_bo/audio/bgm.wav",
+    "sfx": "games/sic_bo/audio/sfx.wav"
+  }
+}

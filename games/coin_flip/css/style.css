@@ -1,0 +1,4 @@
+/* Coin Flip (Luck) Stylesheet */
+dialog#dialog[data-game-theme="coin_flip"]{border-color:#c2410c;box-shadow:0 0 28px #c2410c55}
+dialog#dialog[data-game-theme="coin_flip"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="coin_flip"] button.primary,.dlg-badge-coin_flip{accent-color:#c2410c}

@@ -1,0 +1,4 @@
+/* Ninja Blade (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="ninja_blade"]{border-color:#991b1b;box-shadow:0 0 28px #991b1b55}
+dialog#dialog[data-game-theme="ninja_blade"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="ninja_blade"] button.primary,.dlg-badge-ninja_blade{accent-color:#991b1b}

@@ -1,0 +1,4 @@
+/* Gem Shift (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="gem_shift"]{border-color:#326eb8;box-shadow:0 0 28px #326eb855}
+dialog#dialog[data-game-theme="gem_shift"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="gem_shift"] button.primary,.dlg-badge-gem_shift{accent-color:#326eb8}

@@ -1,0 +1,4 @@
+/* Color King (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="color_king"]{border-color:#7e22ce;box-shadow:0 0 28px #7e22ce55}
+dialog#dialog[data-game-theme="color_king"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="color_king"] button.primary,.dlg-badge-color_king{accent-color:#7e22ce}

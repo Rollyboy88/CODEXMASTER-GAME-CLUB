@@ -1,0 +1,15 @@
+{
+  "name": "Cricket Clash",
+  "slug": "cricket_clash",
+  "category": "Sports",
+  "accent": "#0284c7",
+  "components": "games/cricket_clash/components/cricket_clash.js",
+  "css": "games/cricket_clash/css/style.css",
+  "images": [
+    "games/cricket_clash/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/cricket_clash/audio/bgm.wav",
+    "sfx": "games/cricket_clash/audio/sfx.wav"
+  }
+}

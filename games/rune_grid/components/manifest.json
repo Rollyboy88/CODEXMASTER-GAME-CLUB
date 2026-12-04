@@ -1,0 +1,15 @@
+{
+  "name": "Rune Grid",
+  "slug": "rune_grid",
+  "category": "Puzzle",
+  "accent": "#973f89",
+  "components": "games/rune_grid/components/rune_grid.js",
+  "css": "games/rune_grid/css/style.css",
+  "images": [
+    "games/rune_grid/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/rune_grid/audio/bgm.wav",
+    "sfx": "games/rune_grid/audio/sfx.wav"
+  }
+}

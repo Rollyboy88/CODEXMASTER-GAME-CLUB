@@ -1,0 +1,15 @@
+{
+  "name": "Neon Relay",
+  "slug": "neon_relay",
+  "category": "Reflex",
+  "accent": "#7846c8",
+  "components": "games/neon_relay/components/neon_relay.js",
+  "css": "games/neon_relay/css/style.css",
+  "images": [
+    "games/neon_relay/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/neon_relay/audio/bgm.wav",
+    "sfx": "games/neon_relay/audio/sfx.wav"
+  }
+}

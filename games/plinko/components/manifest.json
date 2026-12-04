@@ -1,0 +1,15 @@
+{
+  "name": "Plinko",
+  "slug": "plinko",
+  "category": "Arcade",
+  "accent": "#c2410c",
+  "components": "games/plinko/components/plinko.js",
+  "css": "games/plinko/css/style.css",
+  "images": [
+    "games/plinko/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/plinko/audio/bgm.wav",
+    "sfx": "games/plinko/audio/sfx.wav"
+  }
+}

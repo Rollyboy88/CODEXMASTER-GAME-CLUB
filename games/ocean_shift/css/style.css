@@ -1,0 +1,4 @@
+/* Ocean Shift (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="ocean_shift"]{border-color:#286d94;box-shadow:0 0 28px #286d9455}
+dialog#dialog[data-game-theme="ocean_shift"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="ocean_shift"] button.primary,.dlg-badge-ocean_shift{accent-color:#286d94}

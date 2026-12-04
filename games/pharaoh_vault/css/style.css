@@ -1,0 +1,4 @@
+/* Pharaoh Vault (Puzzle) Stylesheet */
+dialog#dialog[data-game-theme="pharaoh_vault"]{border-color:#b45309;box-shadow:0 0 28px #b4530955}
+dialog#dialog[data-game-theme="pharaoh_vault"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="pharaoh_vault"] button.primary,.dlg-badge-pharaoh_vault{accent-color:#b45309}

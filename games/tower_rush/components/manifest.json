@@ -1,0 +1,15 @@
+{
+  "name": "Tower Rush",
+  "slug": "tower_rush",
+  "category": "Puzzle",
+  "accent": "#a16207",
+  "components": "games/tower_rush/components/tower_rush.js",
+  "css": "games/tower_rush/css/style.css",
+  "images": [
+    "games/tower_rush/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/tower_rush/audio/bgm.wav",
+    "sfx": "games/tower_rush/audio/sfx.wav"
+  }
+}

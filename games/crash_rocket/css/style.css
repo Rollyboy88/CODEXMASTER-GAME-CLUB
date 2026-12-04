@@ -1,0 +1,4 @@
+/* Crash Rocket (Reflex) Stylesheet */
+dialog#dialog[data-game-theme="crash_rocket"]{border-color:#4f46e5;box-shadow:0 0 28px #4f46e555}
+dialog#dialog[data-game-theme="crash_rocket"] .dialog-head h2{color:#fef3c7}
+dialog#dialog[data-game-theme="crash_rocket"] button.primary,.dlg-badge-crash_rocket{accent-color:#4f46e5}

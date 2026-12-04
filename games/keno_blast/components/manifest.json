@@ -1,0 +1,15 @@
+{
+  "name": "Keno Blast",
+  "slug": "keno_blast",
+  "category": "Lottery",
+  "accent": "#7e22ce",
+  "components": "games/keno_blast/components/keno_blast.js",
+  "css": "games/keno_blast/css/style.css",
+  "images": [
+    "games/keno_blast/images/icon.svg"
+  ],
+  "audio": {
+    "bgm": "games/keno_blast/audio/bgm.wav",
+    "sfx": "games/keno_blast/audio/sfx.wav"
+  }
+}
