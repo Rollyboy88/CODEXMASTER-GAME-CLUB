@@ -10,7 +10,7 @@ dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - games/jhandi-munda/
+    - games/jhandi_munda/
     - index.html
     - app.js
     - translations.js
