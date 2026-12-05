@@ -18,6 +18,7 @@ const extraGames = [
   ["Avatar", "🎭", "Adventure", "#1d4ed8", memory, ["🎭","🌳","✨","💧","🌙","🔥"], 12],
   ["Mines", "💣", "Puzzle", "#0f766e", minesPlay, 3, 13],
   ["Gorus", "𓂀", "Casino", "#b45309", order, ["𓂀","☀","🏺","🐍","👑","⚖","🗝","💎"], 14],
+  ["Street Race", "🏎️", "Racing", "#e11d48", "timing", 14, 15],
   ["Aviator", "✈", "Reflex", "#b91c1c", timing, 14, 15],
   ["Car Roulette", "🏎", "Casino", "#2563eb", timing, 12, 16],
   ["Andar Bahar", "🂡", "Cards", "#9333ea", rankDuel, null, 17],
@@ -348,6 +349,10 @@ function openGame(theme) {
   }
   if (theme === dragonTiger) {
     openDragonTigerArena();
+    return;
+  }
+  if (theme[0] === "Street Race") {
+    openStreetRace();
     return;
   }
   if (theme[0] === "Aviator") {

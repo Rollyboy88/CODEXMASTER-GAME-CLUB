@@ -1,0 +1,211 @@
+{
+  "canvas": [
+    1671,
+    941
+  ],
+  "back_to_front": [
+    "cars/teal",
+    "cars/yellow",
+    "nav/back",
+    "hud/history",
+    "hud/timer",
+    "hud/profile",
+    "hud/nitro",
+    "hud/speedometer",
+    "controls/full_bar"
+  ],
+  "rectangles_xywh": {
+    "cars/teal": [
+      418,
+      519,
+      593,
+      283
+    ],
+    "cars/yellow": [
+      1130,
+      403,
+      240,
+      129
+    ],
+    "nav/back": [
+      17,
+      18,
+      89,
+      59
+    ],
+    "hud/history": [
+      539,
+      11,
+      645,
+      55
+    ],
+    "hud/timer": [
+      1381,
+      15,
+      279,
+      57
+    ],
+    "hud/profile": [
+      1276,
+      77,
+      383,
+      88
+    ],
+    "hud/nitro": [
+      17,
+      729,
+      362,
+      68
+    ],
+    "hud/speedometer": [
+      1416,
+      561,
+      237,
+      234
+    ],
+    "controls/full_bar": [
+      0,
+      820,
+      1671,
+      111
+    ],
+    "controls/laps_label": [
+      141,
+      855,
+      83,
+      37
+    ],
+    "controls/minus": [
+      242,
+      848,
+      67,
+      56
+    ],
+    "controls/laps_value": [
+      316,
+      848,
+      91,
+      56
+    ],
+    "controls/plus": [
+      414,
+      848,
+      68,
+      56
+    ],
+    "controls/auto_steer_text": [
+      552,
+      854,
+      179,
+      37
+    ],
+    "controls/auto_steer_on": [
+      739,
+      848,
+      103,
+      55
+    ],
+    "controls/auto_nitro_text": [
+      905,
+      854,
+      177,
+      37
+    ],
+    "controls/auto_nitro_on": [
+      1098,
+      848,
+      102,
+      55
+    ],
+    "controls/ready": [
+      1259,
+      838,
+      310,
+      74
+    ],
+    "hud/details/avatar": [
+      1299,
+      89,
+      68,
+      65
+    ],
+    "hud/details/coin": [
+      1405,
+      122,
+      34,
+      29
+    ],
+    "hud/details/player_name": [
+      1392,
+      87,
+      147,
+      32
+    ],
+    "hud/details/balance": [
+      1433,
+      121,
+      201,
+      31
+    ],
+    "hud/details/stopwatch": [
+      1413,
+      23,
+      43,
+      41
+    ],
+    "hud/details/time_value": [
+      1464,
+      24,
+      178,
+      40
+    ],
+    "hud/details/history_label": [
+      609,
+      22,
+      148,
+      32
+    ],
+    "hud/details/latest_result": [
+      786,
+      18,
+      77,
+      40
+    ],
+    "hud/details/nitro_fill": [
+      80,
+      763,
+      207,
+      25
+    ],
+    "hud/details/speed_value": [
+      1490,
+      701,
+      86,
+      53
+    ],
+    "hud/details/result_2": [
+      868,
+      22,
+      55,
+      32
+    ],
+    "hud/details/result_3": [
+      938,
+      22,
+      51,
+      32
+    ],
+    "hud/details/result_4": [
+      1003,
+      22,
+      53,
+      32
+    ],
+    "hud/details/result_5": [
+      1070,
+      22,
+      54,
+      32
+    ]
+  }
+}

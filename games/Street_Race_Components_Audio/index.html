@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Street Race Crash</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0b0e17; color: #fff; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+
+    /* Top HUD */
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: linear-gradient(180deg, rgba(0,0,0,0.85), transparent);
+    }
+    .back-btn { width: 38px; height: 38px; cursor: pointer; }
+    .history-bar {
+      display: flex; gap: 6px; overflow-x: auto; max-width: 55%;
+      background: rgba(15, 23, 42, 0.75); padding: 4px 10px; border-radius: 20px; border: 1px solid #334155;
+    }
+    .hist-item { font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .hist-low { color: #38bdf8; }
+    .hist-mid { color: #a855f7; }
+    .hist-high { color: #facc15; }
+
+    .wallet-box {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.85); padding: 5px 12px; border-radius: 20px; border: 1px solid #f59e0b;
+    }
+    .wallet-box img { width: 20px; height: 20px; }
+    #balance-text { font-weight: 800; color: #fbbf24; font-size: 15px; }
+
+    /* Game Track Scene */
+    .track-container {
+      position: relative; flex: 1; width: 100%; overflow: hidden; background: #111827;
+    }
+    .city-bg {
+      position: absolute; top: 0; left: 0; width: 200%; height: 100%;
+      background-image: url('scene/city_clean.png');
+      background-size: 50% 100%;
+      background-repeat: repeat-x;
+    }
+    .scrolling { animation: scrollCity 3s linear infinite; }
+    @keyframes scrollCity {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Cars */
+    .car {
+      position: absolute; width: 110px; transition: transform 0.2s ease;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.7));
+    }
+    #car-yellow { bottom: 32%; left: 16%; z-index: 5; }
+    #car-teal { bottom: 24%; left: 22%; z-index: 6; }
+    .car-shake { animation: engineVibe 0.15s infinite alternate; }
+    @keyframes engineVibe {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-2px); }
+    }
+
+    /* Center Multiplier / Timer Overlay */
+    .center-hud {
+      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 15; text-align: center; width: 90%;
+    }
+    #multiplier-display {
+      font-size: 52px; font-weight: 900; color: #fde047;
+      text-shadow: 0 0 20px rgba(250, 204, 21, 0.8), 0 4px 10px #000;
+      display: none;
+    }
+    #status-banner {
+      background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.92), transparent);
+      padding: 12px 24px; font-size: 24px; font-weight: 800; letter-spacing: 1px;
+      border-top: 1px solid rgba(255,255,255,0.2); border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+    .crashed-banner {
+      background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.92), transparent) !important;
+      color: #fff;
+    }
+
+    /* Bottom Betting Controls */
+    .control-panel {
+      background: linear-gradient(180deg, #0f172a, #020617);
+      border-top: 2px solid #1e293b; padding: 10px 14px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .bet-adjust {
+      display: flex; align-items: center; gap: 8px; background: #1e293b;
+      padding: 6px 10px; border-radius: 12px; border: 1px solid #334155;
+    }
+    .bet-adjust img { width: 28px; height: 28px; cursor: pointer; }
+    .bet-amount-box { text-align: center; min-width: 70px; }
+    .bet-amount-box small { display: block; font-size: 10px; color: #94a3b8; }
+    .bet-amount-box span { font-size: 18px; font-weight: 800; color: #fff; }
+
+    .auto-box {
+      display: flex; align-items: center; gap: 10px; font-size: 12px; color: #cbd5e1;
+    }
+    .auto-box input[type="number"] {
+      width: 55px; background: #1e293b; border: 1px solid #475569; color: #fff;
+      padding: 4px; border-radius: 6px; text-align: center; font-weight: bold;
+    }
+
+    #action-btn {
+      flex: 1; min-width: 140px; max-width: 220px; padding: 12px 16px;
+      border: none; border-radius: 12px; font-size: 16px; font-weight: 800;
+      color: #fff; cursor: pointer; text-transform: uppercase;
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+    }
+    #action-btn.cashout {
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.5);
+    }
+    #action-btn.waiting {
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <img src="nav/back.png" class="back-btn" onclick="goBack()" alt="Back" />
+    <div class="history-bar" id="history-bar"></div>
+    <div class="wallet-box">
+      <img src="hud/details/coin.png" alt="Coin" />
+      <span id="balance-text">1000.00</span>
+    </div>
+  </div>
+
+  <!-- Game Track -->
+  <div class="track-container">
+    <div class="city-bg" id="city-bg"></div>
+    <img src="cars/yellow.png" id="car-yellow" class="car" alt="Yellow Car" />
+    <img src="cars/teal.png" id="car-teal" class="car" alt="Teal Car" />
+
+    <div class="center-hud">
+      <div id="multiplier-display">1.00x</div>
+      <div id="status-banner">MAKE YOUR BETS: 6s...</div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Panel -->
+  <div class="control-panel">
+    <div class="bet-adjust">
+      <img src="controls/minus.png" onclick="changeBet(-10)" alt="-" />
+      <div class="bet-amount-box">
+        <small>BET (₹)</small>
+        <span id="bet-display">10</span>
+      </div>
+      <img src="controls/plus.png" onclick="changeBet(10)" alt="+" />
+    </div>
+
+    <div class="auto-box">
+      <label><input type="checkbox" id="auto-bet" /> Auto Bet</label>
+      <label>Auto Cashout <input type="number" id="auto-cashout-val" value="2.0" step="0.1" min="1.1" />x</label>
+    </div>
+
+    <button id="action-btn" onclick="handleAction()">BET ₹10</button>
+  </div>
+
+  <script>
+    // Audio Assets
+    const sounds = {
+      click: new Audio('audio/ui_click.wav'),
+      tick: new Audio('audio/countdown_tick.wav'),
+      start: new Audio('audio/start_signal.wav'),
+      accel: new Audio('audio/acceleration.wav'),
+      nitro: new Audio('audio/nitro_boost.wav'),
+      crash: new Audio('audio/collision.wav'),
+      win: new Audio('audio/race_finish.wav')
+    };
+
+    let balance = parseFloat(localStorage.getItem('user_balance')) || 1000.00;
+    let betAmount = 10;
+    let gameState = 'BETTING'; // BETTING, RUNNING, CRASHED
+    let hasBet = false;
+    let cashedOut = false;
+    let currentMultiplier = 1.00;
+    let crashPoint = 1.50;
+    let timer = 6;
+    let raceInterval = null;
+    let history = [2.45, 1.12, 5.61, 1.85, 3.20];
+
+    const balanceEl = document.getElementById('balance-text');
+    const betEl = document.getElementById('bet-display');
+    const multEl = document.getElementById('multiplier-display');
+    const bannerEl = document.getElementById('status-banner');
+    const btnEl = document.getElementById('action-btn');
+    const cityBg = document.getElementById('city-bg');
+    const carYellow = document.getElementById('car-yellow');
+    const carTeal = document.getElementById('car-teal');
+
+    function updateUI() {
+      balanceEl.innerText = balance.toFixed(2);
+      localStorage.setItem('user_balance', balance.toFixed(2));
+      betEl.innerText = betAmount;
+
+      const histBar = document.getElementById('history-bar');
+      histBar.innerHTML = history.map(h => {
+        let cls = h < 1.5 ? 'hist-low' : (h < 3 ? 'hist-mid' : 'hist-high');
+        return `<span class="hist-item ${cls}">${h.toFixed(2)}x</span>`;
+      }).join('');
+    }
+
+    function changeBet(delta) {
+      if (gameState !== 'BETTING' && hasBet) return;
+      sounds.click.play().catch(()=>{});
+      betAmount = Math.max(10, Math.min(10000, betAmount + delta));
+      updateUI();
+      if (!hasBet) btnEl.innerText = `BET ₹${betAmount}`;
+    }
+
+    function handleAction() {
+      sounds.click.play().catch(()=>{});
+      if (gameState === 'BETTING') {
+        if (!hasBet && balance >= betAmount) {
+          balance -= betAmount;
+          hasBet = true;
+          btnEl.innerText = 'BET PLACED';
+          btnEl.className = 'waiting';
+          updateUI();
+        }
+      } else if (gameState === 'RUNNING' && hasBet && !cashedOut) {
+        cashOut();
+      }
+    }
+
+    function cashOut() {
+      cashedOut = true;
+      const winAmt = betAmount * currentMultiplier;
+      balance += winAmt;
+      sounds.win.play().catch(()=>{});
+      btnEl.innerText = `WON ₹${winAmt.toFixed(2)}`;
+      btnEl.className = 'waiting';
+      updateUI();
+    }
+
+    function generateCrashPoint() {
+      const r = Math.random();
+      if (r < 0.08) return 1.00; // Instant crash chance
+      return Math.max(1.02, Math.min(999, (0.97 / (1 - r))));
+    }
+
+    function startBettingPhase() {
+      gameState = 'BETTING';
+      cashedOut = false;
+      currentMultiplier = 1.00;
+      timer = 6;
+
+      cityBg.classList.remove('scrolling');
+      carYellow.classList.remove('car-shake');
+      carTeal.classList.remove('car-shake');
+      carTeal.style.transform = 'translateX(0px)';
+
+      multEl.style.display = 'none';
+      bannerEl.style.display = 'block';
+      bannerEl.classList.remove('crashed-banner');
+      bannerEl.innerText = `MAKE YOUR BETS: ${timer}s...`;
+
+      if (document.getElementById('auto-bet').checked && balance >= betAmount) {
+        balance -= betAmount;
+        hasBet = true;
+        btnEl.innerText = 'BET PLACED';
+        btnEl.className = 'waiting';
+        updateUI();
+      } else {
+        hasBet = false;
+        btnEl.innerText = `BET ₹${betAmount}`;
+        btnEl.className = '';
+      }
+
+      const countInt = setInterval(() => {
+        timer--;
+        sounds.tick.play().catch(()=>{});
+        if (timer > 0) {
+          bannerEl.innerText = `MAKE YOUR BETS: ${timer}s...`;
+        } else {
+          clearInterval(countInt);
+          startRacePhase();
+        }
+      }, 1000);
+    }
+
+    function startRacePhase() {
+      gameState = 'RUNNING';
+      crashPoint = generateCrashPoint();
+      sounds.start.play().catch(()=>{});
+      sounds.accel.play().catch(()=>{});
+
+      bannerEl.style.display = 'none';
+      multEl.style.display = 'block';
+      multEl.innerText = '1.00x';
+
+      cityBg.classList.add('scrolling');
+      carYellow.classList.add('car-shake');
+      carTeal.classList.add('car-shake');
+
+      if (hasBet) {
+        btnEl.innerText = `CASH OUT ₹${betAmount}`;
+        btnEl.className = 'cashout';
+      } else {
+        btnEl.innerText = 'WAITING NEXT ROUND';
+        btnEl.className = 'waiting';
+      }
+
+      const autoTarget = parseFloat(document.getElementById('auto-cashout-val').value) || 2.0;
+
+      raceInterval = setInterval(() => {
+        currentMultiplier += 0.01 * (1 + currentMultiplier * 0.08);
+        multEl.innerText = currentMultiplier.toFixed(2) + 'x';
+
+        // Car overtake animation
+        let shift = Math.min(60, (currentMultiplier - 1) * 25);
+        carTeal.style.transform = `translateX(${shift}px)`;
+
+        if (hasBet && !cashedOut) {
+          btnEl.innerText = `CASH OUT ₹${(betAmount * currentMultiplier).toFixed(2)}`;
+          if (currentMultiplier >= autoTarget) {
+            cashOut();
+          }
+        }
+
+        if (currentMultiplier >= crashPoint) {
+          clearInterval(raceInterval);
+          endRacePhase();
+        }
+      }, 60);
+    }
+
+    function endRacePhase() {
+      gameState = 'CRASHED';
+      sounds.crash.play().catch(()=>{});
+      cityBg.classList.remove('scrolling');
+      carYellow.classList.remove('car-shake');
+      carTeal.classList.remove('car-shake');
+
+      multEl.style.display = 'none';
+      bannerEl.style.display = 'block';
+      bannerEl.classList.add('crashed-banner');
+      bannerEl.innerText = `Crashed: ${crashPoint.toFixed(2)}x`;
+
+      btnEl.innerText = 'ROUND ENDED';
+      btnEl.className = 'waiting';
+
+      history.unshift(crashPoint);
+      if (history.length > 10) history.pop();
+      updateUI();
+
+      setTimeout(startBettingPhase, 3000);
+    }
+
+    function goBack() {
+      window.location.href = '../../index.html';
+    }
+
+    updateUI();
+    startBettingPhase();
+  </script>
+</body>
+</html>
