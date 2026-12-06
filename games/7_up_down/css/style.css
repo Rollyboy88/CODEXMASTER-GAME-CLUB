@@ -1,4 +1,89 @@
-/* 7 Up Down (Dice) Stylesheet */
-dialog#dialog[data-game-theme="7_up_down"]{border-color:#d97706;box-shadow:0 0 28px #d9770655}
-dialog#dialog[data-game-theme="7_up_down"] .dialog-head h2{color:#fef3c7}
-dialog#dialog[data-game-theme="7_up_down"] button.primary,.dlg-badge-7_up_down{accent-color:#d97706}
+/* 7 Up 7 Down Arena (from teenpatti-galaxy with live dice cup roll/result GIFs & RNG zones) */
+#hub-screen.hub-sevenup{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;grid-template-rows:none!important;margin:0!important;padding:0!important;background:#2d0814!important;color:#fff;overflow:hidden!important;z-index:999!important}
+#hub-screen.hub-sevenup[hidden]{display:none!important}
+.su-shell{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;padding:4px clamp(8px,1.5vw,16px) 5px;background:url("../images/su_assets/background_burgundy.png") center/cover no-repeat #2d0814;user-select:none;-webkit-user-select:none;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+.su-fly-layer{position:fixed;inset:0;pointer-events:none;z-index:1010}
+.su-fly-chip{position:fixed;left:0;top:0;width:clamp(20px,4.5vh,26px);height:clamp(20px,4.5vh,26px);border-radius:50%;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.78));will-change:transform,opacity}
+.su-pop-win{position:absolute;left:50%;top:10%;transform:translateX(-50%);font-size:clamp(13px,3.2vh,18px);font-weight:950;font-style:italic;color:#ffe838;paint-order:stroke fill;-webkit-text-stroke:2.5px #451a03;text-shadow:0 2px 6px #000,0 0 12px rgba(250,204,21,.9);pointer-events:none;z-index:25;white-space:nowrap;animation:suPopUp 1.85s ease forwards}
+
+.su-topbar{position:relative;z-index:12;flex:0 0 auto;height:clamp(34px,10.5vh,46px);display:flex;align-items:center;justify-content:space-between}
+.su-top-left,.su-top-right{display:flex;align-items:center;gap:8px}
+.su-icon-btn{border:none;background:none;padding:0;cursor:pointer;display:grid;place-items:center;position:relative}
+.su-icon-btn:active{transform:scale(.92)}
+.su-back-btn img{width:clamp(28px,7.8vh,38px);height:clamp(28px,7.8vh,38px);display:block}
+.su-round-btn{width:clamp(28px,7.2vh,36px);height:clamp(28px,7.2vh,36px);border-radius:50%;border:1.5px solid rgba(250,204,21,.65);background:rgba(45,8,20,.9);color:#fde047;font-size:14px;font-weight:950;cursor:pointer;display:grid;place-items:center;padding:0}
+.su-pot-btn{display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:rgba(45,8,20,.86);border:1.5px solid #facc15;color:#fef08a;font-size:clamp(10px,2.5vh,13px);font-weight:900;cursor:pointer}
+.su-pot-btn img{width:clamp(20px,5.5vh,26px);height:clamp(20px,5.5vh,26px)}
+.su-dealer-wrap{position:absolute;left:50%;top:-2px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;z-index:14}
+.su-dealer-img{height:clamp(44px,13vh,64px);width:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.7))}
+.su-clock{width:clamp(32px,9vh,42px);height:clamp(32px,9vh,42px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a);border:2.5px solid #facc15;display:grid;place-items:center;font-size:clamp(13px,3.6vh,18px);font-weight:950;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.7)}
+.su-clock.is-urg{border-color:#ef4444;color:#fca5a5;animation:suPulsePot .4s ease infinite alternate}
+.su-add-btn{border:none;border-radius:999px;padding:clamp(4px,1vh,6px) clamp(10px,1.5vw,16px);background:linear-gradient(180deg,#fde047,#f59e0b 55%,#b45309);color:#451a03;font-size:clamp(11px,2.7vh,14px);font-weight:950;cursor:pointer;display:flex;align-items:center;gap:5px;box-shadow:0 3px 10px rgba(0,0,0,.55)}
+.su-add-btn img{width:clamp(16px,4vh,20px);height:clamp(16px,4vh,20px)}
+
+.su-body{position:relative;z-index:8;flex:1 1 0%;min-height:0;display:grid;grid-template-columns:clamp(60px,8.5vw,88px) minmax(0,1fr) clamp(60px,8.5vw,88px);gap:clamp(6px,1.2vw,14px);align-items:center;padding:2px 0}
+.su-side{height:98%;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+.su-seat{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.05;transition:opacity .25s ease,transform .25s ease}
+.su-seat.is-swapping{opacity:0;transform:scale(.85)}
+.su-av-wrap{position:relative;width:clamp(32px,8.8vh,48px);height:clamp(32px,8.8vh,48px)}
+.su-av-wrap img{width:100%;height:100%;border-radius:50%;border:2px solid #facc15;object-fit:cover;display:block;box-shadow:0 3px 8px rgba(0,0,0,.7)}
+.su-seat.is-win .su-av-wrap img{box-shadow:0 0 14px #fde047}
+.su-role-tag{position:absolute;top:-5px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:999px;font-size:7.5px;font-weight:950;color:#fff;background:linear-gradient(180deg,#ec4899,#9d174d);border:1px solid #fde047;white-space:nowrap}
+.su-role-tag.is-lucky{background:linear-gradient(180deg,#38bdf8,#0369a1)}
+.su-role-tag[hidden]{display:none}
+.su-seat-name{font-size:clamp(8px,1.9vh,10px);font-weight:800;color:#f8fafc;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.su-seat-bal{font-size:clamp(8px,1.9vh,10px);font-weight:900;color:#fde047}
+
+.su-table{position:relative;height:98%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(5px,1.2vh,10px) clamp(8px,1.4vw,14px);border-radius:26px;background:url("../images/su_assets/felt_board_base.png") center/100% 100% no-repeat #0b5d34;border:3px solid #1e293b;box-shadow:0 0 0 2px #facc15,0 12px 28px rgba(0,0,0,.8),inset 0 0 22px rgba(0,0,0,.55)}
+.su-hist-row{display:flex;align-items:center;justify-content:center;gap:3px;height:clamp(22px,6vh,28px)}
+.su-hist-ball{min-width:clamp(18px,4.2vh,24px);height:clamp(18px,4.2vh,24px);padding:0 3px;border-radius:5px;display:grid;place-items:center;font-size:clamp(9px,2.2vh,12px);font-weight:950;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.su-hist-ball.is-low{background:#dc2626}.su-hist-ball.is-seven{background:#2563eb}.su-hist-ball.is-high{background:#16a34a}
+.su-hist-ball.is-new{border-color:#fde047;box-shadow:0 0 8px #fde047;transform:scale(1.08)}
+.su-zones{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:clamp(6px,1vw,12px);padding-top:4px}
+.su-zone{position:relative;border-radius:14px;border:2px solid rgba(250,204,21,.45);background:rgba(4,47,26,.42);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;padding:5px 8px;overflow:hidden;transition:transform .08s ease,box-shadow .18s ease}
+.su-zone:active{transform:scale(.98)}
+.su-zone.is-win{border-color:#fde047;box-shadow:0 0 22px rgba(250,204,21,.85),inset 0 0 18px rgba(250,204,21,.4);animation:suCellWin .45s ease-in-out infinite alternate}
+.su-zone-head{display:flex;align-items:center;justify-content:space-between;z-index:2}
+.su-zone-pill{padding:2px 10px;border-radius:8px;font-size:clamp(11px,2.8vh,15px);font-weight:950;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.su-zone-pill.is-low{background:#dc2626}.su-zone-pill.is-seven{background:#2563eb}.su-zone-pill.is-high{background:#16a34a}
+.su-zone-odds{font-size:clamp(11px,2.8vh,15px);font-weight:950;color:#fef08a;text-shadow:0 1px 3px #000}
+.su-zone-pit{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.su-mini-chip{position:absolute;width:clamp(19px,4.8vh,26px);height:clamp(19px,4.8vh,26px);border-radius:50%;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.78))}
+.su-zone-foot{text-align:center;font-size:clamp(10px,2.5vh,14px);font-weight:900;color:#fff;text-shadow:0 1px 3px #000;z-index:2}
+
+.su-cup-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:24;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:suPopBounce .25s ease}
+.su-cup-stage[hidden]{display:none}
+.su-cup-img{width:clamp(130px,36vh,210px);height:clamp(130px,36vh,210px);object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.85))}
+.su-pts-badge{margin-top:-10px;padding:4px 16px;border-radius:999px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#451a03;font-size:clamp(13px,3.4vh,18px);font-weight:950;box-shadow:0 4px 12px rgba(0,0,0,.7)}
+.su-phase-banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:26;padding:8px 28px;border-radius:999px;background:linear-gradient(90deg,rgba(120,53,15,.94),rgba(234,179,8,.96) 50%,rgba(120,53,15,.94));border:2px solid #fef08a;color:#fff;font-size:clamp(18px,4.8vh,28px);font-weight:950;text-shadow:0 2px 6px rgba(0,0,0,.85);box-shadow:0 8px 24px rgba(0,0,0,.85);pointer-events:none;animation:suPopBounce .28s ease}
+.su-phase-banner[hidden]{display:none}
+
+.su-footer{position:relative;z-index:12;flex:0 0 auto;height:clamp(42px,12.5vh,54px);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(7,10,20,.96));border-top:1.5px solid rgba(250,204,21,.45)}
+.su-foot-left,.su-foot-right{display:flex;align-items:center;gap:8px}
+.su-glass-btn{position:relative;border:none;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.su-glass-btn img{width:clamp(28px,7.5vh,36px);height:clamp(28px,7.5vh,36px);display:block}
+.su-online-badge{position:absolute;bottom:-3px;right:-4px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:8px;font-weight:950}
+.su-me-pill{position:relative;display:flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border-radius:999px;background:rgba(30,41,59,.85);border:1px solid rgba(250,204,21,.5)}
+.su-me-pill img{width:clamp(26px,7vh,34px);height:clamp(26px,7vh,34px);border-radius:50%;object-fit:cover}
+.su-me-bal{font-size:clamp(11px,2.8vh,14px);font-weight:950;color:#fde047}
+.su-chips{display:flex;align-items:center;gap:clamp(4px,.8vw,10px)}
+.su-chip-btn{border:none;background:none;padding:0;cursor:pointer;border-radius:50%;opacity:.78;transition:transform .12s ease,opacity .12s ease}
+.su-chip-btn img{width:clamp(28px,8vh,40px);height:clamp(28px,8vh,40px);display:block}
+.su-chip-btn.is-selected{opacity:1;transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 0 10px #fde047)}
+.su-toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:1020;padding:5px 14px;border-radius:999px;background:rgba(15,23,42,.95);border:1.5px solid #fde047;color:#fef08a;font-size:clamp(10px,2.5vh,13px);font-weight:800;pointer-events:none}
+.su-toast[hidden]{display:none}
+
+/* Info / Chart Modals */
+.su-modal{padding:0!important;border:2px solid #fde047!important;border-radius:16px!important;background:linear-gradient(180deg,#3d0c1c,#14050b)!important;color:#fff!important;width:min(400px,90vw)!important;max-width:90vw!important;box-shadow:0 16px 44px rgba(0,0,0,.9)!important;overflow:hidden}
+.su-modal::backdrop{background:rgba(0,0,0,.78)}
+.su-m-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(120,53,15,.45);border-bottom:1.5px solid rgba(250,204,21,.4)}
+.su-m-head h3{margin:0;font-size:15px;font-weight:950;color:#fde047}
+.su-m-close{width:30px;height:30px;border-radius:50%;border:1.5px solid #fde047;background:#7f1d1d;color:#fef08a;font-weight:950;cursor:pointer;display:grid;place-items:center}
+.su-m-body{padding:12px 14px;display:grid;gap:8px}
+.su-m-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:800}
+.su-m-badge{padding:2px 9px;border-radius:999px;background:linear-gradient(180deg,#fde047,#d97706);color:#291402;font-weight:950}
+
+@keyframes suPopUp{0%{opacity:0;transform:translate(-50%,6px) scale(.84)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.06)}80%{opacity:1;transform:translate(-50%,-14px) scale(1)}100%{opacity:0;transform:translate(-50%,-24px) scale(1)}}
+@keyframes suCellWin{0%{box-shadow:0 0 12px rgba(250,204,21,.55)}100%{box-shadow:0 0 26px rgba(250,204,21,.95),inset 0 0 18px rgba(250,204,21,.45)}}
+@keyframes suPopBounce{0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes suPulsePot{0%{transform:scale(1)}100%{transform:scale(1.08)}}

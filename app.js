@@ -64,7 +64,7 @@ const frontOrder = [
   "Teen Patti", "Chicken Road", "Dragon Tiger", "Horse Racing",
   "Cricket Star", "Andar Bahar", "Mines", "Aviator",
   "Car Roulette", "Ludo Royale", "Roulette VIP",
-  "Street Race", "Jhandi Munda",
+  "Street Race", "Jhandi Munda", "7 Up Down",
 ];
 const themes = [
   ...frontOrder.map(n => allThemes.find(t => t[0] === n)).filter(Boolean),
@@ -1602,7 +1602,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.58.0";
+const appVersion = "3.59.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
