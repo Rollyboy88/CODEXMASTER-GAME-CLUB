@@ -278,6 +278,8 @@ function decorateTile(tile, theme) {
     tile.className = "tile cs-tile";
   } else if (theme?.[0] === "Roulette VIP" || theme?.[0] === "Royal Roulette") {
     tile.className = "tile rr-tile";
+  } else if (theme?.[0] === "Street Race") {
+    tile.className = "tile sr-tile";
   } else if (art >= 12 && art < 32) {
     const idx = art - 12;
     tile.className = "tile pack2";
@@ -390,6 +392,10 @@ function openGame(theme) {
   }
   if (theme[0] === "Roulette VIP" || theme[0] === "Royal Roulette") {
     openRoyalRouletteArena();
+    return;
+  }
+  if (theme[0] === "Jhandi Munda") {
+    openJhandiMundaArena();
     return;
   }
   const slug = theme[0].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -1585,7 +1591,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.53.0";
+const appVersion = "3.54.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

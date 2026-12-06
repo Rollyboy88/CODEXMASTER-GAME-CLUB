@@ -1,7 +1,7 @@
 name: codexmaster_arcade
 description: Offline Codexmaster arcade for Android.
 publish_to: none
-version: 3.53.0+73
+version: 3.54.0+74
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -10,7 +10,6 @@ dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - games/jhandi_munda/
     - index.html
     - app.js
     - translations.js
@@ -151,6 +150,10 @@ flutter:
     - games/jhandi_munda/components/
     - games/jhandi_munda/css/
     - games/jhandi_munda/images/
+    - games/jhandi_munda/images/avatars/
+    - games/jhandi_munda/images/chips/
+    - games/jhandi_munda/images/components/
+    - games/jhandi_munda/images/dice/
     - games/keno_blast/audio/
     - games/keno_blast/components/
     - games/keno_blast/css/
@@ -242,6 +245,17 @@ flutter:
     - games/star_sequence/components/
     - games/star_sequence/css/
     - games/star_sequence/images/
+    - games/street_race/audio/
+    - games/street_race/cars/
+    - games/street_race/components/
+    - games/street_race/controls/
+    - games/street_race/css/
+    - games/street_race/hud/
+    - games/street_race/hud/details/
+    - games/street_race/images/
+    - games/street_race/nav/
+    - games/street_race/scene/
+    - games/street_race/scene/details/
     - games/teen_patti/audio/
     - games/teen_patti/components/
     - games/teen_patti/css/
