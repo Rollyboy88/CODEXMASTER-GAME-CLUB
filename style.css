@@ -87,6 +87,7 @@ dialog::backdrop{background:#070315df}
 .with-tile-art .cs-tile::before{background:url("games/cricket_star/images/cs_sym_wild.png") center/cover no-repeat,#062a3e}
 .with-tile-art .rr-tile::before{background:url("games/roulette_vip/images/rr_logo.png") center/92% auto no-repeat,radial-gradient(circle at 50% 45%,#451a12,#0c1020)}
 .with-tile-art .sr-tile::before{background:url("games/street_race/images/tile_street_race.jpg") center/cover no-repeat,#0b132b}
+.with-tile-art .jm-tile::before{background:url("games/jhandi_munda/images/components/board-panel.svg") center/cover no-repeat,#063b26}
 .with-tile-art .tile.pack2::before{background:url("tiles-pack2.webp") var(--art-x) var(--art-y)/500% 400% no-repeat}
 .with-tile-art .tile.pack3::before{background:url("tiles-pack3.webp") var(--art-x) var(--art-y)/500% 400% no-repeat}
 #board.duel-board{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}

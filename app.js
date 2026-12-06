@@ -54,13 +54,22 @@ const extraGames = [
   ["Cyber Vault", "🔐", "Puzzle", "#0f766e", minesPlay, 4, 47],
   ["Limbo Jet", "🛩", "Reflex", "#1d4ed8", timing, 19, 48],
 ];
-const themes = [...baseGames, ...extraGames];
-const [featured] = themes;
+const featured = baseGames[0];
 const dragonTiger = ["Dragon Tiger", "🐉 🐅", "Cards", "#25768a", rankDuel, null, 0];
 const chickenRoad = ["Chicken Road", "🐔", "Arcade", "#16a34a", timing, 12];
 const horseRacing = ["Horse Racing", "🐎", "Racing", "#ca8a04", timing, 13, 34];
 const cricketStar = ["Cricket Star", "🏏", "Sports", "#0284c7", timing, 15, 46];
-themes.splice(1, 0, dragonTiger, chickenRoad, horseRacing, cricketStar);
+const allThemes = [...baseGames, ...extraGames, dragonTiger, chickenRoad, horseRacing, cricketStar];
+const frontOrder = [
+  "Teen Patti", "Chicken Road", "Dragon Tiger", "Horse Racing",
+  "Cricket Star", "Andar Bahar", "Mines", "Aviator",
+  "Car Roulette", "Ludo Royale", "Roulette VIP",
+  "Street Race", "Jhandi Munda",
+];
+const themes = [
+  ...frontOrder.map(n => allThemes.find(t => t[0] === n)).filter(Boolean),
+  ...allThemes.filter(t => !frontOrder.includes(t[0])),
+];
 const challengeCount = themes.length;
 const get = selector => document.querySelector(selector);
 const tiles = get("#tiles");
@@ -280,6 +289,8 @@ function decorateTile(tile, theme) {
     tile.className = "tile rr-tile";
   } else if (theme?.[0] === "Street Race") {
     tile.className = "tile sr-tile";
+  } else if (theme?.[0] === "Jhandi Munda") {
+    tile.className = "tile jm-tile";
   } else if (art >= 12 && art < 32) {
     const idx = art - 12;
     tile.className = "tile pack2";
@@ -1591,7 +1602,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.54.0";
+const appVersion = "3.55.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
