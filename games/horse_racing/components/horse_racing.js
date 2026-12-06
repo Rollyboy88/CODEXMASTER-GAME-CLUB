@@ -253,6 +253,8 @@ function openHorseRacingArena() {
     stayRounds: 0,
     lane: -1,
     lanes: new Set(),
+    favLanes: [Math.floor(Math.random() * 6)],
+    laneStakes: [0, 0, 0, 0, 0, 0],
   });
   const initRoster = shuffle(HR_PLAYER_ROSTER).slice(0, 6);
   const sideBots = [
@@ -1083,8 +1085,14 @@ function openHorseRacingArena() {
 
     myBets = [0, 0, 0, 0, 0, 0];
     totBets = [0, 0, 0, 0, 0, 0];
-    sideBots.forEach(b => { b.lane = -1; b.lanes.clear(); });
     if (roundNum > 1) rotateSideBots();
+    sideBots.forEach(b => {
+      b.lane = -1;
+      b.lanes.clear();
+      b.laneStakes = [0, 0, 0, 0, 0, 0];
+      const picks = shuffle([0, 1, 2, 3, 4, 5]);
+      b.favLanes = picks.slice(0, Math.random() < 0.65 ? 1 : 2);
+    });
     laneCards.forEach((lc, i) => {
       lc.btn.classList.remove("is-win", "is-mybet");
       lc.winStamp.hidden = true;
@@ -1217,10 +1225,10 @@ function openHorseRacingArena() {
 
       let anyBotWon = false;
       sideBots.forEach((b, idx) => {
-        const won = b.lanes.has(winnerIdx) || idx === (winnerIdx % 3);
-        if (won) {
+        const staked = (b.laneStakes && b.laneStakes[winnerIdx]) || 0;
+        if (staked > 0) {
           anyBotWon = true;
-          const gain = Math.round([15000, 7500, 3200, 4800, 2400, 5600][idx % 6] * (winMult / 4.2));
+          const gain = Math.round(staked * winMult);
           b.bal += gain;
           seatDom[idx].bal.textContent = `₹ ${b.bal.toLocaleString("en-IN")}`;
           applySeatMood(idx, pickMood(HR_WIN_MOODS));
@@ -1244,14 +1252,20 @@ function openHorseRacingArena() {
   const BOT_CHIP_POOL = [10, 10, 10, 50, 50, 100, 100, 1000];
   every(() => {
     if (phase !== "betting") return;
-    const numDrops = 6 + Math.floor(Math.random() * 5);
+    const numDrops = 4 + Math.floor(Math.random() * 4);
     for (let k = 0; k < numDrops; k++) {
-      const laneIdx = Math.floor(Math.random() * 6);
-      const val = BOT_CHIP_POOL[Math.floor(Math.random() * BOT_CHIP_POOL.length)];
-      totBets[laneIdx] += val;
       const botIdx = Math.floor(Math.random() * sideBots.length);
-      sideBots[botIdx].lane = laneIdx;
-      sideBots[botIdx].lanes.add(laneIdx);
+      const bot = sideBots[botIdx];
+      const favs = bot.favLanes && bot.favLanes.length ? bot.favLanes : [botIdx % 6];
+      const laneIdx = favs[Math.floor(Math.random() * favs.length)];
+      const val = BOT_CHIP_POOL[Math.floor(Math.random() * BOT_CHIP_POOL.length)];
+      if (bot.bal < val) continue;
+      bot.bal -= val;
+      totBets[laneIdx] += val;
+      bot.lane = laneIdx;
+      bot.lanes.add(laneIdx);
+      bot.laneStakes[laneIdx] = (bot.laneStakes[laneIdx] || 0) + val;
+      seatDom[botIdx].bal.textContent = `₹ ${bot.bal.toLocaleString("en-IN")}`;
       addMiniChip(laneIdx, val, true);
       if (k === 0 && (val >= 100 || Math.random() < 0.25)) {
         applySeatMood(botIdx, val >= 1000 ? { txt: "💸 All In!", cls: "is-win" } : pickMood(HR_MOODS));

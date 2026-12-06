@@ -53,7 +53,7 @@
 .cr-foot-left{display:flex;align-items:center;gap:6px;min-width:0}
 .cr-foot-ico{position:relative;width:clamp(28px,4.4vw,38px);height:clamp(28px,4.4vw,38px);padding:0;border:0;background:transparent;flex-shrink:0;transition:transform .16s ease}
 .cr-online-cnt{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);padding:0;border:0;background:transparent;color:#fff;font-size:clamp(.44rem,1.02vw,.56rem);font-weight:950;line-height:1;letter-spacing:-.02em;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;pointer-events:none}
-.cr-me-pill{display:flex;align-items:center;gap:5px;padding:2px 8px 2px 3px;border-radius:99px;border:1.5px solid #fbbf24;background:rgba(4,19,46,.9);color:#fff;min-width:0}
+.cr-me-pill{position:relative;display:flex;align-items:center;gap:5px;padding:2px 8px 2px 3px;border-radius:99px;border:1.5px solid #fbbf24;background:rgba(4,19,46,.9);color:#fff;min-width:0}
 .cr-me-av{width:28px;height:28px;border-radius:50%;border:1.5px solid #fde047;flex-shrink:0}
 .cr-me-info{display:grid;line-height:1.1;text-align:left}
 .cr-me-info span{font-size:.6rem;font-weight:800;color:#cbd5e1;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -65,3 +65,11 @@
 .cr-trend-item{display:grid;justify-items:center;gap:3px;padding:6px;border-radius:10px;border:1px solid #38bdf866;background:#081c3a}
 .cr-trend-item img{width:28px;height:28px;object-fit:contain}
 .cr-trend-item strong{font-size:.78rem;color:#fde047}
+.cr-pop-cash{position:absolute;top:24%;font-size:clamp(16px,3.8vh,26px);font-weight:950;font-style:italic;color:#ffe838;paint-order:stroke fill;-webkit-text-stroke:4px #6b2d00;text-shadow:0 3px 6px #000,0 0 14px rgba(250,204,21,.92);pointer-events:none;z-index:30;white-space:nowrap;animation:crPopCash 2.1s cubic-bezier(.22,1,.36,1) forwards}
+.cr-players-col.is-left .cr-pop-cash{left:90%}
+.cr-players-col.is-right .cr-pop-cash{right:90%}
+.cr-me-pill .cr-pop-cash{left:50%;top:auto;bottom:112%;transform:translateX(-50%);animation:crPopMe 2.1s cubic-bezier(.22,1,.36,1) forwards}
+.cr-pcard.is-swapping .cr-pav,.cr-pcard.is-swapping .cr-pname,.cr-pcard.is-swapping .cr-pscore{animation:crSeatSwap .38s ease}
+@keyframes crPopCash{0%{opacity:0;transform:translateY(8px) scale(.78)}16%{opacity:1;transform:translateY(0) scale(1.08)}78%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-20px)}}
+@keyframes crPopMe{0%{opacity:0;transform:translate(-50%,8px) scale(.78)}16%{opacity:1;transform:translate(-50%,0) scale(1.08)}78%{opacity:1;transform:translate(-50%,-10px)}100%{opacity:0;transform:translate(-50%,-20px)}}
+@keyframes crSeatSwap{0%{opacity:.25;transform:scale(.82)}100%{opacity:1;transform:scale(1)}}

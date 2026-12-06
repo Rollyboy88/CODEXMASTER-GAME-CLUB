@@ -346,19 +346,29 @@ function openCarRouletteArena() {
     after(() => node.classList.remove("is-toss"), 240);
   }
 
+  function floatCrCash(targetEl, amt) {
+    if (!targetEl || amt <= 0) return;
+    const pop = el("div", "cr-pop-cash", `+${Math.round(amt)}`);
+    targetEl.append(pop);
+    after(() => pop.remove(), 2100);
+  }
+
   function rotateSidePlayers() {
     const activeSet = new Set(sideSlots.map(s => s.pl));
     const bench = botPool.filter(b => !activeSet.has(b));
     if (!bench.length) return;
-    // Rotate 2 to 3 slots each round so side players visibly swap and stay fresh
-    const idxs = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));
+    const idxs = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 3));
     for (const i of idxs) {
       if (!bench.length) break;
       const incoming = bench.splice(Math.floor(Math.random() * bench.length), 1)[0];
-      if (incoming.score < 8000) incoming.score += 25000 + Math.floor(Math.random() * 35000);
+      if (incoming.score < 12000) incoming.score = 28000 + Math.floor(Math.random() * 140000);
       incoming.bets = {};
       sideSlots[i].pl = incoming;
       renderPlayerSlot(sideSlots[i]);
+      sideSlots[i].card.classList.remove("is-swapping");
+      void sideSlots[i].card.offsetWidth;
+      sideSlots[i].card.classList.add("is-swapping");
+      after(() => sideSlots[i].card.classList.remove("is-swapping"), 420);
     }
   }
 
@@ -439,6 +449,7 @@ function openCarRouletteArena() {
       saveWallet();
       renderPoints();
       playCoinDrop();
+      floatCrCash(mePill, winAmt);
       hudPhase.textContent = `${tr("YOU WIN")} +₹${fmtAmt(winAmt)}`;
       showToast(`${bObj.name} ${bObj.mult}x · +₹${fmtAmt(winAmt)}`);
     } else {
@@ -446,14 +457,13 @@ function openCarRouletteArena() {
       hudPhase.textContent = `${bObj.name} ${bObj.mult}x`;
     }
 
-    // Settle actual round bets for all 6 side players
+    // Settle round bets for all 6 side players (only winners earn +amount, losers get nothing)
     sideSlots.forEach(slot => {
-      const won = (slot.pl.bets?.[brandId] || 0) * bObj.mult;
+      const won = Math.round((slot.pl.bets?.[brandId] || 0) * bObj.mult);
       if (won > 0) {
         slot.pl.score += won;
         pulseToss(slot.card);
-      } else if (slot.pl.score < 5000) {
-        slot.pl.score += 18000;
+        floatCrCash(slot.card, won);
       }
       slot.sc.textContent = `★ ${slot.pl.score}`;
     });
@@ -471,11 +481,13 @@ function openCarRouletteArena() {
       poolTotals[b.id] = b.base + Math.floor(Math.random() * 600);
       cardMap[b.id]?.chipPile?.replaceChildren();
     }
+    rotateSidePlayers();
     sideSlots.forEach(slot => {
       slot.pl.bets = {};
+      const pool = [...betBrands].sort(() => Math.random() - 0.5);
+      slot.pl.roundBrands = pool.slice(0, Math.random() < 0.55 ? 1 : 2);
       slot.sc.textContent = `★ ${slot.pl.score}`;
     });
-    rotateSidePlayers();
     hudPhase.textContent = `${tr("Betting")} ${timeLeft}s`;
     syncUi();
     after(runBotBets, 160);
@@ -501,7 +513,8 @@ function openCarRouletteArena() {
       const slot = sideSlots[Math.floor(Math.random() * sideSlots.length)];
       const chip = botChips[Math.floor(Math.random() * (slot.pl.score > 20000 ? 4 : 3))];
       if (slot.pl.score >= chip) {
-        const brandId = betBrands[Math.floor(Math.random() * betBrands.length)];
+        const choices = slot.pl.roundBrands?.length ? slot.pl.roundBrands : betBrands;
+        const brandId = choices[Math.floor(Math.random() * choices.length)];
         slot.pl.score -= chip;
         slot.pl.bets[brandId] = (slot.pl.bets[brandId] || 0) + chip;
         poolTotals[brandId] += chip;

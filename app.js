@@ -119,6 +119,7 @@ function defaultWallet() {
     vipClaimed: { daily: 0, weekly: 0, monthly: 0 },
     redeemedCodes: [],
     ideaRewarded: false,
+    firstDepositShown: false,
     emails: [
       { id: 1, title: "Welcome Bonus ₹10", body: "Your new account has been credited with ₹10 starting balance.", bonus: 0, read: false },
       { id: 2, title: "VIP & Cashback Ready", body: "Try Dragon Tiger, Jackpot 3Patti, and 7-Daily Rewards to earn more.", bonus: 2, read: false },
@@ -555,6 +556,48 @@ function openPromoModal(buildContent, extraClass = "") {
   if (!featureModal.open) featureModal.showModal();
 }
 
+function openFirstDepositModal() {
+  openPromoModal(card => {
+    const tiers = [
+      ["+60%", 550, 250, 800, 500, "is-purple"],
+      ["+40%", 330, 90, 420, 300, "is-blue"],
+      ["+20%", 55, 5, 60, 50, "is-blue"],
+      ["+10%", 30, 3, 33, 30, "is-blue"],
+    ];
+    const ribbon = el("div", "fd-ribbon", tr("1st Deposit Bonus"));
+    const list = el("div", "fd-list");
+    for (const [pct, cashAmt, bonusAmt, totalGet, payAmt, flagCls] of tiers) {
+      const row = el("div", "fd-row");
+      const flag = el("span", `fd-flag ${flagCls}`, pct);
+      const colCash = el("div", "fd-col");
+      colCash.append(el("small", "", tr("Cash")), el("strong", "", `₹${cashAmt}`));
+      const plus = el("span", "fd-plus", "+");
+      const colBonus = el("div", "fd-col");
+      colBonus.append(el("small", "", tr("Bonus")), el("strong", "", `₹${bonusAmt} =`));
+      const colGet = el("div", "fd-col is-get");
+      colGet.append(el("small", "", tr("Total Get")), el("strong", "", `₹${totalGet}`));
+      const btn = button("", () => {
+        featureModal.close();
+        openAddCashScreen(payAmt, null, { payAmt, cashAmt, bonusAmt });
+      });
+      btn.className = "fd-btn";
+      btn.append(el("span", "", tr("ADD CASH")), el("strong", "", `₹${payAmt}`));
+      row.append(flag, colCash, plus, colBonus, colGet, btn);
+      list.append(row);
+    }
+    const foot = el("div", "fd-foot");
+    const warn = el("div", "fd-warn");
+    warn.append(el("b", "", "!"), el("span", "", tr("Only one chance, choose any one to buy.")));
+    const otherBtn = button(tr("Other Amount>>"), () => {
+      featureModal.close();
+      openAddCashScreen(500);
+    });
+    otherBtn.className = "fd-other";
+    foot.append(warn, otherBtn);
+    card.append(ribbon, list, foot);
+  }, "fd-card");
+}
+
 function openBonusModal() {
   openPromoModal(card => {
     const statusLine = el("p", "promo-status");
@@ -771,7 +814,7 @@ function openHubSheet(title, backFn, buildBody, rightControl = null) {
   hubScreen.hidden = false;
 }
 
-function openAddCashScreen(preselect = 500, backFn = null) {
+function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
   const tiers = [
     [11, 0], [30, 0], [50, 0], [100, 5], [300, 15], [500, 20],
     [1000, 25], [3000, 30], [5000, 35], [10000, 35], [20000, 35]
@@ -779,6 +822,7 @@ function openAddCashScreen(preselect = 500, backFn = null) {
   const methods = [["UPI-VIP", "+20% Extra"], ["UPI-PA", ""], ["UPI-RA", ""], ["UPI-GL", ""], ["UPI-SE", ""], ["UPI-CS", ""]];
   let selectedAmt = preselect;
   let selectedBonusPct = tiers.find(([a]) => a === preselect)?.[1] ?? 20;
+  let offerOverride = firstOffer && firstOffer.payAmt === preselect ? firstOffer : null;
   let selectedMethod = "UPI-VIP";
 
   const histBtn = button(tr("History"), () => openDepositHistoryScreen(() => openAddCashScreen(selectedAmt, backFn)));
@@ -790,23 +834,28 @@ function openAddCashScreen(preselect = 500, backFn = null) {
     const totalEl = el("strong", "", "");
     const cashEl = el("strong", "", "");
     const bonusEl = el("strong", "", "");
+    const getBreakdown = () => {
+      if (offerOverride) return { cashAmt: offerOverride.cashAmt, bonusAmt: offerOverride.bonusAmt };
+      return { cashAmt: selectedAmt, bonusAmt: Math.round((selectedAmt * selectedBonusPct) / 100) };
+    };
     const cta = button("", () => {
-      const bonusAmt = Math.round((selectedAmt * selectedBonusPct) / 100);
+      const { cashAmt, bonusAmt } = getBreakdown();
       const orderId = String(Date.now()).slice(-9);
-      wallet.cash += selectedAmt;
+      wallet.cash += cashAmt;
       wallet.deposit += selectedAmt;
       wallet.bonus += bonusAmt;
       wallet.depositHistory.unshift({ id: orderId, amount: selectedAmt, bonus: bonusAmt, method: selectedMethod, date: new Date().toLocaleString(), status: "Completed" });
+      offerOverride = null;
       saveWallet();
       renderPoints();
-      statusLine.textContent = tr("Added Rs {0} (+₹{1} bonus) via {2}. Order #{3}", selectedAmt, bonusAmt, selectedMethod, orderId);
+      statusLine.textContent = tr("Added Rs {0} (+₹{1} bonus) via {2}. Order #{3}", cashAmt, bonusAmt, selectedMethod, orderId);
     });
     cta.className = "btn-blue sheet-cta";
 
     function syncSummary() {
-      const bonusAmt = Math.round((selectedAmt * selectedBonusPct) / 100);
-      totalEl.textContent = `₹${selectedAmt + bonusAmt}`;
-      cashEl.textContent = `₹${selectedAmt}`;
+      const { cashAmt, bonusAmt } = getBreakdown();
+      totalEl.textContent = `₹${cashAmt + bonusAmt}`;
+      cashEl.textContent = `₹${cashAmt}`;
       bonusEl.textContent = `₹${bonusAmt}`;
       cta.textContent = tr("Add Cash ₹{0}", selectedAmt);
     }
@@ -823,6 +872,7 @@ function openAddCashScreen(preselect = 500, backFn = null) {
       const chip = button("", () => {
         selectedAmt = amt;
         selectedBonusPct = pct;
+        offerOverride = null;
         amtButtons.forEach(b => b.classList.toggle("active", b === chip));
         syncSummary();
       });
@@ -1535,7 +1585,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.52.0";
+const appVersion = "3.53.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1946,6 +1996,13 @@ function enterLobby(account) {
   search.value = "";
   render();
   syncMusic();
+  if (!wallet.firstDepositShown && wallet.deposit === 0) {
+    wallet.firstDepositShown = true;
+    saveWallet();
+    setTimeout(() => {
+      if (loggedIn && hubScreen.hidden && !featureModal.open) openFirstDepositModal();
+    }, 240);
+  }
 }
 
 get("#menu-account").onclick = showAccountScreen;
@@ -2468,7 +2525,7 @@ function openThemedArena(theme, slug) {
     const bl = el("small", "", `₹${b.bal.toLocaleString("en-IN")}`);
     card.append(nm, bl);
     botsCol.append(card);
-    return { nm, bl };
+    return { card, nm, bl };
   });
 
   function rotateThemedBots() {
@@ -2476,14 +2533,19 @@ function openThemedArena(theme, slug) {
     const active = new Set(bots.map(b => b.name));
     const pool = shuffle(botRoster.filter(n => !active.has(n)));
     let p = 0;
+    const winners = shuffle([0, 1, 2, 3]).slice(0, Math.floor(Math.random() * 3));
     bots.forEach((b, i) => {
       b.stay++;
       if ((b.stay >= 2 || Math.random() < 0.6) && pool[p]) {
         b.name = pool[p++];
         b.bal = 14000 + Math.floor(Math.random() * 68000);
         b.stay = 0;
-      } else {
-        b.bal = Math.max(2000, b.bal + Math.round((Math.random() - 0.42) * 3200));
+      } else if (winners.includes(i)) {
+        const gain = (4 + Math.floor(Math.random() * 26)) * 100;
+        b.bal += gain;
+        const pop = el("div", "ta-bot-win", `+${gain}`);
+        botNodes[i].card.append(pop);
+        after(() => pop.remove(), 1900);
       }
       botNodes[i].nm.textContent = b.name;
       botNodes[i].bl.textContent = `₹${b.bal.toLocaleString("en-IN")}`;

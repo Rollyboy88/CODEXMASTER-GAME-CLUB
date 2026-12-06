@@ -449,10 +449,10 @@ function openDragonTigerArena() {
         points += payout;
       }
       names.forEach((_,i) => {
-        const seatWin = playerBets[i][answer] * mult;
+        const seatWin = Math.round(playerBets[i][answer] * mult);
         if (seatWin > 0) {
           playerBalances[i] += seatWin;
-          seatGains[i].textContent = "+₹" + seatWin.toLocaleString();
+          seatGains[i].textContent = "+" + seatWin;
           seatGains[i].hidden = false;
         }
       });
@@ -495,7 +495,7 @@ function openDragonTigerArena() {
     winBanner.hidden = true;
     seatGains.forEach(g => { g.hidden = true; });
     if (roundNum > 1) {
-      const rotateCount = 1 + Math.floor(Math.random() * 2);
+      const rotateCount = 2 + Math.floor(Math.random() * 2);
       const seatOrder = shuffle([0, 1, 2, 3, 4]).slice(0, rotateCount);
       names.forEach((_,i) => {
         if (playerBalances[i] < 50 || seatOrder.includes(i)) {

@@ -246,7 +246,7 @@ function openRoyalRouletteArena() {
 
   let rotorAngle = 0;
   let ballAngle = -Math.PI / 2;
-  let ballRadiusFrac = 0.78;
+  let ballRadiusFrac = 0.805;
   let spinPlan = null;
   let spinLoopNodes = [];
 
@@ -657,9 +657,9 @@ function openRoyalRouletteArena() {
 
   function floatGain(parentEl, amount) {
     if (!parentEl || amount <= 0) return;
-    const pop = el("div", "rr-pop-cash", `+₹${fmtCompact(amount)}`);
+    const pop = el("div", "rr-pop-cash", `+${Math.round(amount)}`);
     parentEl.append(pop);
-    after(() => pop.remove(), 1800);
+    after(() => pop.remove(), 1850);
   }
 
   function placePlayerBet(key, targetBtn) {
@@ -798,27 +798,36 @@ function openRoyalRouletteArena() {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, sz, sz);
 
+    // Outer mahogany ball track + 8 brass diamond deflectors
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.87, 0, Math.PI * 2);
-    const trackGrad = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 0.88);
-    trackGrad.addColorStop(0, "#4c1d0e");
+    ctx.arc(cx, cy, R * 0.875, 0, Math.PI * 2);
+    const trackGrad = ctx.createRadialGradient(cx, cy, R * 0.69, cx, cy, R * 0.88);
+    trackGrad.addColorStop(0, "#3a1407");
     trackGrad.addColorStop(0.55, "#6b2812");
-    trackGrad.addColorStop(1, "#2a0e05");
+    trackGrad.addColorStop(0.92, "#4a1909");
+    trackGrad.addColorStop(1, "#250b03");
     ctx.fillStyle = trackGrad;
     ctx.fill();
 
+    // Subtle track groove
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.805, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.22)";
+    ctx.lineWidth = Math.max(1, R * 0.012);
+    ctx.stroke();
+
     for (let d = 0; d < 8; d++) {
       const a = d * (Math.PI / 4);
-      const dx = cx + Math.cos(a) * R * 0.79;
-      const dy = cy + Math.sin(a) * R * 0.79;
+      const dx = cx + Math.cos(a) * R * 0.805;
+      const dy = cy + Math.sin(a) * R * 0.805;
       ctx.save();
       ctx.translate(dx, dy);
       ctx.rotate(a);
       ctx.beginPath();
       ctx.moveTo(R * 0.032, 0);
-      ctx.lineTo(0, R * 0.018);
+      ctx.lineTo(0, R * 0.017);
       ctx.lineTo(-R * 0.032, 0);
-      ctx.lineTo(0, -R * 0.018);
+      ctx.lineTo(0, -R * 0.017);
       ctx.closePath();
       ctx.fillStyle = "#fde047";
       ctx.fill();
@@ -828,23 +837,116 @@ function openRoyalRouletteArena() {
       ctx.restore();
     }
 
-    // Perfectly concentric circular wheel rotated strictly around center (0, 0)
-    if (wheelFullImg && wheelFullImg.complete && wheelFullImg.naturalWidth) {
+    // 100% Concentric 37-Pocket European Roulette Rotor (zero wobble around cx, cy)
+    const step = (Math.PI * 2) / 37;
+    const rRimOut = R * 0.725;
+    const rNumOut = R * 0.702;
+    const rNumIn = R * 0.542;
+    const rPockIn = R * 0.415;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rotorAngle);
+
+    // Outer brass bezel of rotor
+    const bezelGrad = ctx.createRadialGradient(0, 0, rNumOut * 0.96, 0, 0, rRimOut);
+    bezelGrad.addColorStop(0, "#78350f");
+    bezelGrad.addColorStop(0.5, "#fde047");
+    bezelGrad.addColorStop(1, "#92400e");
+    ctx.beginPath();
+    ctx.arc(0, 0, rRimOut, 0, Math.PI * 2);
+    ctx.fillStyle = bezelGrad;
+    ctx.fill();
+
+    // 37 Colored Sectors (number ring + inner pocket cup)
+    for (let i = 0; i < 37; i++) {
+      const num = RR_WHEEL_SEQ[i];
+      const angC = i * step - Math.PI / 2;
+      const a0 = angC - step * 0.5;
+      const a1 = angC + step * 0.5;
+      const col = rrNumColor(num);
+      const fillCol = col === "grn" ? "#15803d" : (col === "red" ? "#b91c1c" : "#111827");
+      const cupCol = col === "grn" ? "#14532d" : (col === "red" ? "#7f1d1d" : "#070b14");
+
+      // Outer number ring wedge
+      ctx.beginPath();
+      ctx.arc(0, 0, rNumOut, a0, a1);
+      ctx.arc(0, 0, rNumIn, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+
+      // Inner pocket recess
+      ctx.beginPath();
+      ctx.arc(0, 0, rNumIn, a0, a1);
+      ctx.arc(0, 0, rPockIn, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = cupCol;
+      ctx.fill();
+
+      // Radial gold fret divider
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a0) * rPockIn, Math.sin(a0) * rPockIn);
+      ctx.lineTo(Math.cos(a0) * rNumOut, Math.sin(a0) * rNumOut);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = Math.max(0.9, R * 0.01);
+      ctx.stroke();
+
+      // Upright number aligned radially to sector center
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.77, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.translate(cx, cy);
-      ctx.rotate(rotorAngle);
-      const drawDia = R * 1.62;
-      ctx.drawImage(wheelFullImg, -drawDia * 0.5, -drawDia * 0.5, drawDia, drawDia);
+      ctx.rotate(angC + Math.PI / 2);
+      ctx.fillStyle = "#fef9c3";
+      ctx.font = `900 ${Math.max(7, Math.round(R * 0.088))}px system-ui,sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(num), 0, -(rNumOut + rNumIn) * 0.5);
       ctx.restore();
-    } else {
+    }
+
+    // Concentric gold rings separating number track, pocket cup, and center cone
+    for (const ringR of [rNumOut, rNumIn, rPockIn]) {
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.76, 0, Math.PI * 2);
-      ctx.fillStyle = "#3a1609";
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = Math.max(1.1, R * 0.014);
+      ctx.stroke();
+    }
+
+    // Inner polished mahogany & amber center cone
+    const coneGrad = ctx.createRadialGradient(-R * 0.06, -R * 0.06, R * 0.04, 0, 0, rPockIn);
+    coneGrad.addColorStop(0, "#b45309");
+    coneGrad.addColorStop(0.45, "#782b12");
+    coneGrad.addColorStop(0.85, "#451506");
+    coneGrad.addColorStop(1, "#2a0b03");
+    ctx.beginPath();
+    ctx.arc(0, 0, rPockIn, 0, Math.PI * 2);
+    ctx.fillStyle = coneGrad;
+    ctx.fill();
+
+    // 4-Spoke Symmetric Brass Turret Spinner
+    ctx.strokeStyle = "#fde047";
+    ctx.lineCap = "round";
+    for (let k = 0; k < 4; k++) {
+      const sa = k * (Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(sa) * R * 0.24, Math.sin(sa) * R * 0.24);
+      ctx.lineWidth = Math.max(2.5, R * 0.032);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(Math.cos(sa) * R * 0.24, Math.sin(sa) * R * 0.24, R * 0.028, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef08a";
       ctx.fill();
     }
+    const hubGrad = ctx.createRadialGradient(-R * 0.03, -R * 0.03, R * 0.01, 0, 0, R * 0.11);
+    hubGrad.addColorStop(0, "#fef9c3");
+    hubGrad.addColorStop(0.55, "#f59e0b");
+    hubGrad.addColorStop(1, "#78350f");
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.11, 0, Math.PI * 2);
+    ctx.fillStyle = hubGrad;
+    ctx.fill();
+    ctx.restore();
 
     // 3D Ivory Roulette Ball
     const bx = cx + Math.cos(ballAngle) * (R * ballRadiusFrac);
@@ -984,8 +1086,15 @@ function openRoyalRouletteArena() {
     botBets = {};
     betUndoStack = [];
     if (roundNum > 1) rotateBots();
+    const outSide = ["red", "black", "even", "odd", "high", "low"];
+    const dozens = ["d1", "d2", "d3"];
+    const inside = ["n0", "n7", "n17", "n23", "n32", "n11", "n20"];
     bots.forEach((b, i) => {
       b.bets = {};
+      const pickOut = outSide[Math.floor(Math.random() * outSide.length)];
+      const pickDoz = dozens[Math.floor(Math.random() * dozens.length)];
+      const pickNum = inside[Math.floor(Math.random() * inside.length)];
+      b.roundKeys = Math.random() < 0.45 ? [pickOut] : (Math.random() < 0.6 ? [pickDoz, pickNum] : [pickOut, pickNum]);
       botDom[i].card.classList.remove("is-win");
     });
     for (const list of slotMap.values()) {
@@ -1015,7 +1124,7 @@ function openRoyalRouletteArena() {
         const bt = t / 0.64;
         const easeB = 1 - Math.pow(1 - bt, 1.55);
         ballAngle = spinPlan.ball0 + (spinPlan.ballEnd - spinPlan.ball0) * (easeB * 0.82);
-        ballRadiusFrac = 0.785;
+        ballRadiusFrac = 0.805;
       } else if (t < 0.88) {
         if (!spinPlan.droppedSfx) {
           spinPlan.droppedSfx = true;
@@ -1023,12 +1132,12 @@ function openRoyalRouletteArena() {
           playRrSfx("rr_sfx_ball_drop", 0.95, 50);
         }
         const dt = (t - 0.64) / 0.24;
-        const bounce = Math.sin(dt * Math.PI * 4) * (1 - dt) * 0.045;
-        ballRadiusFrac = 0.785 - 0.305 * dt + bounce;
+        const bounce = Math.sin(dt * Math.PI * 4) * (1 - dt) * 0.04;
+        ballRadiusFrac = 0.805 - 0.33 * dt + bounce;
         const freeAng = spinPlan.ball0 + (spinPlan.ballEnd - spinPlan.ball0) * (0.82 + 0.18 * dt);
         ballAngle = freeAng * (1 - dt) + livePocketAng * dt;
       } else {
-        ballRadiusFrac = 0.48;
+        ballRadiusFrac = 0.475;
         ballAngle = livePocketAng;
       }
 
@@ -1057,7 +1166,8 @@ function openRoyalRouletteArena() {
       const bot = bots[bIdx];
       const val = BOT_CHIPS[Math.floor(Math.random() * BOT_CHIPS.length)];
       if (bot.bal < val) continue;
-      const key = BOT_KEYS[Math.floor(Math.random() * BOT_KEYS.length)];
+      const keysPool = (bot.roundKeys && bot.roundKeys.length) ? bot.roundKeys : BOT_KEYS;
+      const key = keysPool[Math.floor(Math.random() * keysPool.length)];
       bot.bal -= val;
       bot.bets[key] = (bot.bets[key] || 0) + val;
       botBets[key] = (botBets[key] || 0) + val;

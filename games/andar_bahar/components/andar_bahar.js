@@ -361,12 +361,14 @@ function openAndarBaharArena(backFn = null) {
     const idx = Math.floor(Math.random() * seatPlayers.length);
     const b = seatPlayers[idx];
     const coord = seatCoords[idx];
-    const side = Math.random() < 0.5 ? "andar" : "bahar";
+    const side = b.roundSide || (Math.random() < 0.5 ? "andar" : "bahar");
+    b.roundSide = side;
     const amt = [20, 50, 100, 100, 500][Math.floor(Math.random() * 5)];
     if (b.bal < amt) b.bal += 1200;
     b.bal -= amt;
+    b.roundAmt = (b.roundAmt || 0) + amt;
     poolTotals[side] += amt;
-    botBets.push({ bot: b, side, amt });
+    botBets.push({ idx, bot: b, side, amt });
     flyChip(coord.x, coord.y, side, amt);
     const pop = el("div", "ab-seat-pop", `${side === "andar" ? "A" : "B"} ₹${amt}`);
     pop.style.left = `${coord.x}%`;
@@ -392,9 +394,18 @@ function openAndarBaharArena(backFn = null) {
       if (lost > 0) playTone(210, soundVolume, 0.16);
       showBanner(`${matchedSide.toUpperCase()} ${tr("MATCH")}!`, false, 2600);
     }
-    for (const entry of botBets) {
-      if (entry.side === matchedSide) entry.bot.bal += entry.amt * 2;
-    }
+    seatPlayers.forEach((b, idx) => {
+      if (b.roundSide === matchedSide && b.roundAmt > 0) {
+        const winAmt = Math.round(b.roundAmt * 2);
+        b.bal += winAmt;
+        const coord = seatCoords[idx];
+        const winPop = el("div", "ab-seat-win-pop", `+${winAmt}`);
+        winPop.style.left = `${coord.x < 50 ? coord.x + 5.5 : coord.x - 5.5}%`;
+        winPop.style.top = `${coord.y - 3}%`;
+        stage.append(winPop);
+        after(() => winPop.remove(), 2100);
+      }
+    });
     syncUi();
     after(startRound, 3200);
   }
@@ -441,6 +452,10 @@ function openAndarBaharArena(backFn = null) {
     myBets = { andar: 0, bahar: 0 };
     poolTotals = { andar: 0, bahar: 0 };
     botBets = [];
+    seatPlayers.forEach(b => {
+      b.roundSide = Math.random() < 0.5 ? "andar" : "bahar";
+      b.roundAmt = 0;
+    });
     onlineCount = Math.max(820, Math.min(1380, onlineCount + Math.floor(Math.random() * 17) - 8));
     syncUi();
     flyCardFromDeck("game", () => syncUi());

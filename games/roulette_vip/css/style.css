@@ -5,7 +5,8 @@
 .rr-fx-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:28}
 .rr-fly-layer{position:fixed;inset:0;pointer-events:none;z-index:36}
 .rr-fly-chip{position:fixed;left:0;top:0;width:clamp(18px,4vh,25px);height:clamp(18px,4vh,25px);border-radius:50%;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.78));will-change:transform,opacity}
-.rr-pop-cash{position:absolute;left:50%;top:10%;transform:translateX(-50%);font-size:clamp(10px,2.5vh,14px);font-weight:950;color:#fde047;-webkit-text-stroke:.8px #451a03;text-shadow:0 2px 4px #000,0 0 10px #f59e0b;pointer-events:none;z-index:20;white-space:nowrap;animation:rrPopUp 1.8s ease forwards}
+.rr-pop-cash{position:absolute;left:92%;top:18%;font-size:clamp(14px,3.6vh,22px);font-weight:950;font-style:italic;color:#ffe838;paint-order:stroke fill;-webkit-text-stroke:3.5px #451a03;text-shadow:0 2px 5px #000,0 0 12px rgba(250,204,21,.92);pointer-events:none;z-index:30;white-space:nowrap;animation:rrPopSide 1.85s ease forwards}
+.rr-bal-pill .rr-pop-cash{left:50%;top:108%;transform:translateX(-50%);animation:rrPopUp 1.85s ease forwards}
 
 .rr-topbar{position:relative;z-index:12;height:clamp(36px,10.5vh,48px);display:flex;align-items:center;justify-content:space-between;gap:6px}
 .rr-top-left,.rr-top-right{display:flex;align-items:center;gap:clamp(4px,.8vw,10px)}
@@ -41,7 +42,7 @@
 .rr-bot-bal{font-size:clamp(7.5px,1.8vh,9.5px);font-weight:900;color:#fde047;white-space:nowrap}
 .rr-more-players{border:none;background:rgba(255,255,255,.08);color:#fde047;width:24px;height:14px;border-radius:999px;font-size:9px;cursor:pointer;display:grid;place-items:center}
 
-.rr-wheel-stage{position:relative;width:100%;max-height:98%;aspect-ratio:1/1;display:grid;place-items:center}
+.rr-wheel-stage{position:relative;width:min(100%,44vh);height:min(100%,44vh);aspect-ratio:1/1;justify-self:center;display:grid;place-items:center}
 .rr-wheel-canvas{position:relative;z-index:2;width:96%;height:96%;display:block}
 .rr-wheel-bowl{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:3}
 .rr-wheel-stacks{position:absolute;left:-6%;bottom:-4%;width:32%;height:auto;pointer-events:none;z-index:4;filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))}
@@ -124,6 +125,7 @@
 .rr-list-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);margin-bottom:5px;font-size:12px}
 .rr-toast{position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:35;padding:5px 14px;border-radius:999px;background:rgba(9,13,26,.95);border:1.5px solid #fde047;color:#fef08a;font-size:clamp(10px,2.5vh,13px);font-weight:800;pointer-events:none}
 .rr-toast[hidden]{display:none}
-@keyframes rrPopUp{0%{opacity:0;transform:translate(-50%,8px) scale(.82)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.06)}80%{opacity:1;transform:translate(-50%,-18px)}100%{opacity:0;transform:translate(-50%,-28px)}}
+@keyframes rrPopUp{0%{opacity:0;transform:translate(-50%,6px) scale(.82)}18%{opacity:1;transform:translate(-50%,-2px) scale(1.08)}80%{opacity:1;transform:translate(-50%,-16px)}100%{opacity:0;transform:translate(-50%,-26px)}}
+@keyframes rrPopSide{0%{opacity:0;transform:translate(0,8px) scale(.82)}18%{opacity:1;transform:translate(0,0) scale(1.08)}80%{opacity:1;transform:translate(0,-14px)}100%{opacity:0;transform:translate(0,-24px)}}
 @keyframes rrCellWin{from{filter:brightness(1)}to{filter:brightness(1.38)}}
 @keyframes rrPopBounce{0%{transform:translate(-50%,-50%) scale(.72);opacity:0}75%{transform:translate(-50%,-50%) scale(1.06);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
