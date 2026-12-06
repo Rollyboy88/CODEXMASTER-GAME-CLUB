@@ -62,7 +62,7 @@ function openStreetRace() {
   let crashPerf = 0;
   let scrollDist = 0;
   let lastPerf = 0;
-  let myCarSkin = 1; // 0: yellow, 1: teal (matching reference hero foreground)
+  let myCarSkin = 1; // 1: teal foreground hero, 0: yellow
   let stakeAmt = 10;
   const STAKES = [10, 20, 50, 100, 200, 500, 1000, 5000];
   let betActive = false;
@@ -73,7 +73,7 @@ function openStreetRace() {
   let autoCashTarget = 1.1;
   let onlineCount = 141 + Math.floor(Math.random() * 24);
   let nitroPlayed = false;
-  const history = [1.04, 1.14, 5.61, 2.52, 1.02, 3.89, 1.31, 2.63, 4.40, 4.86, 1.80];
+  const history = [1.4, 2.1, 1.6, 1.9, 1.2, 5.61, 2.52, 1.02, 3.89, 1.31];
 
   const RIVAL_POOL = [
     "player_eQhu1", "Hsjd", "LALKU KUMAR", "Banna Jaydeep", "player_8jWVY",
@@ -83,12 +83,12 @@ function openStreetRace() {
   const popups = [];
   const particles = [];
   const smokeClouds = [];
-  const speedStreaks = Array.from({ length: 18 }, (_, i) => ({
+  const speedStreaks = Array.from({ length: 20 }, (_, i) => ({
     t: Math.random(),
     laneOffset: (Math.random() - 0.5) * 1.4,
-    len: 40 + Math.random() * 90,
-    spd: 0.9 + (i % 5) * 0.25,
-    hue: i % 3 === 0 ? "rgba(56,189,248," : (i % 3 === 1 ? "rgba(250,204,21," : "rgba(255,255,255,"),
+    len: 44 + Math.random() * 90,
+    spd: 0.95 + (i % 5) * 0.25,
+    hue: i % 3 === 0 ? "rgba(34,211,238," : (i % 3 === 1 ? "rgba(250,204,21," : "rgba(255,255,255,"),
   }));
 
   function resetRivals() {
@@ -112,11 +112,16 @@ function openStreetRace() {
 
   const shell = el("section", "sr-shell");
 
-  // Top HUD
+  // Stage canvas
+  const stage = el("div", "sr-stage");
+  const canvas = document.createElement("canvas");
+  canvas.className = "sr-canvas";
+
+  // Top Floating HUD (aligned to final_screen.png)
   const top = el("header", "sr-top");
   const topLeft = el("div", "sr-top-left");
   const backBtn = button("", () => { playSfx("click"); closeHubScreen(); });
-  backBtn.className = "sr-nav-btn";
+  backBtn.className = "sr-back-imgbtn";
   backBtn.setAttribute("aria-label", tr("Back"));
   const backImg = document.createElement("img");
   backImg.src = "games/street_race/nav/back.png";
@@ -137,39 +142,49 @@ function openStreetRace() {
   sndBtn.className = "sr-nav-btn";
   topLeft.append(backBtn, infoBtn, sndBtn);
 
+  // Race History Cyan Pill Capsule (matches hud/history.png)
+  const histWrap = el("div", "sr-hist-wrap");
   const histBar = el("div", "sr-hist-bar");
+  histWrap.append(
+    el("span", "sr-hist-slashes", "///"),
+    el("span", "sr-hist-lbl", tr("RACE HISTORY")),
+    histBar,
+    el("span", "sr-hist-slashes", "//")
+  );
   function renderHist() {
-    histBar.replaceChildren(...history.slice(0, 14).map(v => {
+    histBar.replaceChildren(...history.slice(0, 12).map(v => {
       const cls = v >= 2.2 ? "is-high" : (v >= 1.4 ? "is-mid" : "is-low");
-      return el("span", `sr-hist-pill ${cls}`, `${v.toFixed(2)}x`);
+      return el("span", `sr-hist-pill ${cls}`, `${v.toFixed(1)}x`);
     }));
   }
 
+  // Top-Right Timer + Profile Balance Stack (matches hud/timer.png & hud/profile.png)
   const topRight = el("div", "sr-top-right");
+  const timerPill = el("div", "sr-timer-pill");
+  const swIc = document.createElement("img");
+  swIc.src = "games/street_race/hud/details/stopwatch.png";
+  const timerValEl = el("strong", "", "00:00.000");
+  const pingTxt = el("span", "sr-ping-txt", "35ms");
+  timerPill.append(swIc, timerValEl, el("span", "sr-ping-dot", ""), pingTxt);
+
   const walPill = el("div", "sr-wal-pill");
+  const avMini = document.createElement("img");
+  avMini.src = "games/street_race/hud/details/avatar.png";
+  avMini.className = "sr-av-mini";
   const walTxt = el("div", "sr-wal-txt");
-  const balValEl = el("strong", "", `₹${fmtAmt(totalRs())}`);
-  walTxt.append(balValEl, el("small", "", profile?.name || "Codex Club"));
-  const addBtn = button("ADD ", () => { playSfx("click"); openAddCashScreen(500, openStreetRace); });
-  addBtn.className = "sr-add-btn";
+  const balRow = el("div", "sr-wal-bal");
   const coinIc = document.createElement("img");
   coinIc.src = "games/street_race/hud/details/coin.png";
-  addBtn.append(coinIc);
-  walPill.append(walTxt, addBtn);
+  const balValEl = el("strong", "", `₹${fmtAmt(totalRs())}`);
+  balRow.append(coinIc, balValEl);
+  walTxt.append(el("small", "", profile?.name || "Local Guest"), balRow);
+  const addBtn = button("ADD", () => { playSfx("click"); openAddCashScreen(500, openStreetRace); });
+  addBtn.className = "sr-add-btn";
+  walPill.append(avMini, walTxt, addBtn);
+  topRight.append(timerPill, walPill);
+  top.append(topLeft, histWrap, topRight);
 
-  const pingBox = el("div", "sr-ping-box");
-  const pingBars = el("div", "sr-ping-bars");
-  pingBars.append(el("i"), el("i"), el("i"));
-  const pingTxt = el("span", "", "35ms");
-  pingBox.append(pingBars, pingTxt);
-  topRight.append(walPill, pingBox);
-  top.append(topLeft, histBar, topRight);
-
-  // Stage
-  const stage = el("div", "sr-stage");
-  const canvas = document.createElement("canvas");
-  canvas.className = "sr-canvas";
-
+  // Center Phase Banner & Dial Multiplier
   const centerHud = el("div", "sr-center-hud");
   const betBanner = el("div", "sr-bet-banner");
   const betBanTxt = el("strong", "", "");
@@ -193,7 +208,7 @@ function openStreetRace() {
 
   centerHud.append(betBanner, crashBanner, multDial);
 
-  // Left HUD: Online Crowd + Zip Nitro Gauge
+  // Left Floating HUD: Online Players + Zip Nitro Gauge
   const hudLeft = el("div", "sr-hud-left");
   const onlineBtn = button("", () => showToast(`${tr("Online Players")}: ${onlineCount}`));
   onlineBtn.className = "sr-online-btn";
@@ -210,7 +225,7 @@ function openStreetRace() {
   nitroHud.append(nitroImg, nitroGlow);
   hudLeft.append(onlineBtn, nitroHud);
 
-  // Right HUD: Live Zip Speedometer + Car Skin Toggle
+  // Right Floating HUD: Car Switch + Live Zip Speedometer
   const hudRight = el("div", "sr-hud-right");
   const speedoHud = el("div", "sr-speedo-hud");
   const speedoImg = document.createElement("img");
@@ -243,9 +258,9 @@ function openStreetRace() {
     toastTid = after(() => { toastEl.hidden = true; }, 2200);
   }
 
-  stage.append(canvas, centerHud, hudLeft, hudRight, toastEl);
+  stage.append(canvas, top, centerHud, hudLeft, hudRight, toastEl);
 
-  // 999x Multiplier How-To Overlay (matches video & screenshot 5)
+  // 999x Multiplier How-To Overlay
   const guideOverlay = el("div", "sr-overlay");
   guideOverlay.hidden = true;
   const guideBox = el("div", "sr-guide-box");
@@ -269,7 +284,7 @@ function openStreetRace() {
   guideOverlay.append(guideBox);
   stage.append(guideOverlay);
 
-  // Bottom Control Footer
+  // Bottom Control Bar (matches full_bar.png cyan neon strip)
   const footer = el("footer", "sr-footer");
   const betCtrl = el("div", "sr-bet-ctrl");
   const minusBtn = button("", () => adjustStake(-1));
@@ -287,18 +302,16 @@ function openStreetRace() {
   const colAutoBet = el("div", "sr-toggle-col");
   const autoBetSwitch = button("", () => { playSfx("click"); autoBetOn = !autoBetOn; autoBetSwitch.classList.toggle("is-on", autoBetOn); });
   autoBetSwitch.className = "sr-switch";
-  colAutoBet.append(el("span", "", tr("Auto Bet")), autoBetSwitch);
+  colAutoBet.append(el("span", "", tr("AUTO BET")), autoBetSwitch);
 
   const colAutoCash = el("div", "sr-toggle-col");
-  const acRow = el("div", "sr-toggle-row");
   const autoCashSwitch = button("", () => { playSfx("click"); autoCashOn = !autoCashOn; autoCashSwitch.classList.toggle("is-on", autoCashOn); });
   autoCashSwitch.className = "sr-switch";
   const acInput = node("input", "");
   acInput.type = "number"; acInput.step = "0.1"; acInput.min = "1.05"; acInput.max = "500";
   acInput.value = "1.1"; acInput.className = "sr-ac-input";
   acInput.onchange = () => { autoCashTarget = Math.max(1.05, parseFloat(acInput.value) || 1.1); acInput.value = String(autoCashTarget); };
-  acRow.append(autoCashSwitch, acInput);
-  colAutoCash.append(el("span", "", tr("Auto Cash Out")), acRow);
+  colAutoCash.append(el("span", "", tr("AUTO CASH")), autoCashSwitch, acInput);
   autoGrp.append(colAutoBet, colAutoCash);
 
   const actionBtn = button("", handleAction);
@@ -307,8 +320,8 @@ function openStreetRace() {
   const actSub = el("small", "", `₹${stakeAmt}`);
   actionBtn.append(actMain, actSub);
 
-  footer.append(betCtrl, autoGrp, actionBtn);
-  shell.append(top, stage, footer);
+  footer.append(el("span", "sr-bar-slash", "///"), betCtrl, autoGrp, actionBtn, el("span", "sr-bar-slash", "///"));
+  shell.append(stage, footer);
   hubScreen.replaceChildren(shell);
   hubScreen.hidden = false;
 
@@ -332,26 +345,26 @@ function openStreetRace() {
     if (phase === "betting") {
       if (betActive) {
         actionBtn.classList.add("is-cancel");
-        actMain.textContent = tr("Bet Placed ✓");
+        actMain.textContent = tr("BET PLACED ✓");
         actSub.textContent = tr("Tap to Cancel") + ` ₹${stakeAmt}`;
       } else {
         actionBtn.classList.add("is-wait");
-        actMain.textContent = `✓ ${tr("Bet")}`;
+        actMain.textContent = `✓ ${tr("BET")}`;
         actSub.textContent = `₹${stakeAmt}`;
       }
     } else if (phase === "running") {
       if (betActive && !cashedOut) {
         actionBtn.classList.add("is-cash");
-        actMain.textContent = tr("Cash Out");
+        actMain.textContent = tr("CASH OUT");
         actSub.textContent = `₹${(stakeAmt * mult).toFixed(2)}`;
       } else {
         actionBtn.classList.add("is-wait");
-        actMain.textContent = nextQueued ? tr("Next Round Queued ✓") : tr("Bet on next round");
+        actMain.textContent = nextQueued ? tr("QUEUED ✓") : tr("NEXT ROUND");
         actSub.textContent = `₹${stakeAmt}`;
       }
     } else {
       actionBtn.classList.add("is-wait");
-      actMain.textContent = nextQueued ? tr("Next Round Queued ✓") : tr("Bet on next round");
+      actMain.textContent = nextQueued ? tr("QUEUED ✓") : tr("NEXT ROUND");
       actSub.textContent = `₹${stakeAmt}`;
     }
   }
@@ -385,7 +398,7 @@ function openStreetRace() {
     wallet.cash = Math.round((wallet.cash + payout) * 100) / 100;
     saveWallet();
     playSfx("win", 0.95);
-    popups.push({ name: profile?.name || "You", amt: payout, life: 1.6, side: 0, isMe: true });
+    popups.push({ name: profile?.name || "You", amt: payout, life: 1.6, isMe: true });
     showToast(`${tr("CASHED OUT")} ${mult.toFixed(2)}x · +₹${fmtAmt(payout)}`, true);
     syncUi();
   }
@@ -423,6 +436,7 @@ function openStreetRace() {
     betBanner.hidden = false;
     betBanTxt.innerHTML = `${tr("MAKE YOUR BETS")}: <b>${waitSec}s...</b>`;
     betBanFill.style.width = "100%";
+    timerValEl.textContent = `00:0${waitSec}.000`;
     playSfx("idle", 0.32);
     syncUi();
 
@@ -433,6 +447,7 @@ function openStreetRace() {
         playSfx("tick", 0.65);
         betBanTxt.innerHTML = `${tr("MAKE YOUR BETS")}: <b>${waitSec}s...</b>`;
         betBanFill.style.width = `${Math.round((waitSec / 6) * 100)}%`;
+        timerValEl.textContent = `00:0${waitSec}.000`;
       } else {
         clearInterval(tickInt);
         launchRace();
@@ -464,7 +479,6 @@ function openStreetRace() {
     multDial.hidden = true;
     crashTxt.textContent = `${tr("Crashed")}: ${crashAt.toFixed(2)}x`;
     crashBanner.hidden = false;
-    // Spawn dramatic tyre smoke burst at roadblock point
     for (let i = 0; i < 16; i++) {
       smokeClouds.push({
         ox: (Math.random() - 0.5) * 60,
@@ -475,21 +489,20 @@ function openStreetRace() {
         life: 1,
       });
     }
-    history.unshift(crashAt);
+    history.unshift(Number(crashAt.toFixed(1)));
     if (history.length > 20) history.pop();
     renderHist();
     syncUi();
     after(startBetting, 2800);
   }
 
-  // Draw crisp perspective White & Navy POLICE Interceptor SUV on roadblock
+  // Draw Police Interceptor SUV roadblock on crash
   function drawPoliceInterceptor(ctx, px, py, scale, nowPerf) {
     ctx.save();
     ctx.translate(px, py);
     ctx.scale(scale, scale);
 
-    // Dark tyre skid marks curving into roadblock stop
-    ctx.strokeStyle = "rgba(10, 12, 18, 0.75)";
+    ctx.strokeStyle = "rgba(10, 12, 18, 0.78)";
     ctx.lineWidth = 4.5;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -497,16 +510,12 @@ function openStreetRace() {
     ctx.moveTo(92, -16); ctx.quadraticCurveTo(44, 4, 6, 24);
     ctx.stroke();
 
-    // Ground contact shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
     ctx.beginPath();
     ctx.ellipse(2, 16, 48, 16, -0.22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotate slightly across lanes blocking oncoming traffic
     ctx.rotate(-0.22);
-
-    // Wheels
     ctx.fillStyle = "#0f172a";
     ctx.beginPath(); ctx.ellipse(-24, 12, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(22, 12, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
@@ -514,7 +523,6 @@ function openStreetRace() {
     ctx.beginPath(); ctx.arc(-24, 12, 4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(22, 12, 4, 0, Math.PI * 2); ctx.fill();
 
-    // SUV Body (White lower chassis + dark navy middle door band)
     ctx.fillStyle = "#f8fafc";
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 1.6;
@@ -523,11 +531,9 @@ function openStreetRace() {
     ctx.fill();
     ctx.stroke();
 
-    // Navy police door stripe
     ctx.fillStyle = "#1e3a8a";
     ctx.fillRect(-16, -9, 34, 18);
 
-    // Cabin / Tinted Windshield
     ctx.fillStyle = "#cbd5e1";
     ctx.beginPath();
     ctx.moveTo(-26, -12); ctx.lineTo(-14, -27); ctx.lineTo(18, -27); ctx.lineTo(28, -12);
@@ -541,13 +547,11 @@ function openStreetRace() {
     ctx.closePath();
     ctx.fill();
 
-    // "POLICE" crisp label on side
     ctx.fillStyle = "#fde047";
     ctx.font = "900 7.5px system-ui,sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("POLICE", 1, 2);
 
-    // Headlight cone facing oncoming race cars
     const hl = ctx.createLinearGradient(-44, 0, -105, 18);
     hl.addColorStop(0, "rgba(255, 248, 200, 0.72)");
     hl.addColorStop(1, "rgba(255, 248, 200, 0)");
@@ -557,7 +561,6 @@ function openStreetRace() {
     ctx.closePath();
     ctx.fill();
 
-    // Rooftop Red/Blue Emergency Siren Lightbar
     ctx.fillStyle = "#111827";
     ctx.fillRect(-12, -31, 24, 4.5);
     const flash = Math.floor(nowPerf / 110) % 2 === 0;
@@ -566,15 +569,14 @@ function openStreetRace() {
     ctx.fillStyle = flash ? "#3b82f6" : "#ef4444";
     ctx.fillRect(0, -31, 12, 4.5);
 
-    // Volumetric siren strobe glow
     const redG = ctx.createRadialGradient(-6, -29, 2, -6, -29, flash ? 38 : 20);
-    redG.addColorStop(0, flash ? "rgba(239,68,68,0.82)" : "rgba(59,130,246,0.45)");
+    redG.addColorStop(0, flash ? "rgba(239,68,68,0.85)" : "rgba(59,130,246,0.45)");
     redG.addColorStop(1, "rgba(239,68,68,0)");
     ctx.fillStyle = redG;
     ctx.beginPath(); ctx.arc(-6, -29, flash ? 38 : 20, 0, Math.PI * 2); ctx.fill();
 
     const blueG = ctx.createRadialGradient(6, -29, 2, 6, -29, !flash ? 38 : 20);
-    blueG.addColorStop(0, !flash ? "rgba(59,130,246,0.82)" : "rgba(239,68,68,0.45)");
+    blueG.addColorStop(0, !flash ? "rgba(59,130,246,0.85)" : "rgba(239,68,68,0.45)");
     blueG.addColorStop(1, "rgba(59,130,246,0)");
     ctx.fillStyle = blueG;
     ctx.beginPath(); ctx.arc(6, -29, !flash ? 38 : 20, 0, Math.PI * 2); ctx.fill();
@@ -582,39 +584,11 @@ function openStreetRace() {
     ctx.restore();
   }
 
-  // Draw crisp traffic light signal gantry during betting/start
-  function drawTrafficSignal(ctx, sx, sy, sec) {
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.fillStyle = "#1e293b";
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(-3, 0, 6, 48);
-    ctx.beginPath(); ctx.roundRect?.(-12, -38, 24, 42, 6); ctx.fill(); ctx.stroke();
-
-    const activeIdx = phase !== "betting" ? 2 : (sec <= 2 ? 1 : 0);
-    const cols = ["#ef4444", "#facc15", "#22c55e"];
-    cols.forEach((col, i) => {
-      const cy = -28 + i * 11;
-      const lit = i === activeIdx;
-      if (lit) {
-        const g = ctx.createRadialGradient(0, cy, 1, 0, cy, 16);
-        g.addColorStop(0, col);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(0, cy, 16, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = lit ? col : "rgba(15,23,42,0.9)";
-      ctx.beginPath(); ctx.arc(0, cy, 4, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.restore();
-  }
-
   function renderFrame(nowPerf) {
     if (!alive) return;
     const rect = stage.getBoundingClientRect?.();
-    const cw = Math.max(320, Math.round(rect?.width || 800));
-    const ch = Math.max(180, Math.round(rect?.height || 400));
+    const cw = Math.max(320, Math.round(rect?.width || window.innerWidth || 800));
+    const ch = Math.max(180, Math.round(rect?.height || window.innerHeight || 400));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
       canvas.width = Math.round(cw * dpr);
@@ -633,17 +607,22 @@ function openStreetRace() {
       multNum.textContent = `${mult.toFixed(2)}x`;
       dialNeedle.style.transform = `rotate(${((elapsed * 145) % 360).toFixed(1)}deg)`;
 
-      speedKmh = Math.min(278, Math.round(68 + (mult - 1) * 115 + Math.sin(elapsed * 9) * 3));
-      nitroPct = Math.min(100, Math.round(20 + (mult - 1) * 48));
+      // Live stopwatch 00:SS.mmm
+      const sec = Math.floor(elapsed);
+      const ms = Math.floor((elapsed - sec) * 1000);
+      timerValEl.textContent = `00:${String(sec).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+
+      speedKmh = Math.min(278, Math.round(78 + (mult - 1) * 115 + Math.sin(elapsed * 9) * 3));
+      nitroPct = Math.min(100, Math.round(25 + (mult - 1) * 48));
       if (!nitroPlayed && mult >= 1.35) { nitroPlayed = true; playSfx("nitro", 0.72); }
 
-      const speedPx = 280 + Math.min(720, (mult - 1) * 230);
+      const speedPx = 290 + Math.min(720, (mult - 1) * 230);
       scrollDist = (scrollDist + speedPx * dt) % 1000;
 
       rivals.forEach(r => {
         if (!r.cashed && mult >= r.target) {
           r.cashed = true;
-          popups.push({ name: r.name, amt: Math.round(r.bet * r.target), life: 1.5, side: 1, isMe: false });
+          popups.push({ name: r.name, amt: Math.round(r.bet * r.target), life: 1.5, isMe: false });
         }
       });
       if (betActive && !cashedOut && autoCashOn && mult >= autoCashTarget) cashOutNow();
@@ -651,10 +630,10 @@ function openStreetRace() {
 
       if (Math.random() < 0.85) {
         particles.push({
-          x: cw * (0.31 + Math.random() * 0.04),
-          y: ch * (0.72 + Math.random() * 0.03),
+          x: cw * 0.28 + (Math.random() - 0.5) * 18,
+          y: ch * 0.78 + (Math.random() - 0.5) * 12,
           vx: -230 - Math.random() * 140,
-          vy: 90 + Math.random() * 45,
+          vy: 70 + Math.random() * 45,
           life: 1,
           col: mult > 1.5 ? "#22d3ee" : "#fde047",
         });
@@ -665,13 +644,12 @@ function openStreetRace() {
       }
     } else if (phase === "betting") {
       speedKmh = 0;
-      nitroPct = 14 + Math.round(Math.sin(nowPerf / 450) * 6);
+      nitroPct = 18 + Math.round(Math.sin(nowPerf / 450) * 6);
     } else {
       speedKmh = 0;
       nitroPct = 8;
     }
 
-    // Update live HUD speedometer & nitro bar
     speedoValEl.textContent = String(speedKmh);
     const needleDeg = -125 + (speedKmh / 280) * 250;
     speedoNeedle.style.transform = `translate(-50%,-88%) rotate(${needleDeg.toFixed(1)}deg)`;
@@ -682,84 +660,74 @@ function openStreetRace() {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, cw, ch);
 
-      // Subtle camera shake on high speed or crash impact
+      // Subtle camera shake
       let shakeX = 0, shakeY = 0;
       if (phase === "crashed" && nowPerf - crashPerf < 280) {
         const mag = 6 * (1 - (nowPerf - crashPerf) / 280);
         shakeX = (Math.random() - 0.5) * mag * 2;
         shakeY = (Math.random() - 0.5) * mag * 2;
-      } else if (phase === "running" && mult > 1.6) {
+      } else if (phase === "running" && mult > 1.5) {
         shakeX = Math.sin(nowPerf * 0.05) * 1.1;
         shakeY = Math.cos(nowPerf * 0.06) * 0.9;
       }
       ctx.translate(shakeX, shakeY);
 
-      // 1. Clean Seamless Night Street Scene (`city_clean.png` in smooth cover framing)
+      // 1. Scene background using exact 1671x941 layout cover transform from final_screen.png
+      const refW = 1671, refH = 941;
+      const baseScale = Math.max(cw / refW, ch / refH);
+      const surgeScale = phase === "running" ? (1.02 + 0.014 * Math.sin(nowPerf * 0.005)) : 1.005;
+      const sc = baseScale * surgeScale;
+      const dw = refW * sc;
+      const dh = refH * sc;
+      const panX = phase === "running" ? Math.sin(nowPerf * 0.0022) * 8 : 0;
+      const panY = phase === "running" ? Math.cos(nowPerf * 0.0028) * 4 : 0;
+      const ox = (cw - dw) * 0.5 + panX;
+      const oy = (ch - dh) * 0.5 + panY;
+
       if (cityImg && cityImg.complete && cityImg.naturalWidth) {
-        const scale = Math.max(cw / cityImg.naturalWidth, ch / cityImg.naturalHeight);
-        const surgeScale = phase === "running" ? (1.03 + 0.015 * Math.sin(nowPerf * 0.006)) : 1.015;
-        const dw = cityImg.naturalWidth * scale * surgeScale;
-        const dh = cityImg.naturalHeight * scale * surgeScale;
-        const panX = phase === "running" ? Math.sin(nowPerf * 0.0022) * 8 : 0;
-        const panY = phase === "running" ? Math.cos(nowPerf * 0.0028) * 4 : 0;
-        ctx.drawImage(cityImg, (cw - dw) * 0.5 + panX, (ch - dh) * 0.5 + panY, dw, dh);
+        ctx.drawImage(cityImg, ox, oy, dw, dh);
       } else {
         ctx.fillStyle = "#0b132b";
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      // 2. Smooth Asphalt Road Surface Refresh (covers static erased patches smoothly + animates racing road stripes)
-      ctx.save();
-      const roadGrad = ctx.createLinearGradient(cw * 0.2, ch * 0.95, cw * 0.85, ch * 0.35);
-      roadGrad.addColorStop(0, "rgba(15, 23, 42, 0.52)");
-      roadGrad.addColorStop(0.5, "rgba(22, 32, 52, 0.36)");
-      roadGrad.addColorStop(1, "rgba(15, 23, 42, 0.14)");
-      ctx.fillStyle = roadGrad;
-      ctx.beginPath();
-      ctx.moveTo(cw * 0.06, ch);
-      ctx.lineTo(cw * 0.86, ch * 0.35);
-      ctx.lineTo(cw * 0.98, ch * 0.42);
-      ctx.lineTo(cw * 0.58, ch);
-      ctx.closePath();
-      ctx.fill();
+      // Helper mapping exact 1671x941 layout.json coordinates -> screen coordinates
+      const mapX = rx => ox + rx * sc;
+      const mapY = ry => oy + ry * sc;
 
-      // Animated perspective dashed lane lines moving toward foreground along road vector
-      const vX = cw * 0.88, vY = ch * 0.37;
-      const bX = cw * 0.25, bY = ch * 0.96;
+      // 2. Animated racing dashed lane markers along the Connaught Place road
+      const roadTopX = mapX(1320), roadTopY = mapY(450);
+      const roadBotX = mapX(580),  roadBotY = mapY(840);
       const dashCount = 7;
       const phaseScroll = (scrollDist % 200) / 200;
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+      ctx.save();
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.78)";
       ctx.lineCap = "round";
       for (let i = 0; i < dashCount; i++) {
         const t0 = ((i + (phase === "running" ? (1 - phaseScroll) : 0)) / dashCount);
-        const t1 = Math.min(1, t0 + 0.055 * (0.5 + t0));
-        if (t0 < 0.08 || t0 > 0.96) continue;
-        // Ease perspective so lines accelerate near foreground
-        const p0 = t0 * t0 * 0.75 + t0 * 0.25;
-        const p1 = t1 * t1 * 0.75 + t1 * 0.25;
-        ctx.lineWidth = 1.5 + p0 * 5;
+        const t1 = Math.min(1, t0 + 0.06 * (0.5 + t0));
+        if (t0 < 0.06 || t0 > 0.96) continue;
+        const p0 = t0 * t0 * 0.7 + t0 * 0.3;
+        const p1 = t1 * t1 * 0.7 + t1 * 0.3;
+        ctx.lineWidth = (2 + p0 * 6) * Math.max(0.7, sc);
         ctx.beginPath();
-        ctx.moveTo(vX + (bX - vX) * p0, vY + (bY - vY) * p0);
-        ctx.lineTo(vX + (bX - vX) * p1, vY + (bY - vY) * p1);
+        ctx.moveTo(roadTopX + (roadBotX - roadTopX) * p0, roadTopY + (roadBotY - roadTopY) * p0);
+        ctx.lineTo(roadTopX + (roadBotX - roadTopX) * p1, roadTopY + (roadBotY - roadTopY) * p1);
         ctx.stroke();
       }
       ctx.restore();
-
-      // Night contrast veil for UI readability
-      ctx.fillStyle = phase === "running" ? "rgba(6, 10, 24, 0.18)" : "rgba(6, 10, 24, 0.32)";
-      ctx.fillRect(0, 0, cw, ch);
 
       // 3. Kinetic Neon Speed Streaks when Racing
       if (phase === "running") {
         ctx.save();
         speedStreaks.forEach(s => {
-          s.t = (s.t + dt * s.spd * (0.9 + Math.min(2.2, mult - 1) * 0.7)) % 1;
+          s.t = (s.t + dt * s.spd * (0.95 + Math.min(2.2, mult - 1) * 0.7)) % 1;
           const p = s.t;
-          const sx = cw * (0.86 - p * 0.82) + s.laneOffset * cw * 0.28 * p;
-          const sy = ch * (0.30 + p * 0.65) + s.laneOffset * ch * 0.16 * p;
+          const sx = cw * (0.86 - p * 0.82) + s.laneOffset * cw * 0.25 * p;
+          const sy = ch * (0.34 + p * 0.56) + s.laneOffset * ch * 0.14 * p;
           const dx = -s.len * (0.5 + p);
-          const dy = s.len * 0.42 * (0.5 + p);
-          ctx.strokeStyle = `${s.hue}${(0.15 + 0.35 * (1 - Math.abs(p - 0.5) * 2)).toFixed(2)})`;
+          const dy = s.len * 0.36 * (0.5 + p);
+          ctx.strokeStyle = `${s.hue}${(0.16 + 0.34 * (1 - Math.abs(p - 0.5) * 2)).toFixed(2)})`;
           ctx.lineWidth = 1.5 + p * 2;
           ctx.beginPath();
           ctx.moveTo(sx, sy);
@@ -769,13 +737,7 @@ function openStreetRace() {
         ctx.restore();
       }
 
-      // Traffic signal beside start grid
-      if (phase === "betting" || (phase === "running" && mult < 1.15)) {
-        const sigDrift = phase === "running" ? (mult - 1) * cw * 1.4 : 0;
-        drawTrafficSignal(ctx, cw * 0.34 - sigDrift, ch * 0.48 + sigDrift * 0.45, waitSec);
-      }
-
-      // 4. Exhaust Sparks & Smoke Particles
+      // 4. Exhaust Sparks
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 2.3;
@@ -788,93 +750,82 @@ function openStreetRace() {
       }
       ctx.globalAlpha = 1;
 
-      const myImg = myCarSkin === 0 ? yellowCarImg : tealCarImg;
-      const altImg = myCarSkin === 0 ? tealCarImg : yellowCarImg;
+      const myImg = myCarSkin === 1 ? tealCarImg : yellowCarImg;
+      const altImg = myCarSkin === 1 ? yellowCarImg : tealCarImg;
 
-      // 5. Rival Chase Car (upper-right lane ahead along Connaught Place corridor)
-      const rivalWave = phase === "running" ? Math.sin(nowPerf * 0.004) * cw * 0.018 : 0;
-      const rx = cw * 0.68 + rivalWave;
-      const ry = ch * 0.50 - rivalWave * 0.44;
+      // 5. Rival Car mapped directly to zip layout.json chase car rectangle [1130, 403, 240, 129]
+      const rivalWave = phase === "running" ? Math.sin(nowPerf * 0.004) * 26 : 0;
+      const rx = mapX(1130 + rivalWave);
+      const ry = mapY(403 - rivalWave * 0.45);
+      const rw = 240 * sc;
+      const rh = 129 * sc;
       if (altImg && altImg.complete && altImg.naturalWidth) {
-        const rw = Math.min(200, cw * 0.19);
-        const rh = rw * (altImg.naturalHeight / altImg.naturalWidth);
-        // Contact shadow
-        ctx.fillStyle = "rgba(0,0,0,0.52)";
-        ctx.beginPath();
-        ctx.ellipse(rx, ry + rh * 0.25, rw * 0.44, rh * 0.2, -0.22, 0, Math.PI * 2);
-        ctx.fill();
         if (phase === "running") {
-          const hlR = ctx.createLinearGradient(rx + rw * 0.2, ry - rh * 0.1, rx + rw * 0.9, ry - rh * 0.5);
+          const hlR = ctx.createLinearGradient(rx + rw * 0.65, ry + rh * 0.4, rx + rw * 1.4, ry + rh * 0.1);
           hlR.addColorStop(0, "rgba(254, 240, 138, 0.45)");
           hlR.addColorStop(1, "rgba(254, 240, 138, 0)");
           ctx.fillStyle = hlR;
           ctx.beginPath();
-          ctx.moveTo(rx + rw * 0.25, ry - rh * 0.05);
-          ctx.lineTo(rx + rw * 1.15, ry - rh * 0.65);
-          ctx.lineTo(rx + rw * 1.15, ry - rh * 0.2);
+          ctx.moveTo(rx + rw * 0.72, ry + rh * 0.45);
+          ctx.lineTo(rx + rw * 1.65, ry + rh * 0.05);
+          ctx.lineTo(rx + rw * 1.65, ry + rh * 0.55);
           ctx.closePath();
           ctx.fill();
         }
-        ctx.drawImage(altImg, rx - rw * 0.5, ry - rh * 0.5, rw, rh);
+        ctx.drawImage(altImg, rx, ry, rw, rh);
       }
 
-      // 6. Player Foreground Supercar (large foreground lane, nitro jets & headlights)
-      const myBob = phase === "running" ? Math.sin(nowPerf * 0.016) * 2.2 : 0;
-      const mySurge = phase === "running" ? Math.cos(nowPerf * 0.003) * cw * 0.014 : 0;
-      const mx = cw * 0.43 + mySurge;
-      const my = ch * 0.68 - mySurge * 0.4 + myBob;
+      // 6. Player Foreground Hero Car mapped directly to zip layout.json hero rectangle [418, 519, 593, 283]
+      const myBob = phase === "running" ? Math.sin(nowPerf * 0.016) * 2.5 : 0;
+      const mySurge = phase === "running" ? Math.cos(nowPerf * 0.003) * 20 : 0;
+      const mx = mapX(418 + mySurge);
+      const my = mapY(519 - mySurge * 0.35) + myBob;
+      const mw = 593 * sc;
+      const mh = 283 * sc;
       if (myImg && myImg.complete && myImg.naturalWidth) {
-        const mw = Math.min(275, cw * 0.27);
-        const mh = mw * (myImg.naturalHeight / myImg.naturalWidth);
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
-        ctx.beginPath();
-        ctx.ellipse(mx + 4, my + mh * 0.27, mw * 0.46, mh * 0.22, -0.18, 0, Math.PI * 2);
-        ctx.fill();
         if (phase === "running") {
-          // Warm headlight beams onto road
-          const glow = ctx.createLinearGradient(mx + mw * 0.25, my - mh * 0.1, mx + mw * 1.15, my - mh * 0.65);
+          const glow = ctx.createLinearGradient(mx + mw * 0.78, my + mh * 0.52, mx + mw * 1.55, my + mh * 0.05);
           glow.addColorStop(0, "rgba(254, 240, 138, 0.52)");
           glow.addColorStop(1, "rgba(254, 240, 138, 0)");
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.moveTo(mx + mw * 0.22, my - mh * 0.08);
-          ctx.lineTo(mx + mw * 1.25, my - mh * 0.88);
-          ctx.lineTo(mx + mw * 1.35, my - mh * 0.28);
+          ctx.moveTo(mx + mw * 0.76, my + mh * 0.44);
+          ctx.lineTo(mx + mw * 1.65, my + mh * 0.02);
+          ctx.lineTo(mx + mw * 1.65, my + mh * 0.58);
           ctx.closePath();
           ctx.fill();
 
-          // Cyan Nitro Exhaust Flame Jet
-          const flameLen = (24 + Math.random() * 22) * (1 + Math.min(1, (mult - 1) * 0.6));
-          const nf = ctx.createLinearGradient(mx - mw * 0.36, my + mh * 0.24, mx - mw * 0.36 - flameLen, my + mh * 0.24 + flameLen * 0.42);
+          const flameLen = (28 + Math.random() * 24) * sc * (1 + Math.min(0.8, (mult - 1) * 0.5));
+          const nf = ctx.createLinearGradient(mx + mw * 0.08, my + mh * 0.78, mx + mw * 0.08 - flameLen, my + mh * 0.78 + flameLen * 0.35);
           nf.addColorStop(0, "#ffffff");
-          nf.addColorStop(0.35, "#38bdf8");
-          nf.addColorStop(1, "rgba(56,189,248,0)");
+          nf.addColorStop(0.35, "#22d3ee");
+          nf.addColorStop(1, "rgba(34,211,238,0)");
           ctx.fillStyle = nf;
           ctx.beginPath();
-          ctx.moveTo(mx - mw * 0.32, my + mh * 0.18);
-          ctx.lineTo(mx - mw * 0.32 - flameLen, my + mh * 0.24 + flameLen * 0.42);
-          ctx.lineTo(mx - mw * 0.26, my + mh * 0.29);
+          ctx.moveTo(mx + mw * 0.1, my + mh * 0.72);
+          ctx.lineTo(mx + mw * 0.1 - flameLen, my + mh * 0.78 + flameLen * 0.35);
+          ctx.lineTo(mx + mw * 0.14, my + mh * 0.85);
           ctx.closePath();
           ctx.fill();
         }
-        ctx.drawImage(myImg, mx - mw * 0.5, my - mh * 0.5, mw, mh);
+        ctx.drawImage(myImg, mx, my, mw, mh);
       }
 
-      // 7. Rival & Self Cashout Callout Pills (floating above cars like video)
+      // 7. Floating Rival & Self Cashout Callout Pills
       for (let i = popups.length - 1; i >= 0; i--) {
         const pop = popups[i];
         pop.life -= dt;
         if (pop.life <= 0) { popups.splice(i, 1); continue; }
         const progress = 1 - pop.life / 1.5;
-        const bx = (pop.isMe ? mx : rx) - 10;
-        const by = (pop.isMe ? my : ry) - 42 - progress * 44;
+        const bx = pop.isMe ? (mx + mw * 0.5) : (rx + rw * 0.5);
+        const by = (pop.isMe ? my : ry) - 18 - progress * 44;
         ctx.save();
         ctx.globalAlpha = Math.min(1, pop.life * 2);
         const label = `${pop.name} ↗ ₹${pop.amt}`;
         ctx.font = "900 11px system-ui,sans-serif";
         const tw = Math.max(88, ctx.measureText(label).width + 26);
         ctx.fillStyle = pop.isMe ? "rgba(21, 128, 61, 0.92)" : "rgba(15, 23, 42, 0.9)";
-        ctx.strokeStyle = pop.isMe ? "#86efac" : "#38bdf8";
+        ctx.strokeStyle = pop.isMe ? "#86efac" : "#22d3ee";
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.roundRect?.(bx - tw * 0.5, by, tw, 22, 11);
@@ -886,13 +837,13 @@ function openStreetRace() {
         ctx.restore();
       }
 
-      // 8. Police Interceptor Roadblock & Smoke on Crash
+      // 8. Police Interceptor Roadblock on Crash
       if (phase === "crashed") {
         const slideT = Math.min(1, (nowPerf - crashPerf) / 220);
         const easeSlide = 1 - Math.pow(1 - slideT, 3);
-        const px = cw * 0.55 + (1 - easeSlide) * cw * 0.14;
-        const py = ch * 0.56 - (1 - easeSlide) * ch * 0.08;
-        drawPoliceInterceptor(ctx, px, py, Math.max(0.95, Math.min(1.45, cw / 540)), nowPerf);
+        const px = mapX(1020) + (1 - easeSlide) * cw * 0.14;
+        const py = mapY(495) - (1 - easeSlide) * ch * 0.08;
+        drawPoliceInterceptor(ctx, px, py, Math.max(0.95, sc * 1.8), nowPerf);
 
         for (let i = smokeClouds.length - 1; i >= 0; i--) {
           const s = smokeClouds[i];
