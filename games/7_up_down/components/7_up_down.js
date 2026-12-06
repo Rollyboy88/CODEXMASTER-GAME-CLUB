@@ -13,6 +13,7 @@ function openSevenUpArena() {
   try { window.CodexTts?.setPortrait?.(false); } catch {}
 
   const SU_BASE = "games/7_up_down/images/su_assets/";
+  const JM_CHIP_BASE = "games/jhandi_munda/images/chips/";
   const SU_CHIPS = [10, 50, 100, 1000, 5000, 10000];
   const SU_ZONES = [
     { key: "low", label: "2-6", mult: 2, cls: "is-low" },
@@ -211,15 +212,15 @@ function openSevenUpArena() {
     });
     b.className = "su-chip-btn" + (val === selectedChip ? " is-selected" : "");
     b.setAttribute("aria-label", `Chip ${val}`);
-    b.append(imgEl(`${SU_BASE}chip_${val}.png`, String(val)));
+    b.append(imgEl(`${JM_CHIP_BASE}chip-${val}.svg`, String(val)));
     chipsBar.append(b);
     return { btn: b, v: val };
   });
 
   const footRight = el("div", "su-foot-right");
   const chartBtn = button("", openStatsModal);
-  chartBtn.className = "su-glass-btn";
-  chartBtn.append(imgEl(`${SU_BASE}ico_chart.png`, "Chart"));
+  chartBtn.className = "su-glass-btn su-trend-btn";
+  chartBtn.append(imgEl("games/7_up_down/images/ico_trend_3d.png", "Trend"));
   footRight.append(chartBtn);
 
   footer.append(footLeft, chipsBar, footRight);
@@ -265,7 +266,7 @@ function openSevenUpArena() {
     const sy = fr.top + fr.height * 0.5 - 11;
     const ex = trRect.left + trRect.width * (0.25 + Math.random() * 0.5) - 11;
     const ey = trRect.top + trRect.height * (0.25 + Math.random() * 0.5) - 11;
-    const tok = imgEl(`${SU_BASE}chip_${chipVal}.png`, "", "su-fly-chip");
+    const tok = imgEl(`${JM_CHIP_BASE}chip-${chipVal}.svg`, "", "su-fly-chip");
     flyLayer.append(tok);
     const anim = tok.animate?.(
       [
@@ -282,7 +283,7 @@ function openSevenUpArena() {
   function addMiniChip(zoneKey, val) {
     const z = zoneDom[zoneKey];
     if (!z || z.count >= 48) return;
-    const ch = imgEl(`${SU_BASE}chip_${val}.png`, "", "su-mini-chip");
+    const ch = imgEl(`${JM_CHIP_BASE}chip-${val}.svg`, "", "su-mini-chip");
     ch.style.left = `${8 + Math.random() * 72}%`;
     ch.style.top = `${8 + Math.random() * 64}%`;
     z.pit.append(ch);

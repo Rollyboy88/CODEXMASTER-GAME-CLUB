@@ -62,13 +62,14 @@
 .su-foot-left,.su-foot-right{display:flex;align-items:center;gap:8px}
 .su-glass-btn{position:relative;border:none;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .su-glass-btn img{width:clamp(28px,7.5vh,36px);height:clamp(28px,7.5vh,36px);display:block}
+.su-trend-btn img{width:clamp(32px,8.8vh,42px);height:clamp(32px,8.8vh,42px);border-radius:50%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.75))}
 .su-online-badge{position:absolute;bottom:-3px;right:-4px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:8px;font-weight:950}
 .su-me-pill{position:relative;display:flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border-radius:999px;background:rgba(30,41,59,.85);border:1px solid rgba(250,204,21,.5)}
 .su-me-pill img{width:clamp(26px,7vh,34px);height:clamp(26px,7vh,34px);border-radius:50%;object-fit:cover}
 .su-me-bal{font-size:clamp(11px,2.8vh,14px);font-weight:950;color:#fde047}
 .su-chips{display:flex;align-items:center;gap:clamp(4px,.8vw,10px)}
-.su-chip-btn{border:none;background:none;padding:0;cursor:pointer;border-radius:50%;opacity:.78;transition:transform .12s ease,opacity .12s ease}
-.su-chip-btn img{width:clamp(28px,8vh,40px);height:clamp(28px,8vh,40px);display:block}
+.su-chip-btn{border:none;background:none;padding:0;cursor:pointer;border-radius:50%;opacity:.88;transition:transform .12s ease,opacity .12s ease}
+.su-chip-btn img{width:clamp(32px,9vh,44px);height:clamp(32px,9vh,44px);display:block}
 .su-chip-btn.is-selected{opacity:1;transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 0 10px #fde047)}
 .su-toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:1020;padding:5px 14px;border-radius:999px;background:rgba(15,23,42,.95);border:1.5px solid #fde047;color:#fef08a;font-size:clamp(10px,2.5vh,13px);font-weight:800;pointer-events:none}
 .su-toast[hidden]{display:none}
@@ -78,7 +79,7 @@
 .su-modal::backdrop{background:rgba(0,0,0,.78)}
 .su-m-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(120,53,15,.45);border-bottom:1.5px solid rgba(250,204,21,.4)}
 .su-m-head h3{margin:0;font-size:15px;font-weight:950;color:#fde047}
-.su-m-close{width:30px;height:30px;border-radius:50%;border:1.5px solid #fde047;background:#7f1d1d;color:#fef08a;font-weight:950;cursor:pointer;display:grid;place-items:center}
+.su-m-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;margin:0!important;line-height:0!important;font-size:15px!important;font-family:Arial,sans-serif!important;box-sizing:border-box!important;flex-shrink:0;border-radius:50%!important;border:1.5px solid #fde047!important;background:radial-gradient(circle,#7f1d1d,#290c04)!important;color:#fef08a!important;font-weight:950;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}
 .su-m-body{padding:12px 14px;display:grid;gap:8px}
 .su-m-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:800}
 .su-m-badge{padding:2px 9px;border-radius:999px;background:linear-gradient(180deg,#fde047,#d97706);color:#291402;font-weight:950}
