@@ -1006,7 +1006,7 @@
   bindFeature("#footer-refer", openReferModal);
   bindFeature("#footer-email", openMailModal);
 
-  // ---------- RSPay / LVPay Add Cash Payment Integration ----------
+  // ---------- CodexPay (codexpay.zutech.online) Add Cash Integration ----------
   function openPaymentModal(orderId, amount, paymentLink, onPaid) {
     let pollTimer = null;
     makeFeatModal("cxg-pay-modal", `💳 Add Cash ₹${Number(amount).toFixed(2)}`, (body, setMsg, dlg) => {
@@ -1038,15 +1038,18 @@
         if (!silent) setMsg("Checking payment status…");
         try {
           const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(orderId));
+          const st = String(data?.status || data?.result?.status || data?.result?.txnStatus || "").toLowerCase();
           if (data?.ok) {
-            if (data.status === "paid") {
+            if (st === "paid" || st === "completed" || st === "success") {
               stopPoll();
-              applyServerBalance(Number(data.balance));
-              setMsg(`✓ Payment Success! ₹${Number(data.amount).toFixed(2)} added${data.utr ? " (UTR: " + data.utr + ")" : ""}`);
+              if (typeof data.balance === "number") applyServerBalance(Number(data.balance));
+              const paidAmt = Number(data.amount ?? data.result?.amount ?? amount);
+              const utr = data.utr || data.result?.utr || "";
+              setMsg(`✓ Payment Success! ₹${paidAmt.toFixed(2)} added${utr ? " (UTR: " + utr + ")" : ""}`);
               body.querySelector("#cxg-pay-open").disabled = true;
               body.querySelector("#cxg-pay-check").disabled = true;
               onPaid?.(data);
-            } else if (data.status === "failed") {
+            } else if (st === "failed" || st === "cancelled" || st === "expired" || st === "error") {
               stopPoll();
               setMsg("Payment failed or cancelled. Please try again.", true);
             } else if (!silent) {
@@ -1065,46 +1068,52 @@
     });
   }
 
-  function startRealDeposit(amount, method = "UPI-RSPay") {
-    makeFeatModal("cxg-pay-init", "💳 Connecting Payment…", async (body, setMsg, dlg) => {
+  function startRealDeposit(amount, method = "UPI-CodexPay") {
+    makeFeatModal("cxg-pay-init", "💳 Connecting CodexPay…", async (body, setMsg, dlg) => {
       try {
         const { data } = await apiFetch("/wallet/create-deposit", {
           method: "POST",
-          body: JSON.stringify({ amount, method }),
+          body: JSON.stringify({ amount, method, gateway: "codexpay" }),
         });
         if (!data?.ok) {
-          body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Gateway Error</strong><small>${data?.error || "Could not create payment order"}</small></div>`;
+          body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Gateway Error</strong><small>${data?.error || data?.message || "Could not create payment order"}</small></div>`;
           return;
         }
+        const orderId = data.order_id || data.result?.orderId || "";
+        const payLink = data.payment_link || data.payment_url || data.result?.payment_url || "";
         if (data.status === "paid" && typeof data.balance === "number") {
           applyServerBalance(data.balance);
-          body.innerHTML = `<div class="cxg-fcard is-done"><strong>✓ ₹${amount} Added!</strong><small>Order: ${data.order_id}</small></div>`;
+          body.innerHTML = `<div class="cxg-fcard is-done"><strong>✓ ₹${amount} Added!</strong><small>Order: ${orderId}</small></div>`;
+          return;
+        }
+        if (!payLink) {
+          body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Gateway Error</strong><small>Payment URL missing from server response.</small></div>`;
           return;
         }
         dlg.close();
         dlg.remove();
-        openPaymentModal(data.order_id, data.amount, data.payment_link);
+        openPaymentModal(orderId, data.amount ?? amount, payLink);
       } catch (e) {
         body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Network Error</strong><small>${e.message || e}</small></div>`;
       }
     });
   }
 
-  // Wrap openAddCashScreen so the "Add Cash ₹X" button triggers RSPay/LVPay gateway
+  // Wrap openAddCashScreen so the "Add Cash ₹X" button triggers CodexPay gateway
   const origOpenAddCash = typeof window.openAddCashScreen === "function" ? window.openAddCashScreen : null;
   if (origOpenAddCash) {
     window.openAddCashScreen = function () {
       const r = origOpenAddCash.apply(this, arguments);
       setTimeout(() => {
         const cta = document.querySelector("#hub-screen .sheet-cta");
-        if (!cta || cta.dataset.lvpayBound) return;
-        cta.dataset.lvpayBound = "1";
+        if (!cta || cta.dataset.codexpayBound) return;
+        cta.dataset.codexpayBound = "1";
         cta.addEventListener("click", ev => {
           ev.preventDefault();
           ev.stopImmediatePropagation();
           const m = /([0-9]+(?:\.[0-9]+)?)/.exec(cta.textContent || "");
           const amt = m ? parseFloat(m[1]) : 100;
-          const activeMethod = document.querySelector("#hub-screen .sheet-card:nth-of-type(3) .amount-chip.active span")?.textContent || "UPI-RSPay";
+          const activeMethod = document.querySelector("#hub-screen .sheet-card:nth-of-type(3) .amount-chip.active span")?.textContent || "UPI-CodexPay";
           if (!getToken()) {
             setTimeout(() => {
               const st = document.querySelector("#hub-screen .hub-status");
@@ -1122,12 +1131,15 @@
   // Auto-check deposit status when returning from payment gateway in web browser
   try {
     const qs = new URLSearchParams(location.search);
-    if (qs.get("deposit") === "return" && qs.get("orderid")) {
-      const oid = qs.get("orderid");
+    if (qs.get("deposit") === "return" && (qs.get("orderid") || qs.get("order_id"))) {
+      const oid = qs.get("orderid") || qs.get("order_id");
       setTimeout(async () => {
         if (!getToken()) return;
         const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(oid));
-        if (data?.ok && data.status === "paid") applyServerBalance(Number(data.balance));
+        const st = String(data?.status || data?.result?.status || data?.result?.txnStatus || "").toLowerCase();
+        if (data?.ok && (st === "paid" || st === "completed" || st === "success") && typeof data.balance === "number") {
+          applyServerBalance(Number(data.balance));
+        }
       }, 2200);
     }
   } catch {}

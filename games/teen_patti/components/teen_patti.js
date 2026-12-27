@@ -11,10 +11,10 @@ function openJackpot3Patti() {
   inGameMusic = "games/teen_patti/audio/bgm.mp3";
   syncMusic();
 
-  const rankNames = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"];
-  const suitNames = ["spades", "hearts", "diamonds", "clubs"];
-  const cardSvgPath = (rIdx, sIdx) => `cards/${rankNames[rIdx]}_of_${suitNames[sIdx]}.svg`;
-  const jpCardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="8" fill="#ffffff"/><rect x="6" y="6" width="88" height="128" rx="5" fill="#b91c1c"/><rect x="11" y="11" width="78" height="118" rx="3" fill="none" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="50" cy="70" r="18" fill="#991b1b" stroke="#fde68a" stroke-width="2"/><text x="50" y="74" text-anchor="middle" fill="#fde68a" font-family="serif" font-weight="bold" font-size="13">GAME</text></svg>');
+  const rankCodes = ["a", "2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k"];
+  const suitCodes = ["s", "h", "d", "c"];
+  const cardSvgPath = (rIdx, sIdx) => `games/teen_patti/images/card_${suitCodes[sIdx]}_${rankCodes[rIdx]}.png`;
+  const jpCardBackSrc = "games/teen_patti/images/card_back.png";
   const boxDefs = [
     ["SET", tr("SET"), tr("Jackpot 20%"), 0.2],
     ["PURE", tr("PURE SEQ"), "10X", 10],
@@ -76,12 +76,13 @@ function openJackpot3Patti() {
     const back = el("div", "dt-face dt-back jp-card-back");
     const backImg = document.createElement("img");
     backImg.className = "dt-card-img";
-    backImg.src = jpCardBackSvg;
+    backImg.src = jpCardBackSrc;
     backImg.alt = tr("Hidden card");
     back.append(backImg);
     const front = el("div", "dt-face dt-front");
     const img = document.createElement("img");
     img.className = "dt-card-img";
+    img.src = jpCardBackSrc;
     img.alt = "Card";
     front.append(img);
     c.append(back, front);
@@ -294,7 +295,10 @@ function openJackpot3Patti() {
       boxNodes[k].box.classList.remove("winner");
       boxNodes[k].plusEl.hidden = true;
     }
-    cardNodes.forEach(({ c }) => c.classList.remove("flipped", "win-glow"));
+    cardNodes.forEach(({ c, img }) => {
+      c.classList.remove("flipped", "win-glow");
+      img.src = jpCardBackSrc;
+    });
     syncJp();
   }
 
