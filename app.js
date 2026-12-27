@@ -485,6 +485,15 @@ let hubBackHandler = null;
 let hubCleanup = () => {};
 let countdownTimer = null;
 
+function setPortraitMode(portrait) {
+  try { window.CodexTts?.setPortrait?.(Boolean(portrait)); } catch {}
+}
+
+function applyHubPortrait(portrait) {
+  hubScreen.classList.toggle("hub-portrait", Boolean(portrait));
+  setPortraitMode(Boolean(portrait));
+}
+
 function stopCountdown() {
   if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
 }
@@ -498,11 +507,13 @@ function closeHubScreen() {
   if (typeof hubBackHandler === "function") {
     const next = hubBackHandler;
     hubBackHandler = null;
+    applyHubPortrait(false);
     next();
     syncMusic();
-  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
+    setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
     return;
   }
+  applyHubPortrait(false);
   hubScreen.hidden = true;
   hubScreen.className = "";
   hubScreen.replaceChildren();
@@ -812,14 +823,15 @@ function openNewcomerModal() {
   });
 }
 
-function openHubSheet(title, backFn, buildBody, rightControl = null) {
+function openHubSheet(title, backFn, buildBody, rightControl = null, portrait = false) {
   stopCountdown();
   hubCleanup();
   hubCleanup = () => {};
   if (drawer.open) drawer.close();
   if (dialog.open) { reset(); dialog.close(); }
   hubBackHandler = backFn;
-  hubScreen.className = "hub-sheet";
+  hubScreen.className = portrait ? "hub-sheet hub-portrait" : "hub-sheet";
+  setPortraitMode(portrait);
   const bar = el("div", "hub-bar");
   const backBtn = button("❮", closeHubScreen);
   backBtn.className = "hub-back";
@@ -846,7 +858,7 @@ function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
   let offerOverride = firstOffer && firstOffer.payAmt === preselect ? firstOffer : null;
   let selectedMethod = "UPI-VIP";
 
-  const histBtn = button(tr("History"), () => openDepositHistoryScreen(() => openAddCashScreen(selectedAmt, backFn)));
+  const histBtn = button(tr("History"), () => openDepositHistoryScreen(() => openAddCashScreen(selectedAmt, backFn, offerOverride), true));
   histBtn.className = "hub-pill";
 
   openHubSheet(tr("Add Cash"), backFn, body => {
@@ -922,10 +934,10 @@ function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
 
     syncSummary();
     body.append(banner, amtCard, methodCard, cta, statusLine);
-  }, histBtn);
+  }, histBtn, true);
 }
 
-function openHistoryScreen(title, notice, compTitle, compLabels, items, emptyText, backFn) {
+function openHistoryScreen(title, notice, compTitle, compLabels, items, emptyText, backFn, portrait = false) {
   openHubSheet(`${title} (${tr("ID {0}", profile?.id || "LOCAL")})`, backFn, body => {
     const comp = el("div", "comp-bar");
     const steps = el("div", "comp-steps");
@@ -949,10 +961,10 @@ function openHistoryScreen(title, notice, compTitle, compLabels, items, emptyTex
       );
       body.append(row);
     }
-  });
+  }, null, portrait);
 }
 
-function openDepositHistoryScreen(backFn) {
+function openDepositHistoryScreen(backFn, portrait = false) {
   openHistoryScreen(
     tr("Deposit History"),
     tr("Deposits are usually credited within minutes."),
@@ -960,7 +972,8 @@ function openDepositHistoryScreen(backFn) {
     [["0-60min", tr("No compensation")], ["1-12h", "+₹50"], ["12-24h", "+₹100"], ["1d+", "+₹200"]],
     wallet.depositHistory,
     tr("No deposit records yet."),
-    backFn
+    backFn,
+    portrait
   );
 }
 
@@ -2867,6 +2880,7 @@ function openThemedArena(theme, slug) {
 }
 
 const splashFill = get("#splash-progress-fill");
+const splashChip = get("#splash-chip");
 const splashPercent = get("#splash-percent");
 const splashBar = get(".splash-progress");
 let loadingFinished = false;
@@ -2885,16 +2899,20 @@ function routeAfterLoading() {
 function startLoading() {
   translatePage();
   splash.showModal();
-  const duration = 1500;
+  const duration = 2200;
   let start = null;
   function step(timestamp) {
     if (start === null) start = timestamp;
-    const progress = Math.min(100, Math.floor(((timestamp - start) / duration) * 100));
+    const t = Math.min(1, (timestamp - start) / duration);
+    // Smooth eased progression that slows slightly near 90% then snaps cleanly to 100%
+    const eased = t < 0.7 ? (t / 0.7) * 0.78 : 0.78 + (1 - Math.pow(1 - (t - 0.7) / 0.3, 2)) * 0.22;
+    const progress = Math.min(100, Math.round(eased * 100));
     splashFill.style.width = progress + "%";
+    if (splashChip) splashChip.style.left = Math.max(2, Math.min(98, progress)) + "%";
     splashPercent.textContent = progress + "%";
     splashBar.setAttribute("aria-valuenow", String(progress));
-    if (progress < 100) requestAnimationFrame(step);
-    else setTimeout(routeAfterLoading, 160);
+    if (t < 1) requestAnimationFrame(step);
+    else setTimeout(routeAfterLoading, 240);
   }
   requestAnimationFrame(step);
 }

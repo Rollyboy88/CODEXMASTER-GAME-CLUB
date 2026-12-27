@@ -15,17 +15,43 @@
 <script defer src="games/teen_patti/components/teen_patti.js"></script>
 </head>
 <body class="with-tile-art">
-<dialog id="splash" aria-labelledby="splash-name">
-  <div class="splash-lockup">
-    <span class="splash-crown" aria-hidden="true">♛</span>
-    <div class="splash-cards" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span></div>
-    <h1 id="splash-name">Galaxy <small><span data-i18n="Club">Club</span></small></h1>
+<dialog id="splash" aria-label="Galaxy Club Loading">
+  <div class="splash-aura" aria-hidden="true"></div>
+  <div class="splash-fx" aria-hidden="true">
+    <span class="sp-mote sp-m1">✦</span>
+    <span class="sp-mote sp-m2">♦</span>
+    <span class="sp-mote sp-m3">♠</span>
+    <span class="sp-mote sp-m4">✦</span>
+    <span class="sp-mote sp-m5">♥</span>
+    <span class="sp-mote sp-m6">♣</span>
+    <span class="sp-mote sp-m7">✦</span>
+    <span class="sp-mote sp-m8">✦</span>
   </div>
   <div class="splash-loader" aria-live="polite">
-    <div class="splash-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="splash-progress-fill" id="splash-progress-fill"></div>
+    <div class="splash-track-wrap">
+      <div class="splash-deco-cards" aria-hidden="true">
+        <span>A<br>♠</span><span>A<br>♥</span><span>A<br>♣</span>
+      </div>
+      <div class="splash-bar-frame">
+        <span class="splash-gem left" aria-hidden="true"></span>
+        <div class="splash-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="splash-progress-fill" id="splash-progress-fill">
+            <span class="splash-suits" aria-hidden="true">♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣</span>
+            <span class="splash-shimmer" aria-hidden="true"></span>
+          </div>
+          <span class="splash-chip" id="splash-chip" aria-hidden="true"><b>₹</b></span>
+        </div>
+        <span class="splash-gem right" aria-hidden="true"></span>
+      </div>
+      <span class="splash-deco-chip" aria-hidden="true">★</span>
     </div>
-    <p class="splash-percent"><span data-i18n="Loading">Loading</span> <strong id="splash-percent">0%</strong></p>
+    <p class="splash-percent">
+      <span class="sp-line" aria-hidden="true"></span>
+      <span class="sp-pips" aria-hidden="true"><i>♠</i><i>♥</i><i>♦</i><i>♣</i></span>
+      <span class="sp-label"><span data-i18n="Loading">Loading</span>… <strong id="splash-percent">0%</strong></span>
+      <span class="sp-pips" aria-hidden="true"><i>♣</i><i>♦</i><i>♥</i><i>♠</i></span>
+      <span class="sp-line" aria-hidden="true"></span>
+    </p>
   </div>
 </dialog>
 <section id="account-screen" hidden aria-labelledby="account-title">
