@@ -410,17 +410,131 @@
     });
   }
 
+  function openCustomUrlGame(meta) {
+    const existing = document.getElementById("cxg-url-game");
+    if (existing) existing.remove();
+    const dlg = document.createElement("dialog");
+    dlg.id = "cxg-url-game";
+    dlg.className = "cxg-url-game";
+    const safeName = String(meta.name || "Game").replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+    const url = String(meta.launch_url || "");
+    dlg.innerHTML = `
+      <div class="cxg-ug-bar">
+        <strong>${safeName}</strong>
+        <div class="cxg-ug-acts">
+          <button type="button" class="cxg-ug-ext">↗</button>
+          <button type="button" class="cxg-ug-close">✕</button>
+        </div>
+      </div>
+      <iframe class="cxg-ug-frame" src="${url.replace(/"/g, "&quot;")}" allow="autoplay; fullscreen; payment" allowfullscreen></iframe>
+    `;
+    dlg.querySelector(".cxg-ug-close").onclick = () => { dlg.close(); dlg.remove(); window.__activeGameSlug = "lobby"; };
+    dlg.querySelector(".cxg-ug-ext").onclick = () => {
+      if (window.CodexDownloader?.openExternal) window.CodexDownloader.openExternal(url);
+      else window.open(url, "_blank", "noopener");
+    };
+    document.body.append(dlg);
+    window.__activeGameSlug = meta.slug || "custom";
+    dlg.showModal();
+  }
+
+  function syncAdminCustomTiles() {
+    const grid = document.getElementById("tiles");
+    if (!grid) return;
+    const allSlugs = Object.keys(catalogMap);
+    // Remove stale custom tiles deleted on server
+    grid.querySelectorAll("button.tile.cxg-custom-tile").forEach(el => {
+      const slug = el.dataset.gameSlug || "";
+      if (!catalogMap[slug]) el.remove();
+    });
+    // Track built-in tile slugs
+    const existingMap = {};
+    grid.querySelectorAll("button.tile").forEach(t => {
+      const rawName = (t.dataset.gameName || t.querySelector("strong")?.textContent || "").trim();
+      const s = t.dataset.gameSlug || slugFromName(rawName);
+      if (s) {
+        t.dataset.gameSlug = s;
+        existingMap[s] = t;
+      }
+    });
+    for (const slug of allSlugs) {
+      const meta = catalogMap[slug];
+      if (!meta) continue;
+      let tile = existingMap[slug];
+      if (!tile && meta.is_enabled !== false) {
+        tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "tile cxg-custom-tile";
+        tile.dataset.gameSlug = slug;
+        tile.dataset.gameName = meta.name || slug;
+        const bgCol = meta.color || "#1d4ed8";
+        tile.style.background = `radial-gradient(circle at 50% 35%, ${bgCol}, #071739 85%)`;
+        if (meta.thumb_url) {
+          tile.classList.add("has-custom-thumb");
+          tile.style.backgroundImage = `url("${meta.thumb_url.replace(/"/g, "")}")`;
+          tile.style.backgroundSize = "cover";
+          tile.style.backgroundPosition = "center";
+        }
+        const ico = document.createElement("span");
+        ico.textContent = meta.thumb_url ? "" : (meta.icon || "🎮");
+        const nm = document.createElement("strong");
+        nm.textContent = meta.name || slug;
+        tile.append(ico, nm);
+        tile.onclick = () => {
+          const live = catalogMap[slug] || meta;
+          if (live.is_enabled === false) return;
+          if (live.launch_url) {
+            openCustomUrlGame(live);
+          } else if (REAL_LAUNCHERS[slug]) {
+            launchRealGameAfterReady([live.name, live.icon, live.color], slug);
+          } else if (live.requires_download === false || isGameDownloaded(slug)) {
+            if (typeof launchCatalogGame === "function") launchCatalogGame([live.name, live.icon, live.color], slug);
+          } else {
+            showDownloadModal([live.name, live.icon, live.color], slug, live);
+          }
+        };
+        grid.append(tile);
+        existingMap[slug] = tile;
+      } else if (tile && tile.classList.contains("cxg-custom-tile")) {
+        const nm = tile.querySelector("strong");
+        if (nm && meta.name) nm.textContent = meta.name;
+        const ico = tile.querySelector("span");
+        if (meta.thumb_url) {
+          tile.style.backgroundImage = `url("${meta.thumb_url.replace(/"/g, "")}")`;
+          tile.style.backgroundSize = "cover";
+          tile.style.backgroundPosition = "center";
+          if (ico) ico.textContent = "";
+        } else if (ico) {
+          ico.textContent = meta.icon || "🎮";
+        }
+      }
+      if (tile && meta.sort_order != null) {
+        tile.style.order = String(meta.sort_order);
+      }
+    }
+  }
+
   async function loadGamesCatalog() {
     try {
-      const { data } = await apiFetch("/games");
+      const { data } = await apiFetch("/games?t=" + Date.now());
       if (data && data.ok && Array.isArray(data.games)) {
         const next = {};
         data.games.forEach(g => { next[g.slug] = g; });
         catalogMap = next;
+        syncAdminCustomTiles();
         refreshTileBadges();
+        applyCategoryFilter();
       }
     } catch {}
   }
+
+  // Auto-sync live game changes from Admin Panel without rebuilding APK
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadGamesCatalog(); });
+  window.addEventListener("focus", () => loadGamesCatalog());
+  setInterval(() => {
+    const lobby = document.querySelector("main.club-lobby");
+    if (!document.hidden && lobby && !lobby.hidden) loadGamesCatalog();
+  }, 20000);
 
   async function loginToServer(accountKey, accountType, extra = {}) {
     try {
@@ -506,6 +620,10 @@
       const meta = catalogMap[slug];
       if (meta && meta.is_enabled === false) {
         if (typeof status !== "undefined" && status) status.textContent = "This game is currently disabled by admin.";
+        return;
+      }
+      if (meta && meta.launch_url) {
+        openCustomUrlGame(meta);
         return;
       }
       // Teen Patti is ALWAYS instant (no download required)
@@ -736,8 +854,14 @@
     const grid = document.getElementById("tiles");
     if (!grid) return;
     grid.querySelectorAll("button.tile").forEach(tile => {
-      const slug = tile.dataset.gameSlug || "";
+      const rawName = (tile.dataset.gameName || tile.querySelector("strong")?.textContent || "").trim();
+      const slug = tile.dataset.gameSlug || slugFromName(rawName);
       const meta = catalogMap[slug];
+      // Always hide games disabled in Admin Panel immediately
+      if (meta && meta.is_enabled === false) {
+        tile.style.display = "none";
+        return;
+      }
       if (activeCatFilter === "all") { tile.style.display = ""; return; }
       if (activeCatFilter === "hot") {
         tile.style.display = (meta?.is_real_game || slug === "teen_patti") ? "" : "none";
