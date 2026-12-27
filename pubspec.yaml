@@ -1,7 +1,7 @@
-name: codexmaster_arcade
-description: Gelexy Club for Android (Teen Patti built-in, other games download on demand).
+name: galaxy_club
+description: Galaxy Club for Android (Teen Patti built-in, other games download on demand).
 publish_to: none
-version: 3.70.0+90
+version: 3.80.0+100
 environment:
   sdk: ^3.8.0
 dependencies:

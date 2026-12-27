@@ -95,7 +95,7 @@ let loggedIn = stored("codexmaster-logged-in", false) === true;
 const savedPhones = stored("codexmaster-phone-profiles", {});
 const phoneAccount = () => typeof activeAccount === "string" && activeAccount.startsWith("phone-");
 const isValidAccount = account => account === "guest" || account === "main" || (typeof account === "string" && account.startsWith("phone-") && Object.hasOwn(savedPhones, account));
-const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Gelexy Player";
+const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Galaxy Player";
 let sortOrder = stored("codexmaster-sort", "featured");
 let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
@@ -185,7 +185,7 @@ function applyAvatar(nodeEl, prof = profile) {
 
 function renderProfile() {
   if (!profile) return;
-  get("#profile-name").textContent = ["Player Codex", "Gelexy Player", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
+  get("#profile-name").textContent = ["Player Codex", "Gelexy Player", "Galaxy Player", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
   get("#profile-id").textContent = tr("ID {0}", profile.id);
   applyAvatar(get("#profile-avatar"));
   renderPoints();
@@ -451,6 +451,7 @@ function launchCatalogGame(theme, slug) {
   preloadSfx(sfxUrl);
   inGameMusic = bgmUrl;
   syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   if (!dialog.open) dialog.showModal();
   reset();
   const [name,,,, play, variant, art, level = 1] = theme;
@@ -499,12 +500,14 @@ function closeHubScreen() {
     hubBackHandler = null;
     next();
     syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
     return;
   }
   hubScreen.hidden = true;
   hubScreen.className = "";
   hubScreen.replaceChildren();
   syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
 }
 
 window.closeArcadeGame = () => {
@@ -523,6 +526,7 @@ dialog.addEventListener("close", () => {
     reset();
     inGameMusic = false;
     syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   }
 });
 get("#featured-play").onclick = () => openTeenPattiLobby();
@@ -1707,7 +1711,7 @@ get("#menu-updates").onclick = () => {
   link.href = updatesUrl;
   link.className = "update-link";
   board.append(node("p", tr("Installed version: {0}", appVersion)),
-    node("p", tr("Open the Gelexy Club build page in a browser to check for newer APKs.")), link);
+    node("p", tr("Open the Galaxy Club build page in a browser to check for newer APKs.")), link);
 };
 
 let soundVolume = stored("codexmaster-sound", 30);
@@ -1889,10 +1893,17 @@ document.addEventListener("click", event => {
   if (btn.closest(".hub-cricketstar")) { playCsSfx("cs_sfx_click", 0.85, 25); return; }
   playTone(480, soundVolume, .07);
 }, true);
+let lobbyAudioRetryAt = 0;
 document.addEventListener("pointerdown", () => {
   ensureCoinDropLoaded();
-  if (musicVolume) syncMusic();
-}, { once: true });
+  if (!musicVolume || !loggedIn || !accountScreen.hidden) return;
+  const now = Date.now();
+  if (now - lobbyAudioRetryAt < 400) return;
+  lobbyAudioRetryAt = now;
+  if (!inGameMusic && lobbyBgm.paused) syncMusic();
+  else if (typeof inGameMusic === "string" && customGameBgms[inGameMusic]?.paused) syncMusic();
+  else if (inGameMusic && inGameMusic !== "none" && gameBgm.paused) syncMusic();
+}, { passive: true });
 
 function renderSettings() {
   get("#title").textContent = tr("Settings");
@@ -1983,6 +1994,7 @@ function showAccountScreen() {
   loggedIn = false;
   store("codexmaster-logged-in", false);
   syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
   accountSelectView.hidden = false;
@@ -2013,6 +2025,7 @@ function enterLobby(account) {
   search.value = "";
   render();
   syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   if (!wallet.firstDepositShown && wallet.deposit === 0) {
     wallet.firstDepositShown = true;
     saveWallet();
@@ -2503,6 +2516,7 @@ function openThemedArena(theme, slug) {
   hubScreen.className = "hub-themed";
   inGameMusic = true;
   syncMusic();
+  setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
 
   const [rawTitle = slug, iconChar = "🎮", , tone = "#f59e0b"] = theme || [slug];
   const cfg = TA_MODES[slug] || { kind: "slots", syms: ["7️⃣", "💎", "🔔", "★", "🍒", "⚡"] };

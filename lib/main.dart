@@ -4,16 +4,16 @@ import 'package:flutter/services.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const CodexmasterApp());
+  runApp(const GalaxyClubApp());
 }
 
-class CodexmasterApp extends StatelessWidget {
-  const CodexmasterApp({super.key});
+class GalaxyClubApp extends StatelessWidget {
+  const GalaxyClubApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      title: 'Gelexy Club',
+      title: 'Galaxy Club',
       debugShowCheckedModeBanner: false,
       home: ArcadeScreen(),
     );
@@ -28,7 +28,7 @@ class ArcadeScreen extends StatefulWidget {
 }
 
 class _ArcadeScreenState extends State<ArcadeScreen> {
-  static const _channel = MethodChannel('codexmaster/arcade');
+  static const _channel = MethodChannel('galaxy/arcade');
   bool _handlingBack = false;
 
   Future<void> _handleBack() async {
@@ -50,11 +50,11 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
         if (!didPop) _handleBack();
       },
       child: const Scaffold(
-        backgroundColor: Color(0xff130821),
+        backgroundColor: Color(0xff071739),
         body: SafeArea(
           top: false,
           bottom: false,
-          child: AndroidView(viewType: 'codexmaster/arcade-view'),
+          child: AndroidView(viewType: 'galaxy/arcade-view'),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-package com.codexmaster.gameclub;
+package com.galaxy.gameclub;
 
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -65,14 +65,14 @@ public final class MainActivity extends FlutterActivity {
         super.configureFlutterEngine(engine);
         initDealerVoice();
         engine.getPlatformViewsController().getRegistry().registerViewFactory(
-            "codexmaster/arcade-view", new PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+            "galaxy/arcade-view", new PlatformViewFactory(StandardMessageCodec.INSTANCE) {
                 @Override
                 public PlatformView create(Context context, int viewId, Object args) {
                     arcade = new ArcadeView(context);
                     return arcade;
                 }
             });
-        new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "codexmaster/arcade")
+        new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "galaxy/arcade")
             .setMethodCallHandler((call, result) -> {
                 if (!call.method.equals("closeGame")) {
                     result.notImplemented();

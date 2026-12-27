@@ -1,7 +1,7 @@
 "use strict";
 
 const hindi = {
-  "Game Club":"गेम क्लब", "Club":"क्लब", "Enter lobby":"लॉबी खोलें", "Player Codex":"प्लेयर", "Gelexy Player":"गैलेक्सी प्लेयर",
+  "Game Club":"गेम क्लब", "Club":"क्लब", "Enter lobby":"लॉबी खोलें", "Player Codex":"प्लेयर", "Gelexy Player":"गैलेक्सी प्लेयर", "Galaxy Player":"गैलेक्सी प्लेयर",
   "Edit player profile":"प्लेयर प्रोफ़ाइल बदलें", "Rs balance and vault":"Rs बैलेंस और तिजोरी",
   "Rs {0}":"Rs {0}", "Add":"जोड़ें", "Withdraw":"निकालें", "Bonus":"बोनस", "More":"और विकल्प",
   "Add Rs to vault":"तिजोरी में Rs जोड़ें", "Withdraw Rs from vault":"तिजोरी से Rs निकालें",
@@ -52,7 +52,7 @@ const hindi = {
   "Swipe sideways to browse. Tap a tile to start and follow the instructions for that challenge.":"खेल देखने के लिए दाएँ-बाएँ स्वाइप करें। खेल शुरू करने के लिए टाइल दबाएँ और उसके निर्देश पढ़ें।",
   "Featured order":"मूल क्रम", "Name A–Z":"नाम के क्रम में", "Unfinished first":"अधूरे खेल पहले",
   "Installed version: {0}":"इंस्टॉल किया गया संस्करण: {0}",
-  "Open the Gelexy Club build page in a browser to check for newer APKs.":"नया APK देखने के लिए ब्राउज़र में Gelexy Club का बिल्ड पेज खोलें।",
+  "Open the Galaxy Club build page in a browser to check for newer APKs.":"नया APK देखने के लिए ब्राउज़र में Galaxy Club का बिल्ड पेज खोलें।",
   "Build page":"बिल्ड पेज", "Smooth game shelf scrolling":"गेम सूची की स्मूद स्क्रॉलिंग",
   "Choose a profile saved on this device. Each profile has its own records and points.":"इस डिवाइस पर सहेजी प्रोफ़ाइल चुनें। हर प्रोफ़ाइल के अपने रिकॉर्ड और अंक हैं।",
   "Local Guest":"लोकल गेस्ट", "Create guest profile":"गेस्ट प्रोफ़ाइल बनाएँ", "Active":"सक्रिय",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-package=com.codexmaster.gameclub
+package=com.galaxy.gameclub
 adb install dist/Codexmaster-Game-Club.apk
 for launch in {1..2}; do
     adb shell am force-stop "$package"

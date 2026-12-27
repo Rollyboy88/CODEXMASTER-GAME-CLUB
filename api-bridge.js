@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Codexmaster Game Club — Server API & On-Demand Game Downloader Bridge
+ * Galaxy Club — Server API & On-Demand Game Downloader Bridge
  * Backend: https://galexy.zutech.online/api
  *
  * - Teen Patti is built-in (requires_download = false, opens instantly).
@@ -162,25 +162,18 @@
       border:1px solid rgba(246,196,83,.55);border-radius:20px;padding:18px 20px;width:min(600px,94vw);
       max-height:88vh;overflow:auto;margin:auto;font-family:inherit;box-shadow:0 24px 64px rgba(0,0,0,.78)}
     .cxg-feat-modal::backdrop{background:rgba(5,2,14,.82);backdrop-filter:blur(4px)}
-    .cxg-tile-ov{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;
-      gap:4px;background:rgba(8,16,38,.44);border-radius:inherit;pointer-events:none;transition:opacity .2s ease}
-    .cxg-tile-dlcircle{width:clamp(34px,5.2vw,48px);height:clamp(34px,5.2vw,48px);border-radius:50%;
-      background:linear-gradient(180deg,rgba(129,140,248,.92),rgba(79,70,229,.94));
-      border:2px solid rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;
-      box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.45)}
-    .cxg-tile-dlcircle svg{width:54%;height:54%;fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-    .cxg-tile-ov.is-downloading .cxg-tile-dlcircle{animation:cxgDlPulse 1.1s ease-in-out infinite}
-    @keyframes cxgDlPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-    .cxg-tile-pct{font-size:clamp(10px,1.35vw,13px);font-weight:900;color:#86efac;
-      text-shadow:0 1px 4px #000,0 0 6px rgba(0,0,0,.9);line-height:1;min-height:12px}
-    .cxg-tile-bar{width:82%;height:clamp(7px,1vw,10px);background:rgba(5,12,28,.88);
-      border:1px solid rgba(255,255,255,.45);border-radius:99px;overflow:hidden;
-      box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+    .cxg-dl-badge{display:none !important}
+    .cxg-tile-ov{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+      padding:0 8% 26%;gap:4px;background:rgba(6,14,34,.58);border-radius:inherit;pointer-events:none;transition:opacity .2s ease}
+    .cxg-tile-ov:not(.is-downloading):not(.is-error){display:none !important}
+    .cxg-tile-dlcircle{display:none !important}
+    .cxg-tile-pct{font-size:clamp(11px,1.45vw,14px);font-weight:900;color:#86efac;
+      text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,.95);line-height:1;min-height:13px}
+    .cxg-tile-bar{width:100%;height:clamp(7px,1.1vw,10px);background:rgba(5,12,28,.9);
+      border:1px solid rgba(255,255,255,.55);border-radius:99px;overflow:hidden;
+      box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
     .cxg-tile-bar>i{display:block;height:100%;width:0%;
       background:linear-gradient(90deg,#f59e0b,#facc15,#4ade80);border-radius:99px;transition:width .15s linear}
-    .cxg-tile-ov:not(.is-downloading) .cxg-tile-pct,
-    .cxg-tile-ov:not(.is-downloading) .cxg-tile-bar{display:none}
-    .cxg-tile-ov.is-error .cxg-tile-dlcircle{background:linear-gradient(180deg,#fb7185,#e11d48)}
     .cxg-tile-ov.is-error .cxg-tile-pct{display:block;color:#fecdd3}
     .cxg-tile-ov.is-error .cxg-tile-bar{display:none}
     .cxg-dl-badge.is-ready{display:none !important}
@@ -235,42 +228,36 @@
     }
 
     const ready = slug === "teen_patti" || isGameDownloaded(slug);
-    if (ready) {
+    const st = downloadState[slug];
+    badge.className = "cxg-dl-badge";
+    badge.textContent = "";
+
+    if (ready || !st) {
       if (ov) ov.remove();
-      badge.className = slug === "teen_patti" ? "cxg-dl-badge is-builtin" : "cxg-dl-badge is-ready";
-      badge.textContent = "";
       return;
     }
-
-    const st = downloadState[slug];
-    const sz = formatBytes(catalogMap[slug]?.zip_size_bytes || 0);
-    badge.className = "cxg-dl-badge";
-    badge.textContent = sz || "GET";
 
     if (!ov) {
       ov = document.createElement("div");
       ov.className = "cxg-tile-ov";
-      ov.innerHTML = `<div class="cxg-tile-dlcircle">${DL_SVG}</div><b class="cxg-tile-pct"></b><div class="cxg-tile-bar"><i></i></div>`;
+      ov.innerHTML = `<b class="cxg-tile-pct"></b><div class="cxg-tile-bar"><i></i></div>`;
       tile.append(ov);
     }
 
     const pctEl = ov.querySelector(".cxg-tile-pct");
     const barFill = ov.querySelector(".cxg-tile-bar > i");
-    ov.classList.toggle("is-downloading", Boolean(st && (st.status === "downloading" || st.status === "queued")));
-    ov.classList.toggle("is-error", Boolean(st && st.status === "error"));
+    ov.classList.toggle("is-downloading", Boolean(st.status === "downloading" || st.status === "queued"));
+    ov.classList.toggle("is-error", Boolean(st.status === "error"));
 
-    if (st && st.status === "queued") {
+    if (st.status === "queued") {
       if (pctEl) pctEl.textContent = "Queued…";
       if (barFill) barFill.style.width = "0%";
-    } else if (st && st.status === "downloading") {
+    } else if (st.status === "downloading") {
       const p = Math.min(100, Math.max(0, Math.round(st.pct || 0)));
       if (pctEl) pctEl.textContent = p >= 100 ? "Installing…" : `${p}%`;
       if (barFill) barFill.style.width = `${p}%`;
-    } else if (st && st.status === "error") {
+    } else if (st.status === "error") {
       if (pctEl) pctEl.textContent = "Retry ↻";
-      if (barFill) barFill.style.width = "0%";
-    } else {
-      if (pctEl) pctEl.textContent = "";
       if (barFill) barFill.style.width = "0%";
     }
   }

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'com.codexmaster.gameclub'
+    namespace 'com.galaxy.gameclub'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.codexmaster.gameclub'
+        applicationId 'com.galaxy.gameclub'
         minSdk 23
         targetSdk 34
         versionCode flutter.versionCode
