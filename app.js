@@ -833,7 +833,7 @@ function openHubSheet(title, backFn, buildBody, rightControl = null) {
 
 function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
   const tiers = [
-    [11, 0], [30, 0], [50, 0], [100, 5], [300, 15], [500, 20],
+    [1, 0], [30, 0], [50, 0], [100, 5], [300, 15], [500, 20],
     [1000, 25], [3000, 30], [5000, 35], [10000, 35], [20000, 35]
   ];
   const methods = [["UPI-VIP", "+20% Extra"], ["UPI-PA", ""], ["UPI-RA", ""], ["UPI-GL", ""], ["UPI-SE", ""], ["UPI-CS", ""]];
