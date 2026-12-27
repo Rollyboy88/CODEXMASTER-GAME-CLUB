@@ -118,12 +118,12 @@
   // Inject compact styles for download modal, tile badges, and history modal
   const css = document.createElement("style");
   css.textContent = `
-    .cxg-dl-badge{position:absolute;top:6px;right:6px;z-index:4;display:inline-flex;align-items:center;gap:3px;
-      padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.2px;
-      background:rgba(15,8,32,.86);color:#f6c453;border:1px solid rgba(246,196,83,.55);
-      box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none}
-    .cxg-dl-badge.is-ready{background:rgba(20,83,45,.88);color:#86efac;border-color:rgba(134,239,172,.5)}
-    .cxg-dl-badge.is-builtin{background:rgba(124,64,171,.9);color:#fde68a;border-color:rgba(253,230,138,.55)}
+    .with-tile-art .tile .cxg-dl-badge,.tile .cxg-dl-badge{position:absolute;top:5px;right:5px;z-index:4;display:inline-flex !important;align-items:center;gap:3px;
+      padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.2px;font-style:normal;line-height:1.25;
+      background:rgba(15,8,32,.88);color:#f6c453;border:1px solid rgba(246,196,83,.65);
+      box-shadow:0 2px 8px rgba(0,0,0,.55);pointer-events:none;white-space:nowrap}
+    .with-tile-art .tile .cxg-dl-badge.is-ready,.tile .cxg-dl-badge.is-ready{background:rgba(20,83,45,.92);color:#86efac;border-color:rgba(134,239,172,.6)}
+    .with-tile-art .tile .cxg-dl-badge.is-builtin,.tile .cxg-dl-badge.is-builtin{background:rgba(124,64,171,.94);color:#fde68a;border-color:rgba(253,230,138,.65)}
     #cxg-dl-modal{background:linear-gradient(160deg,#1e103b,#120824);color:#f5f2ff;border:1px solid rgba(246,196,83,.45);
       border-radius:20px;padding:22px 24px;width:min(380px,90vw);max-width:92vw;
       box-shadow:0 24px 60px rgba(0,0,0,.7);margin:auto;font-family:inherit}
@@ -336,7 +336,7 @@
       if (getComputedStyle(tile).position === "static") tile.style.position = "relative";
       let badge = tile.querySelector(".cxg-dl-badge");
       if (!badge) {
-        badge = document.createElement("span");
+        badge = document.createElement("b");
         badge.className = "cxg-dl-badge";
         tile.append(badge);
       }

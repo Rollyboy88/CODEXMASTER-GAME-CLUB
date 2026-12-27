@@ -27,6 +27,7 @@ flutter:
     - game-bgm.mp3
     - coins-drop.mp3
     - cards/
+    - tile_thumbs/
     - games/teen_patti/audio/
     - games/teen_patti/components/
     - games/teen_patti/css/
