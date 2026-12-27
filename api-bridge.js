@@ -151,6 +151,38 @@
     .cxg-hrow{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;gap:10px}
     .cxg-hrow .pos{color:#86efac;font-weight:700}
     .cxg-hrow .neg{color:#fda4af;font-weight:700}
+    #cxg-ticker{display:flex;align-items:center;gap:8px;margin:2px 10px 0;padding:4px 12px;border-radius:999px;
+      background:linear-gradient(90deg,rgba(45,16,84,.94),rgba(24,8,48,.94));border:1px solid rgba(246,196,83,.45);
+      box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden;cursor:pointer;font-size:12px;color:#ffe799}
+    #cxg-ticker .cxg-tk-ico{flex:none;font-size:14px}
+    #cxg-ticker .cxg-tk-vp{flex:1;overflow:hidden;white-space:nowrap}
+    #cxg-ticker .cxg-tk-txt{display:inline-block;padding-left:100%;animation:cxgMarquee 24s linear infinite;font-weight:700;letter-spacing:.2px}
+    @keyframes cxgMarquee{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+    .cxg-feat-modal{background:radial-gradient(circle at 18% 0%,#2e145b,#120824 65%);color:#f5f2ff;
+      border:1px solid rgba(246,196,83,.55);border-radius:20px;padding:18px 20px;width:min(600px,94vw);
+      max-height:88vh;overflow:auto;margin:auto;font-family:inherit;box-shadow:0 24px 64px rgba(0,0,0,.78)}
+    .cxg-feat-modal::backdrop{background:rgba(5,2,14,.82);backdrop-filter:blur(4px)}
+    .cxg-fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .cxg-fhead h3{margin:0;font-size:18px;color:#fde68a;display:flex;align-items:center;gap:8px}
+    .cxg-fclose{background:#2a194d;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:700}
+    .cxg-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0}
+    .cxg-fcard{background:rgba(255,255,255,.05);border:1px solid rgba(246,196,83,.25);border-radius:13px;padding:11px;text-align:center}
+    .cxg-fcard.is-hi{background:linear-gradient(155deg,rgba(246,196,83,.24),rgba(124,64,171,.28));border-color:rgba(246,196,83,.75)}
+    .cxg-fcard.is-done{border-color:rgba(34,197,94,.55);background:rgba(20,83,45,.28)}
+    .cxg-fcard strong{display:block;font-size:17px;color:#fde68a;margin:4px 0}
+    .cxg-fcard small{color:#c4b5fd;font-size:11px}
+    .cxg-fbtn{padding:8px 14px;border-radius:10px;border:0;background:linear-gradient(135deg,#f6c453,#df9816);
+      color:#1a0f00;font-weight:800;font-size:12px;cursor:pointer;margin-top:6px}
+    .cxg-fbtn:disabled{opacity:.48;cursor:not-allowed}
+    .cxg-fbtn.sec{background:#2b1952;color:#f5f2ff;border:1px solid rgba(246,196,83,.4)}
+    .cxg-xpbar{height:10px;border-radius:99px;background:#0a0417;border:1px solid #3c276b;overflow:hidden;margin:6px 0}
+    .cxg-xpfill{height:100%;background:linear-gradient(90deg,#f6c453,#fbbf24,#22c55e)}
+    .cxg-fmsg{font-size:12px;min-height:18px;margin-top:8px;color:#86efac;text-align:center;font-weight:700}
+    .cxg-fmsg.err{color:#fda4af}
+    .cxg-codebox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f0722;
+      border:1px dashed rgba(246,196,83,.7);border-radius:12px;padding:10px 14px;margin:10px 0}
+    .cxg-codebox code{font-size:19px;font-weight:900;color:#fde68a;letter-spacing:1.4px}
+    .cxg-finp{flex:1;padding:9px 12px;border-radius:10px;border:1px solid #3d286e;background:#0f0722;color:#fff;font-size:14px;text-transform:uppercase}
   `;
   document.head.append(css);
 
@@ -493,7 +525,7 @@
         mobile_last4: last4,
         name: typeof profile === "object" ? profile.name : "",
       });
-      setTimeout(refreshTileBadges, 120);
+      setTimeout(() => { refreshTileBadges(); loadTicker(); }, 120);
       return r;
     };
   }
@@ -598,17 +630,297 @@
     drawerItems.prepend(hBtn);
   }
 
-  // Initial catalog fetch
+  function applyServerBalance(newBal) {
+    if (typeof newBal !== "number" || Number.isNaN(newBal)) return;
+    suppressSync = true;
+    try {
+      const v = Math.round(newBal * 100) / 100;
+      if (typeof wallet === "object") {
+        wallet.cash = v;
+        origSaveWallet?.();
+      }
+      lastSyncedCash = v;
+      renderPoints?.();
+    } finally {
+      suppressSync = false;
+    }
+  }
+
+  function makeFeatModal(id, title, onBody) {
+    document.querySelectorAll(".cxg-feat-modal").forEach(m => m.remove());
+    const dlg = document.createElement("dialog");
+    dlg.id = id;
+    dlg.className = "cxg-feat-modal";
+    dlg.innerHTML = `<div class="cxg-fhead"><h3>${title}</h3><button type="button" class="cxg-fclose">✕</button></div><div class="cxg-fbody">Loading from server…</div><div class="cxg-fmsg"></div>`;
+    document.body.append(dlg);
+    dlg.querySelector(".cxg-fclose").onclick = () => { dlg.close(); dlg.remove(); };
+    dlg.showModal();
+    const body = dlg.querySelector(".cxg-fbody");
+    const msg = dlg.querySelector(".cxg-fmsg");
+    const setMsg = (t, err = false) => { msg.textContent = t; msg.className = "cxg-fmsg" + (err ? " err" : ""); };
+    onBody(body, setMsg, dlg);
+  }
+
+  async function loadTicker() {
+    const header = document.querySelector(".club-header");
+    if (!header || header.hidden) return;
+    let bar = document.getElementById("cxg-ticker");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cxg-ticker";
+      bar.innerHTML = `<b class="cxg-tk-ico">📢</b><div class="cxg-tk-vp"><b class="cxg-tk-txt">Loading notices…</b></div>`;
+      bar.onclick = () => openMailModal();
+      header.insertAdjacentElement("afterend", bar);
+    }
+    try {
+      const { data } = await apiFetch("/announcements");
+      const txtEl = bar.querySelector(".cxg-tk-txt");
+      if (data?.ok && data.tickers?.length) {
+        txtEl.textContent = data.tickers.map(t => t.message).join("   ★   ");
+      } else {
+        bar.style.display = "none";
+      }
+    } catch {}
+  }
+
+  function openVipModal() {
+    makeFeatModal("cxg-vip-modal", "👑 VIP Club", async (body, setMsg) => {
+      const { data } = await apiFetch("/vip");
+      if (!data?.ok) { body.innerHTML = `<p style="color:#fda4af">${data?.error || "Login first to view VIP."}</p>`; return; }
+      const next = data.next_level;
+      const pct = next ? Math.min(100, Math.round((data.xp / Math.max(1, next.min_xp)) * 100)) : 100;
+      body.innerHTML = `
+        <div class="cxg-fcard is-hi" style="text-align:left">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="margin:0;font-size:20px">VIP ${data.vip_level} · ${data.vip_name}</strong>
+            <b style="color:#86efac">Cashback ${data.cashback_pct}%</b>
+          </div>
+          <div class="cxg-xpbar"><div class="cxg-xpfill" style="width:${pct}%"></div></div>
+          <small>${next ? `XP: ${data.xp} / ${next.min_xp} to VIP ${next.level} (${next.name})` : `Max Tier Reached · XP: ${data.xp}`}</small>
+        </div>
+        <div class="cxg-fgrid">
+          ${["daily", "weekly", "monthly"].map(t => {
+            const c = data.claims[t];
+            return `<div class="cxg-fcard ${c.claimed ? "is-done" : ""}">
+              <small>${t.toUpperCase()} BONUS</small>
+              <strong>₹${Number(c.amount).toFixed(0)}</strong>
+              <button type="button" class="cxg-fbtn" data-vclaim="${t}" ${c.claimed ? "disabled" : ""}>${c.claimed ? "✓ Claimed" : "Claim"}</button>
+            </div>`;
+          }).join("")}
+        </div>
+        <div style="max-height:200px;overflow:auto;margin-top:8px">
+          ${(data.levels || []).map(l => `<div class="cxg-hrow">
+            <div><b>VIP ${l.level} · ${l.name}</b> <small style="color:#a79bc4">(Min ${l.min_xp} XP)</small></div>
+            <div style="text-align:right"><small style="color:#fde68a">D:₹${l.daily_bonus} W:₹${l.weekly_bonus} M:₹${l.monthly_bonus} · ${l.cashback_pct}%</small></div>
+          </div>`).join("")}
+        </div>`;
+      body.querySelectorAll("[data-vclaim]").forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const r = await apiFetch("/vip/claim", { method: "POST", body: JSON.stringify({ type: btn.dataset.vclaim }) });
+          if (r.data?.ok) {
+            applyServerBalance(r.data.balance);
+            btn.textContent = "✓ Claimed";
+            setMsg(`Claimed ₹${r.data.amount} ${btn.dataset.vclaim} VIP bonus!`);
+          } else {
+            setMsg(r.data?.error || "Claim failed", true);
+            btn.disabled = false;
+          }
+        };
+      });
+    });
+  }
+
+  function openDailyModal() {
+    makeFeatModal("cxg-daily-modal", "🎁 7-Daily Rewards", async (body, setMsg) => {
+      const { data } = await apiFetch("/daily");
+      if (!data?.ok) { body.innerHTML = `<p style="color:#fda4af">${data?.error || "Login first."}</p>`; return; }
+      body.innerHTML = `
+        <div style="text-align:center;color:#c4b5fd;font-size:13px;margin-bottom:8px">Current Streak: <b style="color:#fde68a">${data.streak} Day(s)</b></div>
+        <div class="cxg-fgrid">
+          ${(data.schedule || []).map((amt, i) => {
+            const day = i + 1;
+            const isNext = day === data.next_day && !data.claimed_today;
+            const isPast = data.claimed_today ? day <= data.streak : day < data.next_day;
+            return `<div class="cxg-fcard ${isNext ? "is-hi" : (isPast ? "is-done" : "")}">
+              <small>DAY ${day}</small><strong>₹${Number(amt).toFixed(0)}</strong>
+              <small>${isPast ? "✓ Done" : (isNext ? "Ready!" : "Locked")}</small>
+            </div>`;
+          }).join("")}
+        </div>
+        <div style="text-align:center">
+          <button type="button" class="cxg-fbtn" id="cxg-daily-go" ${data.claimed_today ? "disabled" : ""}>${data.claimed_today ? "✓ Already Claimed Today" : `Claim Day ${data.next_day} Reward`}</button>
+        </div>`;
+      const go = body.querySelector("#cxg-daily-go");
+      if (go && !data.claimed_today) {
+        go.onclick = async () => {
+          go.disabled = true;
+          const r = await apiFetch("/wallet/daily", { method: "POST" });
+          if (r.data?.ok) {
+            applyServerBalance(r.data.balance);
+            go.textContent = "✓ Claimed!";
+            setMsg(`Day ${r.data.streak} claimed! +₹${r.data.reward}`);
+          } else {
+            setMsg(r.data?.error || "Failed", true);
+            go.disabled = false;
+          }
+        };
+      }
+    });
+  }
+
+  function openCashbackModal() {
+    makeFeatModal("cxg-cb-modal", "💸 VIP Cashback", async (body, setMsg) => {
+      const { data } = await apiFetch("/cashback");
+      if (!data?.ok) { body.innerHTML = `<p style="color:#fda4af">${data?.error || "Login first."}</p>`; return; }
+      body.innerHTML = `
+        <div class="cxg-fgrid">
+          <div class="cxg-fcard"><small>TODAY BETS</small><strong>₹${Number(data.today_bets).toFixed(2)}</strong></div>
+          <div class="cxg-fcard"><small>TODAY WINS</small><strong>₹${Number(data.today_wins).toFixed(2)}</strong></div>
+          <div class="cxg-fcard"><small>VIP RATE</small><strong>${data.cashback_pct}%</strong></div>
+          <div class="cxg-fcard is-hi"><small>CLAIMABLE</small><strong>₹${Number(data.reward_amount).toFixed(2)}</strong></div>
+        </div>
+        <div style="text-align:center;margin-bottom:10px">
+          <button type="button" class="cxg-fbtn" id="cxg-cb-go" ${data.claimed || data.reward_amount < 0.5 ? "disabled" : ""}>
+            ${data.claimed ? "✓ Claimed Today" : (data.reward_amount < 0.5 ? "Play more to unlock (min ₹0.50)" : `Claim ₹${Number(data.reward_amount).toFixed(2)} Cashback`)}
+          </button>
+        </div>
+        <div style="max-height:160px;overflow:auto">
+          ${(data.history || []).map(h => `<div class="cxg-hrow"><div><b>${h.period_date}</b> <small style="color:#a79bc4">${h.cashback_pct}%</small></div><div class="pos">+₹${Number(h.reward_amount).toFixed(2)}</div></div>`).join("") || `<div style="text-align:center;color:#a79bc4;font-size:12px">No past cashback claims yet.</div>`}
+        </div>`;
+      const go = body.querySelector("#cxg-cb-go");
+      if (go && !go.disabled) {
+        go.onclick = async () => {
+          go.disabled = true;
+          const r = await apiFetch("/cashback/claim", { method: "POST" });
+          if (r.data?.ok) {
+            applyServerBalance(r.data.balance);
+            go.textContent = "✓ Claimed!";
+            setMsg(`Cashback ₹${r.data.amount} added to wallet!`);
+          } else {
+            setMsg(r.data?.error || "Failed", true);
+            go.disabled = false;
+          }
+        };
+      }
+    });
+  }
+
+  function openReferModal() {
+    makeFeatModal("cxg-ref-modal", "🤝 Refer & Earn", async (body, setMsg) => {
+      const { data } = await apiFetch("/refer");
+      if (!data?.ok) { body.innerHTML = `<p style="color:#fda4af">${data?.error || "Login first."}</p>`; return; }
+      body.innerHTML = `
+        <div class="cxg-fgrid">
+          <div class="cxg-fcard"><small>TOTAL INVITES</small><strong>${data.total_invites}</strong></div>
+          <div class="cxg-fcard is-hi"><small>TOTAL EARNED</small><strong>₹${Number(data.total_earned).toFixed(2)}</strong></div>
+          <div class="cxg-fcard"><small>PER INVITE</small><strong>₹${data.bonus_referrer}</strong></div>
+        </div>
+        <div class="cxg-codebox">
+          <div><small style="color:#a79bc4;display:block">YOUR REFERRAL CODE</small><code>${data.referral_code}</code></div>
+          <button type="button" class="cxg-fbtn" id="cxg-ref-copy" style="margin:0">Copy</button>
+        </div>
+        ${!data.already_referred ? `
+        <div style="display:flex;gap:8px;margin:12px 0">
+          <input id="cxg-ref-inp" class="cxg-finp" placeholder="Enter friend's referral code">
+          <button type="button" class="cxg-fbtn" id="cxg-ref-apply" style="margin:0">Apply (+₹${data.bonus_referee})</button>
+        </div>` : `<div style="text-align:center;color:#86efac;font-size:12px;margin:8px 0">✓ Referral code already applied on your account.</div>`}
+        <div style="max-height:150px;overflow:auto;margin-top:8px">
+          ${(data.invites || []).map(i => `<div class="cxg-hrow"><div><b>${i.display_name}</b> <small style="color:#a79bc4">${i.user_uid}</small></div><div class="pos">+₹${Number(i.referrer_bonus).toFixed(2)}</div></div>`).join("") || `<div style="text-align:center;color:#a79bc4;font-size:12px">Share your code to start earning!</div>`}
+        </div>`;
+      body.querySelector("#cxg-ref-copy").onclick = () => {
+        navigator.clipboard?.writeText?.(data.referral_code).catch(() => {});
+        setMsg("Referral code copied: " + data.referral_code);
+      };
+      const appBtn = body.querySelector("#cxg-ref-apply");
+      if (appBtn) {
+        appBtn.onclick = async () => {
+          const code = body.querySelector("#cxg-ref-inp").value.trim();
+          if (!code) { setMsg("Enter a referral code", true); return; }
+          appBtn.disabled = true;
+          const r = await apiFetch("/refer/apply", { method: "POST", body: JSON.stringify({ code }) });
+          if (r.data?.ok) {
+            applyServerBalance(r.data.balance);
+            setMsg(`Applied! You received ₹${r.data.reward} bonus!`);
+            appBtn.textContent = "✓ Applied";
+          } else {
+            setMsg(r.data?.error || "Failed", true);
+            appBtn.disabled = false;
+          }
+        };
+      }
+    });
+  }
+
+  function openMailModal() {
+    makeFeatModal("cxg-mail-modal", "📬 Notices & Bonus Mail", async (body, setMsg) => {
+      const { data } = await apiFetch("/announcements");
+      if (!data?.ok) { body.innerHTML = `<p style="color:#fda4af">Could not load notices.</p>`; return; }
+      const mails = data.mails || [];
+      const tickers = data.tickers || [];
+      body.innerHTML = `
+        ${tickers.map(t => `<div class="cxg-fcard is-hi" style="text-align:left;margin-bottom:8px">
+          <strong style="font-size:14px">📢 ${t.title}</strong><small style="font-size:12px;color:#f5f2ff">${t.message}</small>
+        </div>`).join("")}
+        ${mails.map(m => `<div class="cxg-hrow">
+          <div><b>✉ ${m.title}</b><br><small style="color:#c4b5fd">${m.message}</small></div>
+          <div style="text-align:right;flex:none">
+            ${m.bonus_amount > 0 ? `<button type="button" class="cxg-fbtn" data-mclaim="${m.id}" ${m.claimed ? "disabled" : ""} style="margin:0">${m.claimed ? "✓ Claimed" : `Claim ₹${m.bonus_amount}`}</button>` : ""}
+          </div>
+        </div>`).join("") || `<div style="text-align:center;color:#a79bc4;padding:18px">No mails right now.</div>`}
+      `;
+      body.querySelectorAll("[data-mclaim]").forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const r = await apiFetch("/mail/claim", { method: "POST", body: JSON.stringify({ id: Number(btn.dataset.mclaim) }) });
+          if (r.data?.ok) {
+            applyServerBalance(r.data.balance);
+            btn.textContent = "✓ Claimed";
+            setMsg(`Mail bonus ₹${r.data.bonus} credited!`);
+          } else {
+            setMsg(r.data?.error || "Failed", true);
+            btn.disabled = false;
+          }
+        };
+      });
+    });
+  }
+
+  // Intercept lobby feature buttons (capture phase) so they use live aaPanel server DB
+  const bindFeature = (selector, handler) => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      handler();
+    }, true);
+  };
+  bindFeature("#footer-vip", openVipModal);
+  bindFeature("#bonus", openVipModal);
+  bindFeature("#rail-daily", openDailyModal);
+  bindFeature("#rail-cashback", openCashbackModal);
+  bindFeature("#footer-refer", openReferModal);
+  bindFeature("#footer-email", openMailModal);
+
+  // Initial catalog + ticker fetch
   loadGamesCatalog();
+  setTimeout(loadTicker, 1800);
 
   window.CodexAPI = {
     API_BASE,
     getToken,
     loginToServer,
     loadGamesCatalog,
+    loadTicker,
     isGameDownloaded,
     queueBalanceDelta,
     openMyHistoryModal,
+    openVipModal,
+    openDailyModal,
+    openCashbackModal,
+    openReferModal,
+    openMailModal,
     refreshTileBadges,
     recordScore: (slug, score, unit) =>
       apiFetch("/game/record", { method: "POST", body: JSON.stringify({ game_slug: slug, score, unit }) }),
