@@ -61,6 +61,30 @@ public final class MainActivity extends FlutterActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handlePaymentDeepLink(intent);
+    }
+
+    private void handlePaymentDeepLink(Intent intent) {
+        if (intent == null || arcade == null) return;
+        Uri data = intent.getData();
+        if (data == null || !"galaxyclub".equalsIgnoreCase(data.getScheme())) return;
+        String oid = data.getQueryParameter("order_id");
+        if (oid == null || oid.isEmpty()) oid = data.getQueryParameter("orderid");
+        final String safeOid = oid == null ? "" : oid.replaceAll("[^A-Za-z0-9_-]", "");
+        runOnUiThread(() -> {
+            if (arcade != null) {
+                arcade.web.evaluateJavascript(
+                    "if(window.onPaymentAppReturn){window.onPaymentAppReturn('" + safeOid + "');}",
+                    null
+                );
+            }
+        });
+    }
+
+    @Override
     public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         initDealerVoice();

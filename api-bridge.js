@@ -1045,9 +1045,17 @@
               if (typeof data.balance === "number") applyServerBalance(Number(data.balance));
               const paidAmt = Number(data.amount ?? data.result?.amount ?? amount);
               const utr = data.utr || data.result?.utr || "";
-              setMsg(`✓ Payment Success! ₹${paidAmt.toFixed(2)} added${utr ? " (UTR: " + utr + ")" : ""}`);
-              body.querySelector("#cxg-pay-open").disabled = true;
-              body.querySelector("#cxg-pay-check").disabled = true;
+              setMsg(`✓ Payment Success! ₹${paidAmt.toFixed(2)} added${utr && utr !== "OK" ? " (UTR: " + utr + ")" : ""}`);
+              body.innerHTML = `
+                <div class="cxg-fcard is-done" style="text-align:center;margin-bottom:12px">
+                  <div style="font-size:38px;line-height:1;margin-bottom:6px">✅</div>
+                  <strong style="font-size:17px;color:#4ade80">Payment Successful!</strong>
+                  <small style="display:block;margin-top:6px;color:#fff">₹${paidAmt.toFixed(2)} added to your Galaxy Club wallet.</small>
+                  ${utr && utr !== "OK" ? `<small style="display:block;margin-top:3px;color:#93c5fd">UTR: ${utr}</small>` : ""}
+                </div>
+                <button type="button" class="cxg-fbtn" id="cxg-pay-ok" style="width:100%;padding:12px;font-size:15px">OK</button>
+              `;
+              body.querySelector("#cxg-pay-ok").onclick = () => { dlg.close(); dlg.remove(); };
               onPaid?.(data);
             } else if (st === "failed" || st === "cancelled" || st === "expired" || st === "error") {
               stopPoll();
@@ -1127,6 +1135,32 @@
       return r;
     };
   }
+
+  // Called natively by MainActivity.onNewIntent when user taps OK on payment-return page
+  window.onPaymentAppReturn = async function (orderId) {
+    if (!orderId || !getToken()) return;
+    try {
+      const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(orderId));
+      const st = String(data?.status || "").toLowerCase();
+      if (data?.ok && typeof data.balance === "number") applyServerBalance(Number(data.balance));
+      if (data?.ok && (st === "paid" || st === "completed" || st === "success")) {
+        const amt = Number(data.amount || 0);
+        const utr = data.utr && data.utr !== "OK" ? data.utr : "";
+        makeFeatModal("cxg-pay-done", "💳 Payment Status", (body, setMsg, dlg) => {
+          body.innerHTML = `
+            <div class="cxg-fcard is-done" style="text-align:center;margin-bottom:12px">
+              <div style="font-size:38px;line-height:1;margin-bottom:6px">✅</div>
+              <strong style="font-size:17px;color:#4ade80">Payment Successful!</strong>
+              <small style="display:block;margin-top:6px;color:#fff">₹${amt.toFixed(2).replace(/\.00$/, "")} added to your Galaxy Club wallet.</small>
+              ${utr ? `<small style="display:block;margin-top:3px;color:#93c5fd">UTR: ${utr}</small>` : ""}
+            </div>
+            <button type="button" class="cxg-fbtn" id="cxg-pay-ok-done" style="width:100%;padding:12px;font-size:15px">OK</button>
+          `;
+          body.querySelector("#cxg-pay-ok-done").onclick = () => { dlg.close(); dlg.remove(); };
+        });
+      }
+    } catch {}
+  };
 
   // Auto-check deposit status when returning from payment gateway in web browser
   try {
