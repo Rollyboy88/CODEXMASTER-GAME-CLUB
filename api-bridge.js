@@ -93,7 +93,7 @@
     const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
     const token = getToken();
     if (token) headers["Authorization"] = "Bearer " + token;
-    const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
+    const res = await fetch(API_BASE + path, Object.assign({ cache: "no-store" }, options, { headers }));
     const data = await res.json().catch(() => ({ ok: false, error: "Invalid JSON response" }));
     return { status: res.status, data };
   }
@@ -528,13 +528,13 @@
     } catch {}
   }
 
-  // Auto-sync live game changes from Admin Panel without rebuilding APK
+  // Auto-sync live game changes from Admin Panel without rebuilding APK (every 5s while lobby is open)
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadGamesCatalog(); });
   window.addEventListener("focus", () => loadGamesCatalog());
   setInterval(() => {
     const lobby = document.querySelector("main.club-lobby");
     if (!document.hidden && lobby && !lobby.hidden) loadGamesCatalog();
-  }, 20000);
+  }, 5000);
 
   async function loginToServer(accountKey, accountType, extra = {}) {
     try {
@@ -851,6 +851,11 @@
 
   let activeCatFilter = "all";
   function applyCategoryFilter() {
+    const feat = document.querySelector("section.featured");
+    if (feat) {
+      const tpMeta = catalogMap["teen_patti"];
+      feat.style.display = (tpMeta && tpMeta.is_enabled === false) ? "none" : "";
+    }
     const grid = document.getElementById("tiles");
     if (!grid) return;
     grid.querySelectorAll("button.tile").forEach(tile => {
