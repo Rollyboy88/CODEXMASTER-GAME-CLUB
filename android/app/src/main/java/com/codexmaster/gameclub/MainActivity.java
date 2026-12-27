@@ -218,7 +218,8 @@ public final class MainActivity extends FlutterActivity {
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
-                            case "style.css": mime = "text/css"; break;
+                            case "style.css":
+                            case "lobby-royal.css": mime = "text/css"; break;
                             case "translations.js":
                             case "api-bridge.js":
                             case "app.js": mime = "text/javascript"; break;

@@ -424,6 +424,7 @@
             if (data.user.name) profile.name = data.user.name;
             saveProfile?.();
           }
+          updateVipChip(data.user?.vip_level ?? 0);
           renderProfile?.();
           renderPoints?.();
         } finally {
@@ -535,6 +536,7 @@
     window.render = function () {
       const r = origRender.apply(this, arguments);
       refreshTileBadges();
+      applyCategoryFilter();
       return r;
     };
   }
@@ -662,25 +664,102 @@
   }
 
   async function loadTicker() {
-    const header = document.querySelector(".club-header");
-    if (!header || header.hidden) return;
-    let bar = document.getElementById("cxg-ticker");
-    if (!bar) {
-      bar = document.createElement("div");
+    const catHead = document.querySelector(".catalog-head");
+    if (!catHead) return;
+    let topRow = document.getElementById("cxg-top-row");
+    if (!topRow) {
+      topRow = document.createElement("div");
+      topRow.id = "cxg-top-row";
+      topRow.className = "cxg-top-row";
+      const searchLabel = catHead.querySelector("label");
+      const bar = document.createElement("div");
       bar.id = "cxg-ticker";
       bar.innerHTML = `<b class="cxg-tk-ico">📢</b><div class="cxg-tk-vp"><b class="cxg-tk-txt">Loading notices…</b></div>`;
       bar.onclick = () => openMailModal();
-      header.insertAdjacentElement("afterend", bar);
+      topRow.append(bar);
+      if (searchLabel) topRow.append(searchLabel);
+      catHead.prepend(topRow);
     }
+    buildCategoryTabs(catHead);
     try {
       const { data } = await apiFetch("/announcements");
-      const txtEl = bar.querySelector(".cxg-tk-txt");
-      if (data?.ok && data.tickers?.length) {
+      const bar = document.getElementById("cxg-ticker");
+      const txtEl = bar?.querySelector(".cxg-tk-txt");
+      if (data?.ok && data.tickers?.length && txtEl) {
         txtEl.textContent = data.tickers.map(t => t.message).join("   ★   ");
-      } else {
-        bar.style.display = "none";
+      }
+      // Show red dot on Email button for unclaimed bonus mail
+      const mailBtn = document.getElementById("footer-email");
+      if (mailBtn && data?.ok) {
+        const unclaimed = (data.mails || []).filter(m => m.bonus_amount > 0 && !m.claimed).length;
+        let dot = mailBtn.querySelector(".cxg-mail-dot");
+        if (unclaimed > 0) {
+          if (!dot) {
+            dot = document.createElement("b");
+            dot.className = "cxg-mail-dot";
+            mailBtn.append(dot);
+          }
+          dot.textContent = String(unclaimed);
+        } else if (dot) {
+          dot.remove();
+        }
       }
     } catch {}
+  }
+
+  let activeCatFilter = "all";
+  function applyCategoryFilter() {
+    const grid = document.getElementById("tiles");
+    if (!grid) return;
+    grid.querySelectorAll("button.tile").forEach(tile => {
+      const slug = tile.dataset.gameSlug || "";
+      const meta = catalogMap[slug];
+      if (activeCatFilter === "all") { tile.style.display = ""; return; }
+      if (activeCatFilter === "hot") {
+        tile.style.display = (meta?.is_real_game || slug === "teen_patti") ? "" : "none";
+        return;
+      }
+      const cat = (meta?.category || "").toLowerCase();
+      tile.style.display = cat.includes(activeCatFilter) ? "" : "none";
+    });
+  }
+
+  function buildCategoryTabs(catHead) {
+    if (document.getElementById("cxg-cat-tabs")) return;
+    const tabs = document.createElement("div");
+    tabs.id = "cxg-cat-tabs";
+    tabs.className = "cxg-cat-tabs";
+    const defs = [
+      ["all", "🎮 All"],
+      ["hot", "🔥 Hot"],
+      ["cards", "🃏 Cards"],
+      ["dice", "🎲 Dice"],
+      ["casino", "🎰 Casino"],
+      ["racing", "🏎 Racing"],
+      ["reflex", "✈️ Crash"],
+    ];
+    tabs.innerHTML = defs.map(([k, lbl]) => `<button type="button" data-cat="${k}" class="${k === activeCatFilter ? "active" : ""}">${lbl}</button>`).join("");
+    tabs.querySelectorAll("button").forEach(btn => {
+      btn.onclick = () => {
+        activeCatFilter = btn.dataset.cat;
+        tabs.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+        applyCategoryFilter();
+      };
+    });
+    catHead.append(tabs);
+  }
+
+  function updateVipChip(vipLevel) {
+    const pid = document.getElementById("profile-id");
+    if (!pid) return;
+    let chip = document.getElementById("cxg-vip-chip");
+    if (!chip) {
+      chip = document.createElement("b");
+      chip.id = "cxg-vip-chip";
+      chip.className = "cxg-vip-chip";
+      pid.insertAdjacentElement("afterend", chip);
+    }
+    chip.textContent = `👑 VIP ${vipLevel ?? 0}`;
   }
 
   function openVipModal() {

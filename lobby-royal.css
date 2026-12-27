@@ -1,0 +1,304 @@
+/* =====================================================================
+ * Codexmaster Game Club — Royal Sapphire Blue & Gold Casino UI Theme
+ * 100% Original styling layer over style.css
+ * ===================================================================== */
+
+:root {
+  --bg: #071739;
+  --panel: #0e2559;
+  --ink: #f8fbff;
+  --gold: #ffd45e;
+  --gold-hi: #fff3b0;
+  --gold-dk: #c97f0a;
+  --emerald: #16a34a;
+  --emerald-hi: #4ade80;
+  --line: #38bdf8;
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% -10%, #1d4ed8 0%, transparent 52%),
+    radial-gradient(ellipse at 12% 80%, #0ea5e955 0%, transparent 42%),
+    radial-gradient(ellipse at 90% 75%, #f59e0b2b 0%, transparent 40%),
+    linear-gradient(180deg, #0b1f4d 0%, #06132f 60%, #040c21 100%);
+}
+
+/* ---------- Glossy Header Bar ---------- */
+.club-header {
+  background: linear-gradient(180deg, #163b88 0%, #0d255c 52%, #08183d 100%);
+  border-bottom: 2.5px solid #ffd45e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 176, .55),
+    inset 0 -2px 6px rgba(0, 0, 0, .4),
+    0 4px 18px rgba(14, 165, 233, .45);
+  border-radius: 0 0 22px 22px;
+  padding: 4px 2vw 6px;
+}
+
+.player-profile {
+  border: 2px solid #ffd45e;
+  background: linear-gradient(180deg, #153c8c, #0a1f4f);
+  box-shadow: inset 0 1px 3px rgba(255, 243, 176, .45), 0 2px 10px rgba(0, 0, 0, .4);
+}
+.profile-avatar, .avatar-sprite {
+  border: 2.5px solid #ffe07d;
+  box-shadow: 0 0 10px rgba(255, 212, 94, .45);
+}
+.profile-copy small { color: #93c5fd; }
+
+.cxg-vip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: clamp(.46rem, .92vw, .7rem);
+  font-weight: 900;
+  color: #1f1100;
+  background: linear-gradient(135deg, #fff3b0, #f59e0b);
+  border: 1px solid #fff8d6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  vertical-align: middle;
+}
+
+/* Balance & Add Cash Capsule */
+.points-group .points {
+  background: linear-gradient(180deg, #061333, #0b2254);
+  border: 1.5px solid #ffd45e;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .55);
+}
+.points-group .coin-icon {
+  background: linear-gradient(135deg, #fff3b0, #f59e0b 55%, #b45309);
+  color: #2b1400;
+  border: 1px solid #fff;
+}
+#add-points, #footer-add, .primary {
+  background: linear-gradient(180deg, #5ef28f 0%, #22c55e 45%, #15803d 100%) !important;
+  color: #04220f !important;
+  border: 1.5px solid #bbf7d0 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .6), 0 3px 12px rgba(34, 197, 94, .48) !important;
+}
+#withdraw-points {
+  background: linear-gradient(180deg, #38bdf8, #0284c7 60%, #0369a1);
+  border: 1.5px solid #bae6fd;
+  color: #fff;
+  font-weight: 800;
+}
+.header-actions button {
+  background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+  border: 1.5px solid #ffd45e;
+  color: #fff5c2;
+  font-weight: 800;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .25);
+}
+
+/* ---------- Side Rail ---------- */
+.side-rail button {
+  background: linear-gradient(180deg, #17439c 0%, #0e2864 60%, #081841 100%);
+  border: 2px solid #f6c453;
+  color: #fff0a8;
+  box-shadow: inset 0 1px 3px rgba(125, 211, 252, .45), 0 3px 10px rgba(0, 0, 0, .4);
+  transition: transform .12s ease, filter .12s ease;
+}
+.side-rail button:hover, .side-rail button:active {
+  filter: brightness(1.14);
+  transform: scale(1.03);
+}
+.side-rail .rail-arrow {
+  background: linear-gradient(180deg, #facc15, #d97706);
+  border-color: #fff6c2;
+  color: #1f0e00;
+}
+
+/* ---------- Featured Hero Card ---------- */
+.featured {
+  border: clamp(3px, .38vw, 5px) solid #ffd45e;
+  border-radius: 24px;
+  background: #0b245c radial-gradient(ellipse at 50% 30%, #2563eb, #071739 70%);
+  box-shadow:
+    0 4px 0 #92400e,
+    0 0 22px rgba(56, 189, 248, .55),
+    inset 0 0 0 2px rgba(255, 243, 176, .7);
+}
+.featured.with-art {
+  background-image:
+    linear-gradient(0deg, #06132f 0%, #091d4a88 26%, transparent 62%),
+    url("feature.webp");
+  background-position: center;
+  background-size: cover;
+}
+.feature-label {
+  background: linear-gradient(90deg, #f59e0b, #fde047, #f59e0b);
+  color: #1e0f00;
+  border: 1px solid #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+}
+.feature-copy {
+  background: linear-gradient(transparent, rgba(5, 16, 44, .88));
+}
+.featured h1 {
+  color: #ffe27a;
+  text-shadow: 0 2px 0 #78350f, 0 0 18px rgba(56, 189, 248, .8);
+}
+#featured-play {
+  background: linear-gradient(180deg, #fff3b0 0%, #fbbf24 48%, #d97706 100%) !important;
+  color: #241000 !important;
+  border: 2px solid #fff !important;
+  font-weight: 950 !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, .7) !important;
+  animation: cxgPulse 2s ease-in-out infinite;
+}
+@keyframes cxgPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* ---------- Catalog Head: Notice Ticker + Category Tabs + Search ---------- */
+.catalog-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+.cxg-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#cxg-ticker {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 3px 10px !important;
+  background: linear-gradient(90deg, rgba(8, 28, 74, .95), rgba(14, 44, 108, .95)) !important;
+  border: 1.5px solid rgba(255, 212, 94, .65) !important;
+  color: #ffe899 !important;
+  font-size: clamp(.56rem, 1.05vw, .78rem) !important;
+}
+.catalog-head label { flex: none; }
+#search {
+  background: #071940;
+  border: 1.5px solid #38bdf8;
+  color: #f0f9ff;
+  padding: .34em .7em;
+  width: clamp(92px, 14vw, 200px);
+}
+#search::placeholder { color: #7dd3fc; }
+
+.cxg-cat-tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.cxg-cat-tabs::-webkit-scrollbar { display: none; }
+.cxg-cat-tabs button {
+  flex: none;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(125, 211, 252, .45);
+  background: linear-gradient(180deg, #102d6e, #091d48);
+  color: #dbeafe;
+  font-size: clamp(.56rem, 1vw, .78rem);
+  font-weight: 800;
+  white-space: nowrap;
+  transition: .14s;
+}
+.cxg-cat-tabs button.active {
+  background: linear-gradient(180deg, #fff3b0, #f59e0b);
+  color: #211000;
+  border-color: #fff;
+  box-shadow: 0 0 10px rgba(251, 191, 36, .55);
+}
+
+/* ---------- 3D Gold-Rimmed Game Tiles ---------- */
+.tile {
+  border: clamp(2.5px, .28vw, 4px) solid #ffd45e;
+  border-radius: clamp(10px, 1.35vw, 20px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 210, .85),
+    0 3px 0 #9a5508,
+    0 5px 14px rgba(14, 165, 233, .38);
+  transition: transform .13s ease, filter .13s ease;
+}
+.tile:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.tile:active { transform: scale(.97); }
+.with-tile-art .tile::after {
+  background: linear-gradient(transparent 38%, rgba(4, 14, 38, .92) 100%);
+}
+.tile strong {
+  color: #fff7d1;
+  -webkit-text-stroke: clamp(2px, .22vw, 3.5px) #091a42;
+  text-shadow: 0 2px 3px #000, 0 0 9px rgba(14, 165, 233, .6);
+}
+#tiles {
+  scrollbar-color: #38bdf8 #071940;
+}
+.shelf-arrows button {
+  background: linear-gradient(180deg, #1d4ed8, #0f2c72);
+  border: 2px solid #ffd45e;
+  color: #ffe88f;
+  text-shadow: 0 0 8px rgba(251, 191, 36, .75);
+}
+
+/* ---------- Glossy Bottom Dock ---------- */
+.club-footer {
+  background: linear-gradient(180deg, #123682 0%, #091c4a 60%, #05112e 100%);
+  border: 1.5px solid #ffd45e;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 243, 176, .4), 0 -3px 16px rgba(14, 165, 233, .35);
+}
+.club-footer > button:not(.primary) {
+  background: linear-gradient(180deg, #163d91, #0b2256);
+  border: 1.5px solid rgba(125, 211, 252, .45);
+  color: #e0f2fe;
+  position: relative;
+}
+#footer-refer {
+  background: linear-gradient(180deg, #fff0a0 0%, #f59e0b 52%, #b45309 100%) !important;
+  color: #241000 !important;
+  border: 1.5px solid #fff !important;
+}
+.cxg-mail-dot {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #fff;
+  box-shadow: 0 0 6px rgba(239, 68, 68, .85);
+}
+
+/* ---------- Modals & Drawer ---------- */
+dialog, #more-drawer, .cxg-feat-modal, #cxg-hist-modal, #cxg-dl-modal {
+  background: linear-gradient(165deg, #112d6d 0%, #071739 68%, #040d24 100%) !important;
+  border: 2px solid #ffd45e !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .75), 0 0 24px rgba(14, 165, 233, .28) !important;
+}
+.cxg-fcard {
+  background: rgba(14, 42, 102, .65) !important;
+  border: 1px solid rgba(125, 211, 252, .35) !important;
+}
+.cxg-fcard.is-hi {
+  background: linear-gradient(150deg, rgba(245, 158, 11, .28), rgba(29, 78, 216, .42)) !important;
+  border-color: #ffd45e !important;
+}
+.account-panel {
+  background: linear-gradient(165deg, rgba(16, 46, 112, .94), rgba(7, 21, 54, .96)) !important;
+  border: 2px solid #ffd45e !important;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, .65), 0 0 25px rgba(56, 189, 248, .35) !important;
+}

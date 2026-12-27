@@ -15,6 +15,7 @@ flutter:
     - api-bridge.js
     - translations.js
     - style.css
+    - lobby-royal.css
     - feature.webp
     - tiles.webp
     - tiles-pack2.webp
