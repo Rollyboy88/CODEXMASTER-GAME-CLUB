@@ -1144,6 +1144,137 @@
     }
   } catch {}
 
+  // ---------- Live Server Deposit History (Success / Pending / Failed) ----------
+  function formatDepDate(raw) {
+    if (!raw) return "";
+    const iso = String(raw).replace(" ", "T");
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(raw);
+    return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+  }
+
+  function normDepStatus(s) {
+    const k = String(s || "pending").toLowerCase();
+    if (k === "paid" || k === "completed" || k === "success") return { cls: "paid", label: "✓ Success" };
+    if (k === "failed" || k === "cancelled" || k === "expired" || k === "error") return { cls: "failed", label: "✕ Failed" };
+    return { cls: "pending", label: "⏳ Pending" };
+  }
+
+  const origOpenDepositHistory = typeof window.openDepositHistoryScreen === "function" ? window.openDepositHistoryScreen : null;
+  if (origOpenDepositHistory) {
+    window.openDepositHistoryScreen = function (backFn, portrait = true) {
+      origOpenDepositHistory.call(this, backFn, portrait);
+      const body = document.querySelector("#hub-screen .hub-body");
+      if (!body) return;
+
+      // Remove placeholder "No deposit records yet." card while loading live data
+      const clearOldCards = () => {
+        body.querySelectorAll(".sheet-card, .history-row, .dep-summary, .dep-loading, .dep-empty").forEach(n => n.remove());
+      };
+
+      const renderDeposits = (rows) => {
+        clearOldCards();
+        if (!rows || !rows.length) {
+          const empty = document.createElement("div");
+          empty.className = "sheet-card dep-empty";
+          empty.textContent = "No deposit records yet.";
+          body.append(empty);
+          return;
+        }
+        let paidCnt = 0, pendCnt = 0, failCnt = 0;
+        for (const r of rows) {
+          const ns = normDepStatus(r.status);
+          if (ns.cls === "paid") paidCnt++;
+          else if (ns.cls === "failed") failCnt++;
+          else pendCnt++;
+        }
+        const sumBar = document.createElement("div");
+        sumBar.className = "dep-summary";
+        sumBar.innerHTML = `
+          <span class="dep-pill total">Total: <b>${rows.length}</b></span>
+          <span class="dep-pill paid">Success: <b>${paidCnt}</b></span>
+          <span class="dep-pill pending">Pending: <b>${pendCnt}</b></span>
+          ${failCnt ? `<span class="dep-pill failed">Failed: <b>${failCnt}</b></span>` : ""}
+        `;
+        body.append(sumBar);
+
+        for (const item of rows) {
+          const ns = normDepStatus(item.status);
+          const amt = Number(item.amount || 0);
+          const oid = String(item.order_id || item.id || "");
+          const method = String(item.method || "UPI");
+          const dt = formatDepDate(item.created_at || item.date);
+          const utr = String(item.utr || "");
+
+          const card = document.createElement("div");
+          card.className = `history-row dep-card is-${ns.cls}`;
+          card.innerHTML = `
+            <div class="dep-top">
+              <div class="dep-amt">₹${amt.toFixed(2).replace(/\.00$/, "")}</div>
+              <span class="dep-badge is-${ns.cls}">${ns.label}</span>
+            </div>
+            <div class="dep-meta">
+              <span>${dt || "—"}</span>
+              <span class="dep-method">${method}</span>
+            </div>
+            <div class="dep-sub">
+              <span>Order: <b>${oid}</b></span>
+              ${utr && utr !== "OK" ? `<span>UTR: <b>${utr}</b></span>` : ""}
+            </div>
+          `;
+          if (ns.cls === "pending" && oid && getToken()) {
+            const chkBtn = document.createElement("button");
+            chkBtn.type = "button";
+            chkBtn.className = "dep-check-btn";
+            chkBtn.textContent = "↻ Check Status";
+            chkBtn.onclick = async () => {
+              chkBtn.disabled = true;
+              chkBtn.textContent = "Checking…";
+              try {
+                const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(oid));
+                if (data?.ok) {
+                  if (typeof data.balance === "number") applyServerBalance(Number(data.balance));
+                  const refreshed = await apiFetch("/wallet/deposits?limit=50");
+                  if (refreshed?.data?.ok) {
+                    if (typeof refreshed.data.balance === "number") applyServerBalance(Number(refreshed.data.balance));
+                    renderDeposits(refreshed.data.deposits || []);
+                    return;
+                  }
+                }
+              } catch {}
+              chkBtn.disabled = false;
+              chkBtn.textContent = "↻ Check Status";
+            };
+            card.append(chkBtn);
+          }
+          body.append(card);
+        }
+      };
+
+      if (!getToken()) {
+        renderDeposits(Array.isArray(wallet?.depositHistory) ? wallet.depositHistory : []);
+        return;
+      }
+
+      clearOldCards();
+      const loader = document.createElement("div");
+      loader.className = "sheet-card dep-loading";
+      loader.textContent = "Loading deposit history…";
+      body.append(loader);
+
+      apiFetch("/wallet/deposits?limit=50").then(({ data }) => {
+        if (data?.ok && Array.isArray(data.deposits)) {
+          if (typeof data.balance === "number") applyServerBalance(Number(data.balance));
+          renderDeposits(data.deposits);
+        } else {
+          renderDeposits(Array.isArray(wallet?.depositHistory) ? wallet.depositHistory : []);
+        }
+      }).catch(() => {
+        renderDeposits(Array.isArray(wallet?.depositHistory) ? wallet.depositHistory : []);
+      });
+    };
+  }
+
   // Initial catalog + ticker fetch
   loadGamesCatalog();
   setTimeout(loadTicker, 1800);
