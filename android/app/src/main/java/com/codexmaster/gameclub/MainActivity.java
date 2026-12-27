@@ -46,6 +46,7 @@ import io.flutter.plugin.platform.PlatformViewFactory;
 public final class MainActivity extends FlutterActivity {
     private static final String HOST = "arcade.invalid";
     private static final String API_HOST = "galexy.zutech.online";
+    private static final String PAY_HOST = "zutech.online";
     private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
     private static final Uri SUPPORT_URL = Uri.parse("https://galexy.zutech.online/");
     private ArcadeView arcade;
@@ -171,7 +172,8 @@ public final class MainActivity extends FlutterActivity {
                     if (isArcade(request)) return false;
                     Uri url = request.getUrl();
                     if (request.isForMainFrame() && request.hasGesture()
-                            && (SUPPORT_URL.equals(url) || BUILDS_URL.equals(url))) {
+                            && (SUPPORT_URL.equals(url) || BUILDS_URL.equals(url)
+                                || (url.getHost() != null && (PAY_HOST.equalsIgnoreCase(url.getHost()) || url.getHost().toLowerCase(Locale.ROOT).endsWith("." + PAY_HOST))))) {
                         openInBrowser(url);
                     }
                     return true;
@@ -306,6 +308,20 @@ public final class MainActivity extends FlutterActivity {
                 }
             }
             return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void openExternal(String urlStr) {
+            if (urlStr == null || urlStr.isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    Uri u = Uri.parse(urlStr);
+                    String scheme = u.getScheme();
+                    if ("https".equalsIgnoreCase(scheme) || "upi".equalsIgnoreCase(scheme)) {
+                        openInBrowser(u);
+                    }
+                } catch (Exception ignored) {}
+            });
         }
 
         @JavascriptInterface

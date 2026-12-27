@@ -982,6 +982,132 @@
   bindFeature("#footer-refer", openReferModal);
   bindFeature("#footer-email", openMailModal);
 
+  // ---------- RSPay / LVPay Add Cash Payment Integration ----------
+  function openPaymentModal(orderId, amount, paymentLink, onPaid) {
+    let pollTimer = null;
+    makeFeatModal("cxg-pay-modal", `💳 Add Cash ₹${Number(amount).toFixed(2)}`, (body, setMsg, dlg) => {
+      const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
+      dlg.addEventListener("close", stopPoll, { once: true });
+
+      body.innerHTML = `
+        <div class="cxg-fcard is-hi" style="margin-bottom:12px">
+          <small>ORDER ID</small>
+          <strong style="font-size:15px;letter-spacing:.6px">${orderId}</strong>
+          <small style="display:block;margin-top:4px;color:#fff">Amount to Pay: <b style="color:#4ade80">₹${Number(amount).toFixed(2)}</b></small>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+          <button type="button" class="cxg-fbtn" id="cxg-pay-open" style="width:100%;padding:12px;font-size:14px">📲 Pay Now (UPI / QR)</button>
+          <button type="button" class="cxg-fbtn sec" id="cxg-pay-check" style="width:100%">↻ Check Payment Status</button>
+        </div>
+        <p style="font-size:12px;color:#93c5fd;text-align:center;margin:10px 0 0">Payment complete hote hi aapka balance automatically update ho jayega.</p>
+      `;
+
+      const openLink = () => {
+        if (window.CodexDownloader && typeof window.CodexDownloader.openExternal === "function") {
+          window.CodexDownloader.openExternal(paymentLink);
+        } else {
+          window.open(paymentLink, "_blank", "noopener") || (location.href = paymentLink);
+        }
+      };
+
+      const checkNow = async (silent = false) => {
+        if (!silent) setMsg("Checking payment status…");
+        try {
+          const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(orderId));
+          if (data?.ok) {
+            if (data.status === "paid") {
+              stopPoll();
+              applyServerBalance(Number(data.balance));
+              setMsg(`✓ Payment Success! ₹${Number(data.amount).toFixed(2)} added${data.utr ? " (UTR: " + data.utr + ")" : ""}`);
+              body.querySelector("#cxg-pay-open").disabled = true;
+              body.querySelector("#cxg-pay-check").disabled = true;
+              onPaid?.(data);
+            } else if (data.status === "failed") {
+              stopPoll();
+              setMsg("Payment failed or cancelled. Please try again.", true);
+            } else if (!silent) {
+              setMsg("Payment pending… Please complete UPI payment.");
+            }
+          }
+        } catch {}
+      };
+
+      body.querySelector("#cxg-pay-open").onclick = openLink;
+      body.querySelector("#cxg-pay-check").onclick = () => checkNow(false);
+
+      // Auto-open payment link and poll every 4 seconds
+      openLink();
+      pollTimer = setInterval(() => checkNow(true), 4000);
+    });
+  }
+
+  function startRealDeposit(amount, method = "UPI-RSPay") {
+    makeFeatModal("cxg-pay-init", "💳 Connecting Payment…", async (body, setMsg, dlg) => {
+      try {
+        const { data } = await apiFetch("/wallet/create-deposit", {
+          method: "POST",
+          body: JSON.stringify({ amount, method }),
+        });
+        if (!data?.ok) {
+          body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Gateway Error</strong><small>${data?.error || "Could not create payment order"}</small></div>`;
+          return;
+        }
+        if (data.status === "paid" && typeof data.balance === "number") {
+          applyServerBalance(data.balance);
+          body.innerHTML = `<div class="cxg-fcard is-done"><strong>✓ ₹${amount} Added!</strong><small>Order: ${data.order_id}</small></div>`;
+          return;
+        }
+        dlg.close();
+        dlg.remove();
+        openPaymentModal(data.order_id, data.amount, data.payment_link);
+      } catch (e) {
+        body.innerHTML = `<div class="cxg-fcard"><strong style="color:#fda4af">Network Error</strong><small>${e.message || e}</small></div>`;
+      }
+    });
+  }
+
+  // Wrap openAddCashScreen so the "Add Cash ₹X" button triggers RSPay/LVPay gateway
+  const origOpenAddCash = typeof window.openAddCashScreen === "function" ? window.openAddCashScreen : null;
+  if (origOpenAddCash) {
+    window.openAddCashScreen = function () {
+      const r = origOpenAddCash.apply(this, arguments);
+      setTimeout(() => {
+        const cta = document.querySelector("#hub-screen .sheet-cta");
+        if (!cta || cta.dataset.lvpayBound) return;
+        cta.dataset.lvpayBound = "1";
+        cta.addEventListener("click", ev => {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          const m = /([0-9]+(?:\.[0-9]+)?)/.exec(cta.textContent || "");
+          const amt = m ? parseFloat(m[1]) : 100;
+          const activeMethod = document.querySelector("#hub-screen .sheet-card:nth-of-type(3) .amount-chip.active span")?.textContent || "UPI-RSPay";
+          if (!getToken()) {
+            setTimeout(() => {
+              const st = document.querySelector("#hub-screen .hub-status");
+              if (st) st.textContent = "Please login first to add cash.";
+            }, 0);
+            return;
+          }
+          startRealDeposit(amt, activeMethod);
+        }, true);
+      }, 30);
+      return r;
+    };
+  }
+
+  // Auto-check deposit status when returning from payment gateway in web browser
+  try {
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("deposit") === "return" && qs.get("orderid")) {
+      const oid = qs.get("orderid");
+      setTimeout(async () => {
+        if (!getToken()) return;
+        const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(oid));
+        if (data?.ok && data.status === "paid") applyServerBalance(Number(data.balance));
+      }, 2200);
+    }
+  } catch {}
+
   // Initial catalog + ticker fetch
   loadGamesCatalog();
   setTimeout(loadTicker, 1800);
