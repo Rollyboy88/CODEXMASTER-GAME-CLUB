@@ -95,7 +95,7 @@ let loggedIn = stored("codexmaster-logged-in", false) === true;
 const savedPhones = stored("codexmaster-phone-profiles", {});
 const phoneAccount = () => typeof activeAccount === "string" && activeAccount.startsWith("phone-");
 const isValidAccount = account => account === "guest" || account === "main" || (typeof account === "string" && account.startsWith("phone-") && Object.hasOwn(savedPhones, account));
-const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Player Codex";
+const defaultName = () => activeAccount === "guest" ? "Local Guest" : phoneAccount() ? "Mobile Player" : "Gelexy Player";
 let sortOrder = stored("codexmaster-sort", "featured");
 let customOrder = stored("codexmaster-custom-order", []);
 let smoothScroll = stored("codexmaster-smooth-scroll", true);
@@ -185,7 +185,7 @@ function applyAvatar(nodeEl, prof = profile) {
 
 function renderProfile() {
   if (!profile) return;
-  get("#profile-name").textContent = ["Player Codex", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
+  get("#profile-name").textContent = ["Player Codex", "Gelexy Player", "Local Guest", "Mobile Player"].includes(profile.name) ? tr(profile.name) : profile.name;
   get("#profile-id").textContent = tr("ID {0}", profile.id);
   applyAvatar(get("#profile-avatar"));
   renderPoints();
@@ -1111,7 +1111,7 @@ function openReferScreen(initialTab = "earn") {
   const layout = el("div", "refer-layout");
   const nav = el("nav", "refer-nav");
   const main = el("div", "refer-main");
-  const inviteLink = `https://codexmaster.club/invite/${profile?.id || "CLUB"}`;
+  const inviteLink = `https://galexy.zutech.online/?ref=${profile?.id || "CLUB"}`;
 
   function renderTab() {
     stopCountdown();
@@ -1511,11 +1511,11 @@ function openActivityModal(initialTab = "vip") {
     } else if (currentTab === "site") {
       const box = el("div", "refer-box");
       const copy = button(tr("Copy"), () => {
-        navigator.clipboard?.writeText("https://www.codexmaster.com").catch(() => {});
+        navigator.clipboard?.writeText("https://galexy.zutech.online").catch(() => {});
         statusLine.textContent = tr("Invite link copied!");
       });
       copy.className = "primary";
-      box.append(el("h2", "", tr("Official site")), el("p", "", "https://www.codexmaster.com"), copy, statusLine);
+      box.append(el("h2", "", tr("Official site")), el("p", "", "https://galexy.zutech.online"), copy, statusLine);
       main.append(box);
     } else if (currentTab === "ideas") {
       const box = el("div", "refer-box");
@@ -1707,7 +1707,7 @@ get("#menu-updates").onclick = () => {
   link.href = updatesUrl;
   link.className = "update-link";
   board.append(node("p", tr("Installed version: {0}", appVersion)),
-    node("p", tr("Open the Codexmaster build page in a browser to check for newer APKs.")), link);
+    node("p", tr("Open the Gelexy Club build page in a browser to check for newer APKs.")), link);
 };
 
 let soundVolume = stored("codexmaster-sound", 30);
@@ -2037,7 +2037,7 @@ get("#account-back").onclick = () => {
 };
 get("#account-guest").onclick = () => enterLobby("guest");
 get("#login-support").onclick = () => { accountStatus.textContent = tr("Support") + ": raj.lvgames.shop"; };
-get("#login-site-open").onclick = () => { accountStatus.textContent = "codexmaster.com · " + tr("Offline arcade mode"); };
+get("#login-site-open").onclick = () => { accountStatus.textContent = "galexy.zutech.online · " + tr("Live club mode"); };
 get("#login-tc").onclick = () => { accountStatus.textContent = tr("18+ entertainment arcade. All balances stay local on this device."); };
 get("#login-privacy").onclick = () => { accountStatus.textContent = tr("Your profiles and mobile keys stay stored locally on this device."); };
 mobileForm.onsubmit = async event => {

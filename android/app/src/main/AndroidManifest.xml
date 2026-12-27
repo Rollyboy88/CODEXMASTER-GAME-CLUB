@@ -6,7 +6,7 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
-    <application android:label="Codexmaster Arcade"
+    <application android:label="Gelexy Club"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"

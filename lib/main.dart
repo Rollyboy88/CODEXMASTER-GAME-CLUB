@@ -13,7 +13,7 @@ class CodexmasterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      title: 'Codexmaster Arcade',
+      title: 'Gelexy Club',
       debugShowCheckedModeBanner: false,
       home: ArcadeScreen(),
     );
