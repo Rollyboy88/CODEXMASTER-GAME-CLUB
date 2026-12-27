@@ -16,10 +16,24 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
+
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import io.flutter.FlutterInjector;
 import io.flutter.embedding.android.FlutterActivity;
@@ -31,11 +45,13 @@ import io.flutter.plugin.platform.PlatformViewFactory;
 
 public final class MainActivity extends FlutterActivity {
     private static final String HOST = "arcade.invalid";
+    private static final String API_HOST = "galexy.zutech.online";
     private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
-    private static final Uri SUPPORT_URL = Uri.parse("https://raj.lvgames.shop/");
+    private static final Uri SUPPORT_URL = Uri.parse("https://galexy.zutech.online/");
     private ArcadeView arcade;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
+    private final ExecutorService dlExecutor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,9 +104,50 @@ public final class MainActivity extends FlutterActivity {
             && HOST.equals(request.getUrl().getHost()) && request.getUrl().getPort() == -1;
     }
 
+    private static boolean isApiHost(WebResourceRequest request) {
+        String h = request.getUrl().getHost();
+        return "https".equals(request.getUrl().getScheme()) && h != null && API_HOST.equalsIgnoreCase(h);
+    }
+
     private static WebResourceResponse empty() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null,
             new ByteArrayInputStream(new byte[0]));
+    }
+
+    private static String mimeFor(String file) {
+        int dot = file.lastIndexOf('.');
+        if (dot < 0) return null;
+        String ext = file.substring(dot + 1).toLowerCase(Locale.ROOT);
+        switch (ext) {
+            case "png": return "image/png";
+            case "jpg":
+            case "jpeg": return "image/jpeg";
+            case "webp": return "image/webp";
+            case "gif": return "image/gif";
+            case "svg": return "image/svg+xml";
+            case "wav": return "audio/wav";
+            case "mp3": return "audio/mpeg";
+            case "css": return "text/css";
+            case "js": return "text/javascript";
+            case "json": return "application/json";
+            case "html": return "text/html";
+            default: return null;
+        }
+    }
+
+    private File markersDir() {
+        File dir = new File(getFilesDir(), "game_markers");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private File markerFile(String slug) {
+        return new File(markersDir(), slug + ".installed");
+    }
+
+    private String sanitizeSlug(String slug) {
+        if (slug == null) return "";
+        return slug.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "");
     }
 
     private final class ArcadeView implements PlatformView {
@@ -107,6 +164,7 @@ public final class MainActivity extends FlutterActivity {
             web.getSettings().setAllowFileAccess(false);
             web.getSettings().setAllowContentAccess(false);
             web.addJavascriptInterface(new TtsBridge(), "CodexTts");
+            web.addJavascriptInterface(new DownloadBridge(), "CodexDownloader");
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -121,34 +179,45 @@ public final class MainActivity extends FlutterActivity {
 
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    // Let API & download requests hit the live server directly
+                    if (isApiHost(request)) return null;
                     if (!isArcade(request)) return empty();
                     String path = request.getUrl().getPath();
                     String file = path == null || path.equals("/") ? "index.html" : path.substring(1);
+
+                    // Serve games/<slug>/... from downloaded internal storage first (except teen_patti which is built-in)
+                    if (file.matches("^games/[a-z0-9_]+/(?:[a-z0-9_]+/)*[a-zA-Z0-9_-]+\\.(?:png|jpe?g|webp|gif|svg|wav|mp3|css|js|json)$")) {
+                        String mime = mimeFor(file);
+                        if (mime == null) return empty();
+                        boolean binary = mime.startsWith("image/") || mime.startsWith("audio/");
+
+                        if (!file.startsWith("games/teen_patti/")) {
+                            File local = new File(getFilesDir(), file);
+                            try {
+                                String base = getFilesDir().getCanonicalPath() + File.separator + "games" + File.separator;
+                                if (local.exists() && local.isFile() && local.getCanonicalPath().startsWith(base)) {
+                                    return new WebResourceResponse(mime, binary ? null : "UTF-8", new FileInputStream(local));
+                                }
+                            } catch (IOException ignored) {}
+                            return empty();
+                        }
+                        try {
+                            String asset = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(file);
+                            return new WebResourceResponse(mime, binary ? null : "UTF-8", getAssets().open(asset));
+                        } catch (IOException error) {
+                            return empty();
+                        }
+                    }
+
                     String mime;
                     if (file.matches("^cards/[a-z0-9_]+\\.svg$")) {
                         mime = "image/svg+xml";
-                    } else if (file.matches("^games/[a-z0-9_]+/(?:[a-z0-9_]+/)*[a-zA-Z0-9_-]+\\.(?:png|jpe?g|webp|gif|svg|wav|mp3|css|js|json)$")) {
-                        int dot = file.lastIndexOf('.');
-                        String ext = file.substring(dot + 1);
-                        switch (ext) {
-                            case "png": mime = "image/png"; break;
-                            case "jpg":
-                            case "jpeg": mime = "image/jpeg"; break;
-                            case "webp": mime = "image/webp"; break;
-                            case "gif": mime = "image/gif"; break;
-                            case "svg": mime = "image/svg+xml"; break;
-                            case "wav": mime = "audio/wav"; break;
-                            case "mp3": mime = "audio/mpeg"; break;
-                            case "css": mime = "text/css"; break;
-                            case "js": mime = "text/javascript"; break;
-                            case "json": mime = "application/json"; break;
-                            default: return empty();
-                        }
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
                             case "style.css": mime = "text/css"; break;
                             case "translations.js":
+                            case "api-bridge.js":
                             case "app.js": mime = "text/javascript"; break;
                             case "feature.webp":
                             case "splash-stage.webp":
@@ -167,8 +236,7 @@ public final class MainActivity extends FlutterActivity {
                     try {
                         String asset = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(file);
                         boolean binary = mime.startsWith("image/") || mime.startsWith("audio/");
-                        return new WebResourceResponse(mime, binary ? null : "UTF-8",
-                            getAssets().open(asset));
+                        return new WebResourceResponse(mime, binary ? null : "UTF-8", getAssets().open(asset));
                     } catch (IOException error) {
                         return empty();
                     }
@@ -189,6 +257,168 @@ public final class MainActivity extends FlutterActivity {
         }
     }
 
+    private void emitProgress(String slug, int percent, long done, long total) {
+        if (arcade == null) return;
+        String js = "window.__onGameDownloadProgress && window.__onGameDownloadProgress("
+            + quoteJs(slug) + "," + percent + "," + done + "," + total + ")";
+        runOnUiThread(() -> { if (arcade != null) arcade.web.evaluateJavascript(js, null); });
+    }
+
+    private void emitDone(String slug, boolean ok, String err) {
+        if (arcade == null) return;
+        String js = "window.__onGameDownloadDone && window.__onGameDownloadDone("
+            + quoteJs(slug) + "," + ok + "," + quoteJs(err == null ? "" : err) + ")";
+        runOnUiThread(() -> { if (arcade != null) arcade.web.evaluateJavascript(js, null); });
+    }
+
+    private static String quoteJs(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ") + "\"";
+    }
+
+    private static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(String.format(Locale.ROOT, "%02x", b));
+        return sb.toString();
+    }
+
+    private final class DownloadBridge {
+        @JavascriptInterface
+        public boolean isDownloaded(String rawSlug) {
+            String slug = sanitizeSlug(rawSlug);
+            if ("teen_patti".equals(slug)) return true;
+            if (slug.isEmpty()) return false;
+            return markerFile(slug).exists() && new File(getFilesDir(), "games/" + slug).isDirectory();
+        }
+
+        @JavascriptInterface
+        public String getDownloadedGames() {
+            JSONArray arr = new JSONArray();
+            arr.put("teen_patti");
+            File[] files = markersDir().listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    String n = f.getName();
+                    if (n.endsWith(".installed")) arr.put(n.substring(0, n.length() - 10));
+                }
+            }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void deleteGame(String rawSlug) {
+            String slug = sanitizeSlug(rawSlug);
+            if (slug.isEmpty() || "teen_patti".equals(slug)) return;
+            File m = markerFile(slug);
+            if (m.exists()) m.delete();
+            deleteRecursive(new File(getFilesDir(), "games/" + slug));
+        }
+
+        @JavascriptInterface
+        public void downloadGame(String rawSlug, String urlStr, String expectedSha256) {
+            String slug = sanitizeSlug(rawSlug);
+            if (slug.isEmpty() || "teen_patti".equals(slug)) {
+                emitDone(slug, true, "");
+                return;
+            }
+            dlExecutor.execute(() -> {
+                File tmpZip = new File(getCacheDir(), slug + ".zip.tmp");
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(urlStr);
+                    if (!"https".equalsIgnoreCase(url.getProtocol()) || !API_HOST.equalsIgnoreCase(url.getHost())) {
+                        emitDone(slug, false, "Blocked download host");
+                        return;
+                    }
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(60000);
+                    conn.setInstanceFollowRedirects(true);
+                    int code = conn.getResponseCode();
+                    if (code != HttpURLConnection.HTTP_OK) {
+                        emitDone(slug, false, "HTTP " + code);
+                        return;
+                    }
+                    long total = conn.getContentLengthLong();
+                    MessageDigest md = MessageDigest.getInstance("SHA-256");
+                    try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                         FileOutputStream out = new FileOutputStream(tmpZip)) {
+                        byte[] buf = new byte[16384];
+                        long done = 0;
+                        int lastPct = -1;
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            out.write(buf, 0, n);
+                            md.update(buf, 0, n);
+                            done += n;
+                            if (total > 0) {
+                                int pct = (int) Math.min(99, (done * 100L) / total);
+                                if (pct != lastPct) {
+                                    lastPct = pct;
+                                    emitProgress(slug, pct, done, total);
+                                }
+                            }
+                        }
+                    }
+                    if (expectedSha256 != null && !expectedSha256.isEmpty()) {
+                        String actual = bytesToHex(md.digest());
+                        if (!expectedSha256.equalsIgnoreCase(actual)) {
+                            tmpZip.delete();
+                            emitDone(slug, false, "Checksum mismatch");
+                            return;
+                        }
+                    }
+                    emitProgress(slug, 100, tmpZip.length(), tmpZip.length());
+                    unzipSafe(tmpZip, getFilesDir());
+                    tmpZip.delete();
+                    try (FileOutputStream mo = new FileOutputStream(markerFile(slug))) {
+                        mo.write((expectedSha256 == null ? "ok" : expectedSha256).getBytes("UTF-8"));
+                    }
+                    emitDone(slug, true, "");
+                } catch (Exception e) {
+                    if (tmpZip.exists()) tmpZip.delete();
+                    emitDone(slug, false, e.getMessage());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            });
+        }
+    }
+
+    private static void unzipSafe(File zipFile, File targetDir) throws IOException {
+        String targetCanonical = targetDir.getCanonicalPath() + File.separator;
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
+            ZipEntry entry;
+            byte[] buf = new byte[16384];
+            while ((entry = zis.getNextEntry()) != null) {
+                File outFile = new File(targetDir, entry.getName());
+                String outCanonical = outFile.getCanonicalPath();
+                if (!outCanonical.startsWith(targetCanonical)) {
+                    throw new SecurityException("Blocked zip-slip entry: " + entry.getName());
+                }
+                if (entry.isDirectory()) {
+                    if (!outFile.exists()) outFile.mkdirs();
+                } else {
+                    File parent = outFile.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        int n;
+                        while ((n = zis.read(buf)) != -1) fos.write(buf, 0, n);
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteRecursive(k);
+        }
+        f.delete();
+    }
+
     @Override
     protected void onPause() {
         if (arcade != null) arcade.web.onPause();
@@ -204,6 +434,7 @@ public final class MainActivity extends FlutterActivity {
 
     @Override
     protected void onDestroy() {
+        dlExecutor.shutdownNow();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
