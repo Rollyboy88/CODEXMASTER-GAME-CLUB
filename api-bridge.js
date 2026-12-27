@@ -162,6 +162,29 @@
       border:1px solid rgba(246,196,83,.55);border-radius:20px;padding:18px 20px;width:min(600px,94vw);
       max-height:88vh;overflow:auto;margin:auto;font-family:inherit;box-shadow:0 24px 64px rgba(0,0,0,.78)}
     .cxg-feat-modal::backdrop{background:rgba(5,2,14,.82);backdrop-filter:blur(4px)}
+    .cxg-tile-ov{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:4px;background:rgba(8,16,38,.44);border-radius:inherit;pointer-events:none;transition:opacity .2s ease}
+    .cxg-tile-dlcircle{width:clamp(34px,5.2vw,48px);height:clamp(34px,5.2vw,48px);border-radius:50%;
+      background:linear-gradient(180deg,rgba(129,140,248,.92),rgba(79,70,229,.94));
+      border:2px solid rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;
+      box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.45)}
+    .cxg-tile-dlcircle svg{width:54%;height:54%;fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+    .cxg-tile-ov.is-downloading .cxg-tile-dlcircle{animation:cxgDlPulse 1.1s ease-in-out infinite}
+    @keyframes cxgDlPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+    .cxg-tile-pct{font-size:clamp(10px,1.35vw,13px);font-weight:900;color:#86efac;
+      text-shadow:0 1px 4px #000,0 0 6px rgba(0,0,0,.9);line-height:1;min-height:12px}
+    .cxg-tile-bar{width:82%;height:clamp(7px,1vw,10px);background:rgba(5,12,28,.88);
+      border:1px solid rgba(255,255,255,.45);border-radius:99px;overflow:hidden;
+      box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+    .cxg-tile-bar>i{display:block;height:100%;width:0%;
+      background:linear-gradient(90deg,#f59e0b,#facc15,#4ade80);border-radius:99px;transition:width .15s linear}
+    .cxg-tile-ov:not(.is-downloading) .cxg-tile-pct,
+    .cxg-tile-ov:not(.is-downloading) .cxg-tile-bar{display:none}
+    .cxg-tile-ov.is-error .cxg-tile-dlcircle{background:linear-gradient(180deg,#fb7185,#e11d48)}
+    .cxg-tile-ov.is-error .cxg-tile-pct{display:block;color:#fecdd3}
+    .cxg-tile-ov.is-error .cxg-tile-bar{display:none}
+    .cxg-dl-badge.is-ready{display:none !important}
+    .cxg-dl-badge.is-builtin{display:none !important}
     .cxg-fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1)}
     .cxg-fhead h3{margin:0;font-size:18px;color:#fde68a;display:flex;align-items:center;gap:8px}
     .cxg-fclose{background:#2a194d;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:700}
@@ -186,81 +209,107 @@
   `;
   document.head.append(css);
 
-  function showDownloadModal(theme, slug, meta, onReady) {
-    const existing = document.getElementById("cxg-dl-modal");
-    if (existing) existing.remove();
-    const dlg = document.createElement("dialog");
-    dlg.id = "cxg-dl-modal";
-    const sizeLabel = formatBytes(meta?.zip_size_bytes || 0) || "Asset Pack";
-    const name = theme?.[0] || meta?.name || slug;
-    const icon = theme?.[1] || meta?.icon || "🎮";
-    const color = theme?.[3] || meta?.color || "#7c40ab";
+  const downloadState = {}; // slug -> { status: 'queued'|'downloading'|'error', pct: 0, err: '' }
+  const dlQueue = [];
+  let isProcessingQueue = false;
 
-    dlg.innerHTML = `
-      <div class="cxg-dl-head">
-        <div class="cxg-dl-ico" style="background:${color}">${icon}</div>
-        <div><h3>${name}</h3><small>${meta?.category || theme?.[2] || "Game"} · ${sizeLabel}</small></div>
-      </div>
-      <div class="cxg-dl-info">Download this game pack once from the server to play anytime. (Teen Patti requires no download.)</div>
-      <div class="cxg-dl-track"><div class="cxg-dl-fill" id="cxg-dl-fill"></div></div>
-      <div class="cxg-dl-pct" id="cxg-dl-pct">Ready to download</div>
-      <div class="cxg-dl-btns">
-        <button type="button" class="cxg-dl-cancel" id="cxg-dl-cancel">Cancel</button>
-        <button type="button" class="cxg-dl-go" id="cxg-dl-go">⬇ Download &amp; Play</button>
-      </div>
-    `;
-    document.body.append(dlg);
-    dlg.showModal();
+  const DL_SVG = `<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 19h14"/></svg>`;
 
-    const fill = dlg.querySelector("#cxg-dl-fill");
-    const pct = dlg.querySelector("#cxg-dl-pct");
-    const goBtn = dlg.querySelector("#cxg-dl-go");
-    const cancelBtn = dlg.querySelector("#cxg-dl-cancel");
+  function updateTileOverlay(slug) {
+    const grid = document.getElementById("tiles");
+    if (!grid) return;
+    grid.querySelectorAll(`button.tile[data-game-slug="${slug}"]`).forEach(tile => {
+      syncSingleTileVisual(tile, slug);
+    });
+  }
 
-    const close = () => {
+  function syncSingleTileVisual(tile, slug) {
+    if (!slug) return;
+    if (getComputedStyle(tile).position === "static") tile.style.position = "relative";
+    let ov = tile.querySelector(".cxg-tile-ov");
+    let badge = tile.querySelector(".cxg-dl-badge");
+    if (!badge) {
+      badge = document.createElement("b");
+      badge.className = "cxg-dl-badge";
+      tile.append(badge);
+    }
+
+    const ready = slug === "teen_patti" || isGameDownloaded(slug);
+    if (ready) {
+      if (ov) ov.remove();
+      badge.className = slug === "teen_patti" ? "cxg-dl-badge is-builtin" : "cxg-dl-badge is-ready";
+      badge.textContent = "";
+      return;
+    }
+
+    const st = downloadState[slug];
+    const sz = formatBytes(catalogMap[slug]?.zip_size_bytes || 0);
+    badge.className = "cxg-dl-badge";
+    badge.textContent = sz || "GET";
+
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.className = "cxg-tile-ov";
+      ov.innerHTML = `<div class="cxg-tile-dlcircle">${DL_SVG}</div><b class="cxg-tile-pct"></b><div class="cxg-tile-bar"><i></i></div>`;
+      tile.append(ov);
+    }
+
+    const pctEl = ov.querySelector(".cxg-tile-pct");
+    const barFill = ov.querySelector(".cxg-tile-bar > i");
+    ov.classList.toggle("is-downloading", Boolean(st && (st.status === "downloading" || st.status === "queued")));
+    ov.classList.toggle("is-error", Boolean(st && st.status === "error"));
+
+    if (st && st.status === "queued") {
+      if (pctEl) pctEl.textContent = "Queued…";
+      if (barFill) barFill.style.width = "0%";
+    } else if (st && st.status === "downloading") {
+      const p = Math.min(100, Math.max(0, Math.round(st.pct || 0)));
+      if (pctEl) pctEl.textContent = p >= 100 ? "Installing…" : `${p}%`;
+      if (barFill) barFill.style.width = `${p}%`;
+    } else if (st && st.status === "error") {
+      if (pctEl) pctEl.textContent = "Retry ↻";
+      if (barFill) barFill.style.width = "0%";
+    } else {
+      if (pctEl) pctEl.textContent = "";
+      if (barFill) barFill.style.width = "0%";
+    }
+  }
+
+  function processNextDownload() {
+    if (isProcessingQueue || !dlQueue.length) return;
+    const item = dlQueue.shift();
+    isProcessingQueue = true;
+    const { slug, meta } = item;
+    const zipUrl = meta?.zip_url || (`https://galexy.zutech.online/downloads/${slug}.zip`);
+    const sha256 = meta?.zip_sha256 || "";
+
+    downloadState[slug] = { status: "downloading", pct: 1, err: "" };
+    updateTileOverlay(slug);
+
+    const onFinish = (ok, err) => {
+      isProcessingQueue = false;
       activeDownloadSlug = null;
       activeDownloadCb = null;
-      if (dlg.open) dlg.close();
-      dlg.remove();
-    };
-    cancelBtn.onclick = close;
-
-    const finishSuccess = () => {
-      fill.style.width = "100%";
-      pct.textContent = "Installed! Launching…";
-      apiFetch("/games/mark-downloaded", { method: "POST", body: JSON.stringify({ slug }) }).catch(() => {});
-      refreshTileBadges();
-      setTimeout(() => {
-        close();
-        onReady();
-      }, 280);
-    };
-
-    goBtn.onclick = async () => {
-      goBtn.disabled = true;
-      cancelBtn.disabled = true;
-      pct.textContent = "Connecting…";
-      const zipUrl = meta?.zip_url || (`https://galexy.zutech.online/downloads/${slug}.zip`);
-      const sha256 = meta?.zip_sha256 || "";
-
-      if (window.CodexDownloader && typeof window.CodexDownloader.downloadGame === "function") {
-        activeDownloadSlug = slug;
-        activeDownloadCb = (ok, err) => {
-          if (ok) {
-            finishSuccess();
-          } else {
-            pct.textContent = "Failed: " + (err || "network error");
-            goBtn.disabled = false;
-            cancelBtn.disabled = false;
-            activeDownloadSlug = null;
-            activeDownloadCb = null;
-          }
-        };
-        window.CodexDownloader.downloadGame(slug, zipUrl, sha256);
-        return;
+      if (ok) {
+        delete downloadState[slug];
+        apiFetch("/games/mark-downloaded", { method: "POST", body: JSON.stringify({ slug }) }).catch(() => {});
+        refreshTileBadges();
+      } else {
+        downloadState[slug] = { status: "error", pct: 0, err: err || "Failed" };
+        updateTileOverlay(slug);
       }
+      processNextDownload();
+    };
 
-      // Web browser download with live progress
+    if (window.CodexDownloader && typeof window.CodexDownloader.downloadGame === "function") {
+      activeDownloadSlug = slug;
+      activeDownloadCb = onFinish;
+      window.CodexDownloader.downloadGame(slug, zipUrl, sha256);
+      return;
+    }
+
+    // Web browser inline download with live progress bar inside tile
+    (async () => {
       try {
         const resp = await fetch(zipUrl);
         if (!resp.ok) throw new Error("HTTP " + resp.status);
@@ -268,39 +317,44 @@
         if (resp.body && resp.body.getReader) {
           const reader = resp.body.getReader();
           let received = 0;
+          let lastPct = -1;
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
             received += value.length;
             const p = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 50;
-            fill.style.width = p + "%";
-            pct.textContent = `Downloading… ${p}% (${formatBytes(received)}${total ? " / " + formatBytes(total) : ""})`;
+            if (p !== lastPct) {
+              lastPct = p;
+              downloadState[slug] = { status: "downloading", pct: p, err: "" };
+              updateTileOverlay(slug);
+            }
           }
         } else {
           await resp.blob();
-          fill.style.width = "100%";
         }
         addWebDownloaded(slug);
-        finishSuccess();
+        onFinish(true, "");
       } catch (e) {
-        pct.textContent = "Download failed: " + (e.message || e);
-        goBtn.disabled = false;
-        cancelBtn.disabled = false;
+        onFinish(false, e.message || String(e));
       }
-    };
+    })();
   }
 
-  // Native Android progress & completion hooks
-  window.__onGameDownloadProgress = function (slug, percent, doneBytes, totalBytes) {
-    if (slug !== activeDownloadSlug) return;
-    const fill = document.getElementById("cxg-dl-fill");
-    const pct = document.getElementById("cxg-dl-pct");
-    if (fill) fill.style.width = Math.min(100, Math.max(0, percent)) + "%";
-    if (pct) {
-      pct.textContent = percent >= 100
-        ? "Extracting game files…"
-        : `Downloading… ${percent}% (${formatBytes(doneBytes)}${totalBytes ? " / " + formatBytes(totalBytes) : ""})`;
+  function showDownloadModal(theme, slug, meta) {
+    // Inline tile download — no blocking popup modal!
+    if (downloadState[slug] && (downloadState[slug].status === "downloading" || downloadState[slug].status === "queued")) {
+      return;
     }
+    downloadState[slug] = { status: isProcessingQueue ? "queued" : "downloading", pct: 0, err: "" };
+    dlQueue.push({ slug, meta });
+    updateTileOverlay(slug);
+    processNextDownload();
+  }
+
+  // Native Android progress & completion hooks (inline inside game tile)
+  window.__onGameDownloadProgress = function (slug, percent) {
+    downloadState[slug] = { status: "downloading", pct: Math.min(100, Math.max(0, percent)), err: "" };
+    updateTileOverlay(slug);
   };
   window.__onGameDownloadDone = function (slug, ok, err) {
     if (slug !== activeDownloadSlug) return;
@@ -365,24 +419,7 @@
       const rawName = (tile.dataset.gameName || nameEl.textContent || "").trim();
       const slug = tile.dataset.gameSlug || slugFromName(rawName);
       if (!slug) return;
-      if (getComputedStyle(tile).position === "static") tile.style.position = "relative";
-      let badge = tile.querySelector(".cxg-dl-badge");
-      if (!badge) {
-        badge = document.createElement("b");
-        badge.className = "cxg-dl-badge";
-        tile.append(badge);
-      }
-      if (slug === "teen_patti") {
-        badge.className = "cxg-dl-badge is-builtin";
-        badge.textContent = "FREE PLAY";
-      } else if (isGameDownloaded(slug)) {
-        badge.className = "cxg-dl-badge is-ready";
-        badge.textContent = "✓ READY";
-      } else {
-        const sz = formatBytes(catalogMap[slug]?.zip_size_bytes || 0);
-        badge.className = "cxg-dl-badge";
-        badge.textContent = sz ? `⬇ ${sz}` : "⬇ GET";
-      }
+      syncSingleTileVisual(tile, slug);
     });
   }
 
