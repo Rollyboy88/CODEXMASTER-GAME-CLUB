@@ -1552,17 +1552,37 @@
   let liveOtpEnabled = false;
   let otpState = { mobile: "", mode: "register", password: "", resendTimer: null, resendLeft: 0 };
 
+  let livePopupFlags = { superCashback: true, luckySpin: true, firstDeposit: false };
+
   async function refreshOtpConfig() {
     try {
       const { data } = await apiFetch("/config?t=" + Date.now());
       if (data && data.ok) {
         liveOtpEnabled = Boolean(data.otp_enabled);
+        if (typeof data.popup_super_cashback === "boolean") livePopupFlags.superCashback = data.popup_super_cashback;
+        if (typeof data.popup_lucky_spin === "boolean") livePopupFlags.luckySpin = data.popup_lucky_spin;
+        if (typeof data.popup_first_deposit === "boolean") livePopupFlags.firstDeposit = data.popup_first_deposit;
         const tag = document.getElementById("login-bonus-tag");
         if (tag && Number(data.signup_bonus) > 0) tag.textContent = "Get ₹" + Number(data.signup_bonus).toFixed(0);
       }
     } catch {}
     return liveOtpEnabled;
   }
+
+  window.showConfiguredLoginPopups = async function () {
+    await refreshOtpConfig();
+    if (typeof hubScreen !== "undefined" && !hubScreen.hidden) return;
+    const queue = [];
+    if (livePopupFlags.superCashback) queue.push(() => new Promise(res => window.openSuperCashbackPopup(res)));
+    if (livePopupFlags.luckySpin) queue.push(() => window.openLuckySpinPopup());
+    if (!queue.length && livePopupFlags.firstDeposit && typeof openFirstDepositModal === "function") {
+      openFirstDepositModal();
+      return;
+    }
+    for (const step of queue) {
+      await step();
+    }
+  };
 
   function setLoginView(which) {
     const views = {
@@ -1933,10 +1953,10 @@
     const labelSvg = slices.map((s, i) => {
       const ang = i * 45;
       const rad = (ang - 90) * Math.PI / 180;
-      const r = 47;
+      const r = 71;
       const tx = 100 + r * Math.cos(rad);
       const ty = 100 + r * Math.sin(rad);
-      return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#fffdf0" stroke="#2d0611" stroke-width="2.4" paint-order="stroke" font-size="9.2" font-weight="900" transform="rotate(${ang} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.lbl}</text>`;
+      return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#fffdf0" stroke="#2d0611" stroke-width="2.2" paint-order="stroke" font-size="7.2" font-weight="900" transform="rotate(${ang} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.lbl}</text>`;
     }).join("");
 
     const dlg = document.createElement("dialog");

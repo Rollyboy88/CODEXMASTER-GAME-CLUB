@@ -284,7 +284,7 @@ body {
 }
 
 /* ---------- Modals & Drawer ---------- */
-dialog, #more-drawer, .cxg-feat-modal, #cxg-hist-modal, #cxg-dl-modal {
+dialog:not(.cxg-scb-dlg):not(.cxg-ls-dlg), #more-drawer, .cxg-feat-modal, #cxg-hist-modal, #cxg-dl-modal {
   background: linear-gradient(165deg, #112d6d 0%, #071739 68%, #040d24 100%) !important;
   border: 2px solid #ffd45e !important;
   box-shadow: 0 22px 60px rgba(0, 0, 0, .75), 0 0 24px rgba(14, 165, 233, .28) !important;

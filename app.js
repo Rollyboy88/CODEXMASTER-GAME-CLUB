@@ -1624,7 +1624,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.94.0";
+const appVersion = "3.95.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -2134,12 +2134,8 @@ function enterLobby(account) {
   setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   setTimeout(() => {
     if (!loggedIn || !hubScreen.hidden) return;
-    if (typeof window.openSuperCashbackPopup === "function") {
-      window.openSuperCashbackPopup(() => {
-        if (loggedIn && hubScreen.hidden && typeof window.openLuckySpinPopup === "function") {
-          window.openLuckySpinPopup();
-        }
-      });
+    if (typeof window.showConfiguredLoginPopups === "function") {
+      window.showConfiguredLoginPopups();
     } else if (!wallet.firstDepositShown && wallet.deposit === 0 && !featureModal.open) {
       wallet.firstDepositShown = true;
       saveWallet();
