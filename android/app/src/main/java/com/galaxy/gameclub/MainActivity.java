@@ -6,6 +6,10 @@ import android.content.Intent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -55,6 +59,7 @@ public final class MainActivity extends FlutterActivity {
     private ArcadeView arcade;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
+    private volatile File pendingInstallApk;
     private final ExecutorService dlExecutor = Executors.newSingleThreadExecutor();
 
     @Override
@@ -362,6 +367,93 @@ public final class MainActivity extends FlutterActivity {
         }
 
         @JavascriptInterface
+        public int getVersionCode() {
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (Build.VERSION.SDK_INT >= 28) return (int) pi.getLongVersionCode();
+                return pi.versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        @JavascriptInterface
+        public String getVersionName() {
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return pi.versionName == null ? "" : pi.versionName;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(String rawUrl) {
+            final String targetUrl = (rawUrl == null || rawUrl.trim().isEmpty())
+                    ? ("https://" + API_HOST + "/downloads/Galaxy-Club.apk")
+                    : rawUrl.trim();
+            dlExecutor.execute(() -> {
+                HttpURLConnection conn = null;
+                File updDir = new File(getCacheDir(), "update");
+                if (!updDir.exists()) updDir.mkdirs();
+                File apkFile = new File(updDir, "Galaxy-Club.apk");
+                File tmpFile = new File(updDir, "Galaxy-Club.apk.tmp");
+                try {
+                    URL url = new URL(targetUrl);
+                    if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                        emitApkDone(false, "HTTPS required for update");
+                        return;
+                    }
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(120000);
+                    conn.setInstanceFollowRedirects(true);
+                    int code = conn.getResponseCode();
+                    if (code != HttpURLConnection.HTTP_OK) {
+                        emitApkDone(false, "Server returned HTTP " + code);
+                        return;
+                    }
+                    long total = conn.getContentLengthLong();
+                    long done = 0;
+                    int lastPct = -1;
+                    try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                         FileOutputStream out = new FileOutputStream(tmpFile)) {
+                        byte[] buf = new byte[32768];
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            out.write(buf, 0, n);
+                            done += n;
+                            if (total > 0) {
+                                int pct = (int) Math.min(100, (done * 100L) / total);
+                                if (pct != lastPct) {
+                                    lastPct = pct;
+                                    emitApkProgress(pct, done, total);
+                                }
+                            }
+                        }
+                    }
+                    if (tmpFile.length() < 5000000L) {
+                        tmpFile.delete();
+                        emitApkDone(false, "Downloaded APK incomplete");
+                        return;
+                    }
+                    if (apkFile.exists()) apkFile.delete();
+                    if (!tmpFile.renameTo(apkFile)) {
+                        emitApkDone(false, "Could not finalize APK file");
+                        return;
+                    }
+                    emitApkProgress(100, apkFile.length(), apkFile.length());
+                    launchApkInstaller(apkFile);
+                } catch (Exception e) {
+                    if (tmpFile.exists()) tmpFile.delete();
+                    emitApkDone(false, "Update failed: " + e.getMessage());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String getDownloadedGames() {
             JSONArray arr = new JSONArray();
             arr.put("teen_patti");
@@ -591,6 +683,42 @@ public final class MainActivity extends FlutterActivity {
         f.delete();
     }
 
+    private void emitApkProgress(int pct, long done, long total) {
+        if (arcade == null) return;
+        String js = "window.__onApkUpdateProgress && window.__onApkUpdateProgress(" + pct + "," + done + "," + total + ")";
+        runOnUiThread(() -> { if (arcade != null) arcade.web.evaluateJavascript(js, null); });
+    }
+
+    private void emitApkDone(boolean ok, String err) {
+        if (arcade == null) return;
+        String js = "window.__onApkUpdateDone && window.__onApkUpdateDone(" + ok + "," + quoteJs(err == null ? "" : err) + ")";
+        runOnUiThread(() -> { if (arcade != null) arcade.web.evaluateJavascript(js, null); });
+    }
+
+    private void launchApkInstaller(File apkFile) {
+        runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    pendingInstallApk = apkFile;
+                    Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(perm);
+                    emitApkDone(true, "PERMISSION_NEEDED");
+                    return;
+                }
+                Uri uri = FileProvider.getUriForFile(MainActivity.this,
+                        getPackageName() + ".fileprovider", apkFile);
+                Intent install = new Intent(Intent.ACTION_VIEW);
+                install.setDataAndType(uri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(install);
+                emitApkDone(true, "INSTALLER_OPENED");
+            } catch (Exception e) {
+                emitApkDone(false, "Installer error: " + e.getMessage());
+            }
+        });
+    }
+
     @Override
     protected void onPause() {
         if (arcade != null) arcade.web.onPause();
@@ -600,6 +728,13 @@ public final class MainActivity extends FlutterActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (pendingInstallApk != null && pendingInstallApk.exists()) {
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                File f = pendingInstallApk;
+                pendingInstallApk = null;
+                launchApkInstaller(f);
+            }
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (arcade != null) arcade.web.onResume();
     }

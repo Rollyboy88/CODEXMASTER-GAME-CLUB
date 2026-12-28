@@ -2145,4 +2145,133 @@
       apiFetch("/game/record", { method: "POST", body: JSON.stringify({ game_slug: slug, score, unit }) }),
     getCatalog: () => catalogMap,
   };
+
+  // ---------- v3.99.0 Force Direct In-App APK Auto-Update ----------
+  (function initForceUpdater() {
+    let updShown = false;
+    let updBusy = false;
+
+    function getInstalledCode() {
+      try {
+        if (window.CodexDownloader && typeof window.CodexDownloader.getVersionCode === "function") {
+          const c = Number(window.CodexDownloader.getVersionCode());
+          if (c > 0) return c;
+        }
+      } catch {}
+      return 0; // Browser / older build
+    }
+    function getInstalledName() {
+      try {
+        if (window.CodexDownloader && typeof window.CodexDownloader.getVersionName === "function") {
+          const n = String(window.CodexDownloader.getVersionName() || "").trim();
+          if (n) return n;
+        }
+      } catch {}
+      return (typeof appVersion !== "undefined" ? appVersion : "3.99.0");
+    }
+
+    function showUpdateOverlay(u, forced) {
+      if (updShown && document.getElementById("cxg-force-upd")) return;
+      updShown = true;
+      const old = document.getElementById("cxg-force-upd");
+      if (old) old.remove();
+
+      const ov = document.createElement("div");
+      ov.id = "cxg-force-upd";
+      const curName = getInstalledName();
+      const targetUrl = u.apk_url || "https://galexy.zutech.online/downloads/Galaxy-Club.apk";
+      ov.innerHTML = `
+        <div class="cxg-upd-card">
+          <span class="cxg-upd-badge">${forced ? "⚠ REQUIRED UPDATE" : "★ NEW UPDATE"}</span>
+          <h2>Update Available!</h2>
+          <div class="cxg-upd-ver">v${curName}  →  v${u.latest_version_name || "latest"}</div>
+          <p class="cxg-upd-note">${(u.notes || "New features & bug fixes. Please update now to continue playing.").replace(/[<>&]/g, "")}</p>
+          <div class="cxg-upd-barwrap" id="cxg-upd-bw" hidden><div class="cxg-upd-bar" id="cxg-upd-bar"></div></div>
+          <div class="cxg-upd-stat" id="cxg-upd-stat"></div>
+          <button type="button" class="cxg-upd-go" id="cxg-upd-go">⬇ UPDATE NOW</button>
+          ${forced ? "" : `<button type="button" class="cxg-upd-later" id="cxg-upd-later">Later</button>`}
+        </div>
+      `;
+      document.body.append(ov);
+
+      const barWrap = ov.querySelector("#cxg-upd-bw");
+      const bar = ov.querySelector("#cxg-upd-bar");
+      const stat = ov.querySelector("#cxg-upd-stat");
+      const btn = ov.querySelector("#cxg-upd-go");
+      const later = ov.querySelector("#cxg-upd-later");
+      if (later) {
+        later.onclick = () => { ov.remove(); updShown = false; };
+      }
+
+      window.__onApkUpdateProgress = (pct, done, total) => {
+        barWrap.hidden = false;
+        bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        const mbD = (Number(done || 0) / 1048576).toFixed(1);
+        const mbT = (Number(total || 0) / 1048576).toFixed(1);
+        stat.textContent = `Downloading update... ${pct}% (${mbD} / ${mbT} MB)`;
+      };
+
+      window.__onApkUpdateDone = (ok, err) => {
+        updBusy = false;
+        if (ok) {
+          bar.style.width = "100%";
+          if (err === "PERMISSION_NEEDED") {
+            stat.textContent = "Allow 'Install unknown apps' once — installer will open automatically!";
+            btn.disabled = false;
+            btn.textContent = "⬇ INSTALL AGAIN";
+          } else {
+            stat.textContent = "Opening installer... tap UPDATE on screen!";
+            btn.disabled = false;
+            btn.textContent = "⬇ OPEN INSTALLER";
+          }
+        } else {
+          stat.style.color = "#fda4af";
+          stat.textContent = err || "Download failed. Please retry.";
+          btn.disabled = false;
+          btn.textContent = "↻ RETRY UPDATE";
+        }
+      };
+
+      btn.onclick = () => {
+        if (updBusy) return;
+        if (window.CodexDownloader && typeof window.CodexDownloader.downloadAndInstallApk === "function") {
+          updBusy = true;
+          btn.disabled = true;
+          btn.textContent = "Downloading...";
+          barWrap.hidden = false;
+          bar.style.width = "2%";
+          stat.style.color = "#bbf7d0";
+          stat.textContent = "Connecting to server...";
+          window.CodexDownloader.downloadAndInstallApk(targetUrl);
+        } else {
+          // Fallback external browser download
+          window.open(targetUrl, "_blank");
+          stat.textContent = "Download started in browser!";
+        }
+      };
+    }
+
+    async function checkForAppUpdate() {
+      const myCode = getInstalledCode();
+      if (myCode <= 0) return; // only run inside real Android APK
+      try {
+        const res = await fetch(`${API_BASE}/config?_t=${Date.now()}`, { cache: "no-store" });
+        const cfg = await res.json();
+        const u = cfg?.update;
+        if (!u) return;
+        const latest = Number(u.latest_version_code || 0);
+        const minReq = Number(u.min_version_code || 0);
+        const forced = (myCode < minReq) || (Boolean(u.force_update) && myCode < latest);
+        if (forced || myCode < latest) {
+          showUpdateOverlay(u, forced);
+        }
+      } catch {}
+    }
+
+    setTimeout(checkForAppUpdate, 1200);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkForAppUpdate();
+    });
+  })();
+
 })();

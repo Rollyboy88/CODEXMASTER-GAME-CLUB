@@ -586,3 +586,17 @@ dialog.cxg-scb-dlg::backdrop,dialog.cxg-ls-dlg::backdrop{background:rgba(4,2,12,
 .cxg-linkbox{margin-top:8px;flex-wrap:wrap;gap:8px;background:rgba(16,185,129,.1);border-color:rgba(74,222,128,.45)}
 .cxg-ref-url{display:block;font-size:11px !important;color:#86efac !important;word-break:break-all;letter-spacing:0 !important;margin-top:2px}
 .cxg-fbtn-wa{background:linear-gradient(180deg,#4ade80,#16a34a) !important;color:#052e16 !important}
+
+/* v3.99.0: Force Direct In-App APK Auto-Update Overlay */
+#cxg-force-upd{position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at 50% 25%,rgba(22,163,74,.28),rgba(4,12,24,.97) 68%);display:grid;place-items:center;padding:16px;backdrop-filter:blur(8px)}
+.cxg-upd-card{width:min(430px,94vw);background:linear-gradient(180deg,#0f2338,#081523);border:2.5px solid #facc15;border-radius:22px;padding:20px 18px;text-align:center;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.85),0 0 32px rgba(250,204,21,.32)}
+.cxg-upd-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b);color:#2c1202;font-size:11px;font-weight:900;letter-spacing:.8px}
+.cxg-upd-card h2{margin:10px 0 4px;font-size:22px;color:#fde047;font-weight:900}
+.cxg-upd-ver{font-size:13px;color:#86efac;font-weight:800;margin-bottom:8px}
+.cxg-upd-note{font-size:12.5px;color:#cbd5e1;line-height:1.45;margin:0 0 14px}
+.cxg-upd-barwrap{width:100%;height:14px;border-radius:999px;background:#040b14;border:1px solid rgba(250,204,21,.45);overflow:hidden;margin:0 0 6px}
+.cxg-upd-bar{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#4ade80,#fde047);transition:width .18s ease}
+.cxg-upd-stat{font-size:12px;color:#bbf7d0;font-weight:700;min-height:17px;margin-bottom:12px}
+.cxg-upd-go{width:100%;padding:13px 18px;border:2px solid #bbf7d0;border-radius:14px;background:linear-gradient(180deg,#4ade80,#16a34a 60%,#14532d);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(34,197,94,.45)}
+.cxg-upd-go:disabled{opacity:.65;cursor:not-allowed}
+.cxg-upd-later{margin-top:9px;background:transparent;border:0;color:#94a3b8;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline}
