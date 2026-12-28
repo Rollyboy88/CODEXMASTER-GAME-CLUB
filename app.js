@@ -1131,7 +1131,18 @@ function openReferScreen(initialTab = "earn") {
   const layout = el("div", "refer-layout");
   const nav = el("nav", "refer-nav");
   const main = el("div", "refer-main");
-  const inviteLink = `https://galexy.zutech.online/?ref=${profile?.id || "CLUB"}`;
+  let refCodeLabel = profile?.id || "CLUB";
+  let inviteLink = `https://galexy.zutech.online/?ref=${encodeURIComponent(refCodeLabel)}`;
+  if (typeof window.getGalaxyReferralInfo === "function") {
+    window.getGalaxyReferralInfo().then(info => {
+      if (info?.code) {
+        refCodeLabel = info.code;
+        inviteLink = `https://galexy.zutech.online/?ref=${encodeURIComponent(info.code)}`;
+        const ce = main.querySelector(".share-strip code");
+        if (ce) ce.textContent = inviteLink;
+      }
+    }).catch(() => {});
+  }
 
   function renderTab() {
     stopCountdown();
@@ -1162,10 +1173,25 @@ function openReferScreen(initialTab = "earn") {
       });
       copyBtn.className = "primary";
       const shareBtns = ["WhatsApp", "Facebook", "Telegram", "Instagram"].map(name => button(name, () => {
+        const text = `Join Galaxy Club & get instant bonus! Use my invite code: ${refCodeLabel} ${inviteLink}`;
+        if (window.CodexDownloader && typeof window.CodexDownloader.shareTo === "function") {
+          window.CodexDownloader.shareTo(name.toLowerCase(), text, inviteLink);
+        } else {
+          const k = name.toLowerCase();
+          const enc = encodeURIComponent;
+          let target = "";
+          if (k === "whatsapp") target = "https://wa.me/?text=" + enc(text);
+          else if (k === "telegram") target = "https://t.me/share/url?url=" + enc(inviteLink) + "&text=" + enc(text);
+          else if (k === "facebook") target = "https://www.facebook.com/sharer/sharer.php?u=" + enc(inviteLink);
+          if (target) window.open(target, "_blank");
+          else navigator.clipboard?.writeText?.(text).catch(() => {});
+        }
         wallet.freeTaskDone.invite = true;
         wallet.invites += 1;
         saveWallet();
-        statusLine.textContent = tr("Shared invite via {0}!", name);
+        statusLine.textContent = name === "Instagram"
+          ? "Invite link copied! Paste in Instagram DM/Story."
+          : tr("Shared invite via {0}!", name);
       }));
       const chestBtn = button("🧰 " + tr("Newcomer Rewards ₹25"), openNewcomerModal);
       chestBtn.className = "btn-green";
@@ -1189,6 +1215,12 @@ function openReferScreen(initialTab = "earn") {
       const tick = () => { timerLine.textContent = `${tr("The rewards end in")} 4d ${formatDuration(12 * 3600000)}`; };
       tick();
       const waBtn = button(tr("WhatsApp"), () => {
+        const text = `Join Galaxy Club & get instant bonus! Code: ${refCodeLabel} ${inviteLink}`;
+        if (window.CodexDownloader && typeof window.CodexDownloader.shareTo === "function") {
+          window.CodexDownloader.shareTo("whatsapp", text, inviteLink);
+        } else {
+          window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+        }
         wallet.freeTaskDone.invite = true;
         wallet.invites += 1;
         saveWallet();
@@ -1358,8 +1390,13 @@ function openSpinWheelModal() {
       const link = refInfo?.link || ("https://galexy.zutech.online/invite.php" + (code ? ("?ref=" + encodeURIComponent(code)) : ""));
       const shareText = `Join Galaxy Club & get free bonus! Use code ${code || "GALAXY"}: ${link}`;
       try {
-        if (navigator.share) { await navigator.share({ title: "Galaxy Club", text: shareText, url: link }); }
-        else { navigator.clipboard?.writeText?.(shareText).catch(() => {}); }
+        if (window.CodexDownloader && typeof window.CodexDownloader.shareTo === "function") {
+          window.CodexDownloader.shareTo("whatsapp", shareText, link);
+        } else if (navigator.share) {
+          await navigator.share({ title: "Galaxy Club", text: shareText, url: link });
+        } else {
+          navigator.clipboard?.writeText?.(shareText).catch(() => {});
+        }
       } catch {
         navigator.clipboard?.writeText?.(shareText).catch(() => {});
       }
@@ -1685,7 +1722,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.97.0";
+const appVersion = "3.98.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];

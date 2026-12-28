@@ -3,6 +3,8 @@ package com.galaxy.gameclub;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Bundle;
@@ -210,10 +212,16 @@ public final class MainActivity extends FlutterActivity {
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                     if (isArcade(request)) return false;
                     Uri url = request.getUrl();
-                    if (request.isForMainFrame() && request.hasGesture()
-                            && (SUPPORT_URL.equals(url) || BUILDS_URL.equals(url)
-                                || (url.getHost() != null && (PAY_HOST.equalsIgnoreCase(url.getHost()) || url.getHost().toLowerCase(Locale.ROOT).endsWith("." + PAY_HOST))))) {
-                        openInBrowser(url);
+                    if (request.isForMainFrame() && request.hasGesture() && url != null) {
+                        String host = url.getHost() == null ? "" : url.getHost().toLowerCase(Locale.ROOT);
+                        String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(Locale.ROOT);
+                        boolean allowed = SUPPORT_URL.equals(url) || BUILDS_URL.equals(url)
+                                || PAY_HOST.equals(host) || host.endsWith("." + PAY_HOST)
+                                || host.equals("wa.me") || host.endsWith(".whatsapp.com")
+                                || host.equals("t.me") || host.endsWith(".telegram.org")
+                                || host.endsWith("facebook.com") || host.endsWith("instagram.com")
+                                || scheme.equals("whatsapp") || scheme.equals("tg");
+                        if (allowed) openInBrowser(url);
                     }
                     return true;
                 }
@@ -393,6 +401,78 @@ public final class MainActivity extends FlutterActivity {
                         openInBrowser(u);
                     }
                 } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void shareTo(String platform, String text, String urlStr) {
+            final String plat = platform == null ? "" : platform.trim().toLowerCase(Locale.ROOT);
+            final String msg = (text == null ? "" : text).trim();
+            final String link = (urlStr == null ? "" : urlStr).trim();
+            final String full = link.isEmpty() ? msg : (msg.contains(link) ? msg : (msg + "\n" + link));
+            runOnUiThread(() -> {
+                try {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null && !full.isEmpty()) {
+                            cm.setPrimaryClip(ClipData.newPlainText("Galaxy Club Invite", full));
+                        }
+                    } catch (Exception ignored) {}
+
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, full);
+
+                    if ("whatsapp".equals(plat)) {
+                        try {
+                            send.setPackage("com.whatsapp");
+                            startActivity(send);
+                            return;
+                        } catch (Exception e1) {
+                            try {
+                                send.setPackage("com.whatsapp.w4b");
+                                startActivity(send);
+                                return;
+                            } catch (Exception e2) {
+                                openInBrowser(Uri.parse("https://wa.me/?text=" + Uri.encode(full)));
+                                return;
+                            }
+                        }
+                    } else if ("telegram".equals(plat)) {
+                        try {
+                            send.setPackage("org.telegram.messenger");
+                            startActivity(send);
+                            return;
+                        } catch (Exception e1) {
+                            openInBrowser(Uri.parse("https://t.me/share/url?url=" + Uri.encode(link) + "&text=" + Uri.encode(msg)));
+                            return;
+                        }
+                    } else if ("facebook".equals(plat)) {
+                        try {
+                            openInBrowser(Uri.parse("https://www.facebook.com/sharer/sharer.php?u=" + Uri.encode(link.isEmpty() ? "https://galexy.zutech.online/" : link)));
+                            return;
+                        } catch (Exception e1) {
+                            send.setPackage("com.facebook.katana");
+                            startActivity(send);
+                            return;
+                        }
+                    } else if ("instagram".equals(plat)) {
+                        try {
+                            Intent ig = getPackageManager().getLaunchIntentForPackage("com.instagram.android");
+                            if (ig != null) { startActivity(ig); return; }
+                        } catch (Exception ignored) {}
+                        startActivity(Intent.createChooser(send, "Share via Instagram"));
+                        return;
+                    }
+                    startActivity(Intent.createChooser(send, "Share Galaxy Club"));
+                } catch (Exception ignored) {
+                    try {
+                        Intent fallback = new Intent(Intent.ACTION_SEND);
+                        fallback.setType("text/plain");
+                        fallback.putExtra(Intent.EXTRA_TEXT, full);
+                        startActivity(Intent.createChooser(fallback, "Share Galaxy Club"));
+                    } catch (Exception ignored2) {}
+                }
             });
         }
 

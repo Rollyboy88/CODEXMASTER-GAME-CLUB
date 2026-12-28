@@ -1089,7 +1089,7 @@
       if (data?.ok && data.referral_code) {
         return {
           code: data.referral_code,
-          link: `https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}`,
+          link: `https://galexy.zutech.online/?ref=${encodeURIComponent(data.referral_code)}`,
           bonusReferrer: data.bonus_referrer,
           bonusReferee: data.bonus_referee,
         };
@@ -1115,7 +1115,7 @@
         <div class="cxg-codebox cxg-linkbox">
           <div style="min-width:0;flex:1">
             <small style="color:#a79bc4;display:block">YOUR DOWNLOAD & REFERRAL LINK (You +₹${data.bonus_referrer} · Friend +₹${data.bonus_referee})</small>
-            <code class="cxg-ref-url" id="cxg-ref-url">https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}</code>
+            <code class="cxg-ref-url" id="cxg-ref-url">https://galexy.zutech.online/?ref=${encodeURIComponent(data.referral_code)}</code>
           </div>
           <div style="display:flex;gap:6px;flex:none">
             <button type="button" class="cxg-fbtn" id="cxg-ref-link-copy" style="margin:0;padding:8px 10px">Copy Link</button>
@@ -1130,7 +1130,7 @@
         <div style="max-height:150px;overflow:auto;margin-top:8px">
           ${(data.invites || []).map(i => `<div class="cxg-hrow"><div><b>${i.display_name}</b> <small style="color:#a79bc4">${i.user_uid}</small></div><div class="pos">+₹${Number(i.referrer_bonus).toFixed(2)}</div></div>`).join("") || `<div style="text-align:center;color:#a79bc4;font-size:12px">Share your code to start earning!</div>`}
         </div>`;
-      const refLink = `https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}`;
+      const refLink = `https://galexy.zutech.online/?ref=${encodeURIComponent(data.referral_code)}`;
       body.querySelector("#cxg-ref-copy").onclick = () => {
         navigator.clipboard?.writeText?.(data.referral_code).catch(() => {});
         setMsg("Referral code copied: " + data.referral_code);
@@ -1142,6 +1142,11 @@
       body.querySelector("#cxg-ref-share").onclick = async () => {
         const msg = `Join Galaxy Club & get ₹${data.bonus_referee} instant bonus! My code: ${data.referral_code}\nDownload here: ${refLink}`;
         try {
+          if (window.CodexDownloader && typeof window.CodexDownloader.shareTo === "function") {
+            window.CodexDownloader.shareTo("share", msg, refLink);
+            setMsg("Opening share menu...");
+            return;
+          }
           if (navigator.share) { await navigator.share({ title: "Galaxy Club", text: msg, url: refLink }); return; }
         } catch {}
         navigator.clipboard?.writeText?.(msg).catch(() => {});
@@ -2073,11 +2078,11 @@
     dlg.querySelector("#cxg-ls-wd").onclick = () => { dlg.close(); dlg.remove(); openReferModal(); };
     dlg.querySelector("#cxg-ls-rec").onclick = () => setMsg("Tickets draw at end of round. More tickets = higher chance!");
     dlg.querySelector("#cxg-ls-copy").onclick = () => {
-      navigator.clipboard?.writeText?.("https://galexy.zutech.online/invite.php?ref=" + encodeURIComponent(refCode)).catch(() => {});
+      navigator.clipboard?.writeText?.("https://galexy.zutech.online/?ref=" + encodeURIComponent(refCode)).catch(() => {});
       setMsg("Invite link copied! Code: " + refCode);
     };
     dlg.querySelector("#cxg-ls-share").onclick = () => {
-      navigator.clipboard?.writeText?.(`Join Galaxy Club & get free bonus! Code: ${refCode} https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(refCode)}`).catch(() => {});
+      navigator.clipboard?.writeText?.(`Join Galaxy Club & get free bonus! Code: ${refCode} https://galexy.zutech.online/?ref=${encodeURIComponent(refCode)}`).catch(() => {});
       setMsg("Share message copied! Send to friends on WhatsApp.");
     };
 
