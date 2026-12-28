@@ -302,14 +302,30 @@ function openJackpot3Patti() {
     syncJp();
   }
 
-  function resolveJpRound() {
+  async function resolveJpRound() {
     phase = "reveal";
     cabinet.classList.add("is-reveal");
     centerStatus.textContent = formatTimer(0);
     betStopsRibbon.hidden = false;
     const deck = [];
     for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
-    const picked = shuffle(deck).slice(0, 3);
+    let picked = shuffle(deck).slice(0, 3);
+    const hasMyBet = Object.values(myBets).some(v => v > 0);
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("teen_patti", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
+          const cv = String(ctrl.custom_value).trim().toUpperCase();
+          const target = cv === "TRAIL" ? "SET" : cv;
+          if (["SET", "PURE", "SEQ", "COLOR", "PAIR", "HIGH"].includes(target)) {
+            for (let attempt = 0; attempt < 400; attempt++) {
+              const cand = shuffle(deck).slice(0, 3);
+              if (eval3Patti(cand) === target) { picked = cand; break; }
+            }
+          }
+        }
+      } catch {}
+    }
     picked.forEach((c, i) => {
       cardNodes[i].img.src = cardSvgPath(c.r, c.s);
       addTimer(() => {

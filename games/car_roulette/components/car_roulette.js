@@ -401,7 +401,7 @@ function openCarRouletteArena() {
     return "bmw";
   }
 
-  function startSpin() {
+  async function startSpin() {
     if (phase !== "betting") return;
     phase = "spinning";
     winBrandId = null;
@@ -409,7 +409,26 @@ function openCarRouletteArena() {
     hudPhase.textContent = tr("Spinning...");
     syncUi();
 
-    const targetBrand = pickWinnerBrand();
+    const hasMyBet = Object.values(myBets).some(v => v > 0);
+    let forcedBrand = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("car_roulette", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          const aliases = { lambo: "lamborghini", merc: "mercedes", benz: "mercedes", fer: "ferrari", por: "porsche", mah: "mahindra" };
+          const key = aliases[cv] || cv;
+          if (brandById[key]) forcedBrand = key;
+          else {
+            const match = brands.find(b => b.id.startsWith(key) || b.name.toLowerCase().includes(key));
+            if (match) forcedBrand = match.id;
+          }
+        }
+      } catch {}
+    }
+    if (!alive || phase !== "spinning") return;
+
+    const targetBrand = forcedBrand || pickWinnerBrand();
     const candidates = trackSlots.map((s, i) => (s.brand === targetBrand ? i : -1)).filter(i => i >= 0);
     const targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
     const laps = 2 + Math.floor(Math.random() * 2);

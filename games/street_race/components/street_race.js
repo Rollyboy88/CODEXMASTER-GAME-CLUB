@@ -485,10 +485,23 @@ function openStreetRace() {
     }, 1000);
   }
 
-  function launchRace() {
+  async function launchRace() {
+    if (phase !== "betting") return;
+    phase = "starting";
+    let forcedCrash = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("street_race", betActive);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const v = parseFloat(String(ctrl.custom_value).replace(/[^0-9.]/g, ""));
+          if (Number.isFinite(v) && v >= 1.0 && v <= 1000) forcedCrash = v;
+        }
+      } catch {}
+    }
+    if (!alive || phase !== "starting") return;
     phase = "running";
     const r = Math.random();
-    crashAt = r < 0.08 ? 1.03 : Math.max(1.06, Math.min(180, Math.round((0.97 / (1 - r)) * 100) / 100));
+    crashAt = forcedCrash !== null ? forcedCrash : (r < 0.08 ? 1.03 : Math.max(1.06, Math.min(180, Math.round((0.97 / (1 - r)) * 100) / 100)));
     raceStartPerf = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
     betBanner.hidden = true;
     crashBanner.hidden = true;

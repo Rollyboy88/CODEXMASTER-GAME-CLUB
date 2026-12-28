@@ -1120,15 +1120,19 @@ function openHorseRacingArena() {
     syncUiBets(true);
   }
 
-  function prepareRacePlan() {
+  function prepareRacePlan(forcedWinnerIdx = null) {
     if (racePlan.length === 6) return;
-    const weights = odds.map(o => 1 / o);
-    const wSum = weights.reduce((a, b) => a + b, 0);
-    let pickRoll = Math.random() * wSum;
-    winnerIdx = 0;
-    for (let i = 0; i < 6; i++) {
-      pickRoll -= weights[i];
-      if (pickRoll <= 0) { winnerIdx = i; break; }
+    if (forcedWinnerIdx !== null && forcedWinnerIdx >= 0 && forcedWinnerIdx < 6) {
+      winnerIdx = forcedWinnerIdx;
+    } else {
+      const weights = odds.map(o => 1 / o);
+      const wSum = weights.reduce((a, b) => a + b, 0);
+      let pickRoll = Math.random() * wSum;
+      winnerIdx = 0;
+      for (let i = 0; i < 6; i++) {
+        pickRoll -= weights[i];
+        if (pickRoll <= 0) { winnerIdx = i; break; }
+      }
     }
     const gaps = shuffle([0.022, 0.046, 0.072, 0.104, 0.136]);
     let gCursor = 0;
@@ -1141,7 +1145,7 @@ function openHorseRacingArena() {
     }));
   }
 
-  function stopBetsAndLaunchRace() {
+  async function stopBetsAndLaunchRace() {
     if (phase !== "betting") return;
     phase = "locked";
     rebetBtn.disabled = true;
@@ -1151,8 +1155,26 @@ function openHorseRacingArena() {
     phaseToast.textContent = tr("Bet Stops!");
     phaseToast.hidden = false;
     playHrSfx("bell");
-    prepareRacePlan();
     lastBets = [...myBets];
+    const hasMyBet = myBets.some(x => x > 0);
+    let forcedWinner = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("horse_racing", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          const num = parseInt(cv.replace(/[^0-9]/g, ""), 10);
+          if (num >= 1 && num <= 6) {
+            forcedWinner = num - 1;
+          } else {
+            const byName = HR_HORSES.findIndex(h => h.name.toLowerCase().includes(cv));
+            if (byName >= 0) forcedWinner = byName;
+          }
+        }
+      } catch {}
+    }
+    if (!alive || phase !== "locked") return;
+    prepareRacePlan(forcedWinner);
 
     after(() => {
       if (phase !== "locked") return;

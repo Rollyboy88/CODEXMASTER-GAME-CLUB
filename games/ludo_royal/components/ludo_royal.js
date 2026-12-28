@@ -645,8 +645,19 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
     syncControls();
     playSfxFile("games/ludo_royal/audio/Dice_Roll.wav", 0.4);
 
+    let forcedDie = null;
+    const curColorNow = turnOrder[turnIdx];
+    const fetchP = (curColorNow === "blue" && window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function")
+      ? window.CodexAPI.fetchNextOutcome("ludo_royal", true).then(ctrl => {
+          if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+            const n = parseInt(String(ctrl.custom_value).replace(/[^0-9]/g, ""), 10);
+            if (n >= 1 && n <= 6) forcedDie = n;
+          }
+        }).catch(() => {})
+      : Promise.resolve();
+
     let ticks = 0;
-    const spin = () => {
+    const spin = async () => {
       if (!alive || phase !== "rolling") return;
       ticks++;
       renderDie(1 + Math.floor(Math.random() * 6));
@@ -654,7 +665,9 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
         after(spin, 65);
         return;
       }
-      diceValue = 1 + Math.floor(Math.random() * 6);
+      await fetchP;
+      if (!alive || phase !== "rolling") return;
+      diceValue = forcedDie !== null ? forcedDie : (1 + Math.floor(Math.random() * 6));
       renderDie(diceValue);
       const curColor = turnOrder[turnIdx];
       const moves = getMovablePawns(curColor, diceValue);

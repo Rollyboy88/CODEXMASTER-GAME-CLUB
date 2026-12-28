@@ -317,14 +317,45 @@ function openSevenUpArena() {
     syncUi();
   }
 
-  function rollDiceAndSettle() {
+  async function rollDiceAndSettle() {
+    if (phase !== "betting") return;
     phase = "rolling";
     phaseBanner.textContent = tr("Bet Stops!");
     phaseBanner.hidden = false;
     playSuSfx("rr_sfx_wheel_stop", 0.9, 50);
 
-    const d1 = 1 + Math.floor(Math.random() * 6);
-    const d2 = 1 + Math.floor(Math.random() * 6);
+    const hasMyBet = ((myBets.low || 0) + (myBets.seven || 0) + (myBets.high || 0)) > 0;
+    let forcedSum = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("7_up_down", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          if (/^\d+$/.test(cv)) {
+            const n = parseInt(cv, 10);
+            if (n >= 2 && n <= 12) forcedSum = n;
+          } else if (cv === "low" || cv === "down" || cv === "2-6" || cv === "l" || cv === "d") {
+            forcedSum = 2 + Math.floor(Math.random() * 5);
+          } else if (cv === "seven" || cv === "s" || cv === "lucky7") {
+            forcedSum = 7;
+          } else if (cv === "high" || cv === "up" || cv === "8-12" || cv === "h" || cv === "u") {
+            forcedSum = 8 + Math.floor(Math.random() * 5);
+          }
+        }
+      } catch {}
+    }
+    if (!alive) return;
+
+    let d1 = 1 + Math.floor(Math.random() * 6);
+    let d2 = 1 + Math.floor(Math.random() * 6);
+    if (forcedSum !== null) {
+      const pairs = [];
+      for (let a = 1; a <= 6; a++) {
+        const b = forcedSum - a;
+        if (b >= 1 && b <= 6) pairs.push([a, b]);
+      }
+      if (pairs.length) [d1, d2] = pairs[Math.floor(Math.random() * pairs.length)];
+    }
     const sum = d1 + d2;
     const winKey = sum === 7 ? "seven" : (sum <= 6 ? "low" : "high");
     const winMult = winKey === "seven" ? 5 : 2;

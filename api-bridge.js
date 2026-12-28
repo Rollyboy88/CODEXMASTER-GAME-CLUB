@@ -111,8 +111,12 @@
           if (installed && installed !== "ok" && installed !== String(meta.zip_sha256).trim()) {
             return false;
           }
-          // Force one-time upgrade for the 4 controlled games if installed before sha tracking
-          if ((installed === "" || installed === "ok") && ["aviator", "dragon_tiger", "andar_bahar", "chicken_road"].includes(slug)) {
+          // Force one-time upgrade for controlled games if installed before sha tracking
+          if ((installed === "" || installed === "ok") && [
+            "aviator", "dragon_tiger", "andar_bahar", "chicken_road",
+            "horse_racing", "car_roulette", "roulette_vip", "7_up_down",
+            "jhandi_munda", "street_race", "crystal_mines", "cricket_star", "ludo_royal"
+          ].includes(slug)) {
             return false;
           }
         }

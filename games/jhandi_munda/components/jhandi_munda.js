@@ -487,11 +487,31 @@ function openJhandiMundaArena() {
     });
     playJmAudio("chip", 0.95, 30); syncCounters();
   }
-  function rollAndSettleRound() {
+  async function rollAndSettleRound() {
     if (phase !== "betting") return;
     phase = "rolling"; lastRoundBets = [...myBets]; syncCounters();
     betStopsBanner.hidden = false; betStopsBanner.style.animation = "none"; void betStopsBanner.offsetWidth; betStopsBanner.style.animation = "";
     playJmAudio("warn", 0.85, 50); after(() => { betStopsBanner.hidden = true; }, 1300);
+
+    let forcedJmSym = null;
+    let forcedJmCnt = 3;
+    const hasMyBet = myBets.some(x => x > 0);
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("jhandi_munda", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const parts = String(ctrl.custom_value).trim().toLowerCase().split(":");
+          const tok = parts[0].trim();
+          const mapIdx = { crown: 0, "1": 0, flower: 1, "2": 1, leaf: 2, club: 2, "3": 2, spade: 3, "4": 3, fleur: 4, diamond: 4, "5": 4, flag: 5, "6": 5 };
+          if (Object.prototype.hasOwnProperty.call(mapIdx, tok)) {
+            forcedJmSym = mapIdx[tok];
+            const c = parts[1] ? parseInt(parts[1], 10) : 3;
+            forcedJmCnt = Math.max(1, Math.min(6, Number.isFinite(c) ? c : 3));
+          }
+        }
+      } catch {}
+    }
+    if (!alive) return;
 
     after(() => {
       diceCupEl.classList.add("is-shaking");
@@ -504,7 +524,16 @@ function openJhandiMundaArena() {
       const c = getCenters();
       burstCupSparks(c.cup);
 
-      const rolled = Array.from({ length: 6 }, () => Math.floor(Math.random() * 6));
+      let rolled = Array.from({ length: 6 }, () => Math.floor(Math.random() * 6));
+      if (forcedJmSym !== null) {
+        rolled = [];
+        for (let i = 0; i < forcedJmCnt; i++) rolled.push(forcedJmSym);
+        while (rolled.length < 6) {
+          const r = Math.floor(Math.random() * 6);
+          if (r !== forcedJmSym || forcedJmCnt >= 6) rolled.push(r);
+        }
+        rolled.sort(() => Math.random() - 0.5);
+      }
       const counts = [0,0,0,0,0,0]; rolled.forEach(s => counts[s]++);
 
       rolled.forEach((symIdx, dOrder) => {

@@ -839,8 +839,9 @@ function openCricketStarArena() {
     rafId = requestAnimationFrame(stepFrame);
   }
 
-  function triggerSpin() {
-    if (!alive || !overlay.hidden || !bigWinEl.hidden) return;
+  let spinFetching = false;
+  async function triggerSpin() {
+    if (!alive || !overlay.hidden || !bigWinEl.hidden || spinFetching) return;
     if (spinning) {
       for (let c = 0; c < 5; c++) {
         if (reels[c].state === "spin") {
@@ -872,7 +873,43 @@ function openCricketStarArena() {
     marqueeLbl.textContent = freeMode ? `${tr("FREE SPINS")} ${freeSpinsLeft}/${freeSpinsTotal}` : "✦ SPINNING ✦";
     marqueeAmt.hidden = true;
 
-    pendingOutcome = buildSpinOutcome(freeMode);
+    let forcedMode = "";
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      spinFetching = true;
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("cricket_star", !freeMode);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
+          forcedMode = String(ctrl.custom_value).trim().toLowerCase();
+        }
+      } catch {}
+      spinFetching = false;
+    }
+    if (!alive) return;
+
+    let chosen = buildSpinOutcome(freeMode);
+    if (forcedMode === "lose") {
+      for (let i = 0; i < 40 && (chosen.totalWin > 0 || chosen.triggeredFree); i++) {
+        chosen = buildSpinOutcome(freeMode);
+      }
+    } else if (forcedMode === "win") {
+      for (let i = 0; i < 40 && chosen.totalWin <= 0; i++) {
+        chosen = buildSpinOutcome(freeMode);
+      }
+    } else if (forcedMode === "big") {
+      let best = chosen;
+      for (let i = 0; i < 60; i++) {
+        const cand = buildSpinOutcome(freeMode);
+        if (cand.totalWin > best.totalWin) best = cand;
+        if (best.totalWin >= Math.max(cost * 5, 50)) break;
+      }
+      chosen = best;
+    } else if (forcedMode === "free") {
+      const g = chosen.grid.map(col => [...col]);
+      g[0][1] = "trophy"; g[1][1] = "trophy"; g[2][1] = "trophy";
+      const ev = csEvaluateWays(g, chosen.multGrid, currentDenom(), baseTotalBet(), freeMode, fireballPot);
+      chosen = { grid: g, multGrid: chosen.multGrid, goldenCol: chosen.goldenCol, ...ev };
+    }
+    pendingOutcome = chosen;
     spinning = true;
     lastTickSoundAt = performance.now();
     playCsSfx("spin_start", 0.95, 50);

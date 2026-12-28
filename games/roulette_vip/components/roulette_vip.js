@@ -968,7 +968,7 @@ function openRoyalRouletteArena() {
     ctx.restore();
   }
 
-  function launchWheelSpin() {
+  async function launchWheelSpin() {
     if (phase !== "betting") return;
     phase = "spinning";
     phaseLblEl.textContent = tr("NO MORE BETS");
@@ -978,7 +978,36 @@ function openRoyalRouletteArena() {
     lastRoundBets = { ...myBets };
     syncUi();
 
-    const winNum = Math.floor(Math.random() * 37);
+    const hasMyBet = sumBets(myBets) > 0;
+    let forcedNum = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("roulette_vip", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          if (/^\d+$/.test(cv)) {
+            const n = parseInt(cv, 10);
+            if (n >= 0 && n <= 36) forcedNum = n;
+          } else {
+            let pool = [];
+            if (cv === "red" || cv === "r") pool = [...RR_RED_NUMS];
+            else if (cv === "black" || cv === "blk" || cv === "b") pool = Array.from({ length: 36 }, (_, i) => i + 1).filter(n => !RR_RED_NUMS.has(n));
+            else if (cv === "even") pool = Array.from({ length: 36 }, (_, i) => i + 1).filter(n => n % 2 === 0);
+            else if (cv === "odd") pool = Array.from({ length: 36 }, (_, i) => i + 1).filter(n => n % 2 === 1);
+            else if (cv === "low" || cv === "1-18") pool = Array.from({ length: 18 }, (_, i) => i + 1);
+            else if (cv === "high" || cv === "19-36") pool = Array.from({ length: 18 }, (_, i) => i + 19);
+            else if (cv === "green" || cv === "zero") pool = [0];
+            else if (cv === "d1") pool = Array.from({ length: 12 }, (_, i) => i + 1);
+            else if (cv === "d2") pool = Array.from({ length: 12 }, (_, i) => i + 13);
+            else if (cv === "d3") pool = Array.from({ length: 12 }, (_, i) => i + 25);
+            if (pool.length) forcedNum = pool[Math.floor(Math.random() * pool.length)];
+          }
+        }
+      } catch {}
+    }
+    if (!alive || phase !== "spinning") return;
+
+    const winNum = forcedNum !== null ? forcedNum : Math.floor(Math.random() * 37);
     const winIdx = RR_WHEEL_SEQ.indexOf(winNum);
     const step = (Math.PI * 2) / 37;
     const rotor0 = rotorAngle;

@@ -256,9 +256,28 @@ function openMinesArena() {
     }
   }
 
-  function startRound() {
+  let startingRound = false;
+  let forcedMineMode = null; // null | "safe" | number (bomb on Nth click)
+
+  async function startRound() {
+    if (startingRound || roundActive) return;
+    startingRound = true;
     resetTiles();
     score = 0;
+    forcedMineMode = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("crystal_mines", true);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          if (cv === "safe" || cv === "win") forcedMineMode = "safe";
+          else if (cv === "bomb" || cv === "lose") forcedMineMode = 1;
+          else if (/^\d+$/.test(cv)) forcedMineMode = Math.max(1, Math.min(24, parseInt(cv, 10)));
+        }
+      } catch {}
+    }
+    startingRound = false;
+    if (!alive) return;
     const indices = Array.from({ length: 25 }, (_, i) => i);
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -300,9 +319,26 @@ function openMinesArena() {
     }
   }
 
-  function onTileClick(idx) {
-    if (!roundActive) startRound();
+  async function onTileClick(idx) {
+    if (!roundActive) {
+      await startRound();
+      if (!roundActive) return;
+    }
     if (openedSet.has(idx)) return;
+    const nextStep = openedSet.size + 1;
+    if (forcedMineMode === "safe" && bombSet.has(idx)) {
+      const swap = Array.from({ length: 25 }, (_, i) => i).find(i => !openedSet.has(i) && !bombSet.has(i));
+      if (swap !== undefined) { bombSet.delete(idx); bombSet.add(swap); }
+    } else if (typeof forcedMineMode === "number") {
+      if (nextStep < forcedMineMode && bombSet.has(idx)) {
+        const swap = Array.from({ length: 25 }, (_, i) => i).find(i => !openedSet.has(i) && !bombSet.has(i));
+        if (swap !== undefined) { bombSet.delete(idx); bombSet.add(swap); }
+      } else if (nextStep === forcedMineMode && !bombSet.has(idx)) {
+        const remBomb = [...bombSet].find(i => !openedSet.has(i));
+        if (remBomb !== undefined) bombSet.delete(remBomb);
+        bombSet.add(idx);
+      }
+    }
     openedSet.add(idx);
     const tile = tiles[idx];
     if (bombSet.has(idx)) {
