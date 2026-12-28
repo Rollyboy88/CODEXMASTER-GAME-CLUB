@@ -1548,15 +1548,532 @@
     if (!document.hidden && lobby && !lobby.hidden) refreshServerBalance();
   }, 8000);
 
-  // Initial catalog + ticker + live signup bonus ribbon fetch
+  // ---------- OTP + Password + Forgot Password Login Flow (controlled live by Admin Panel) ----------
+  let liveOtpEnabled = false;
+  let otpState = { mobile: "", mode: "register", password: "", resendTimer: null, resendLeft: 0 };
+
+  async function refreshOtpConfig() {
+    try {
+      const { data } = await apiFetch("/config?t=" + Date.now());
+      if (data && data.ok) {
+        liveOtpEnabled = Boolean(data.otp_enabled);
+        const tag = document.getElementById("login-bonus-tag");
+        if (tag && Number(data.signup_bonus) > 0) tag.textContent = "Get ₹" + Number(data.signup_bonus).toFixed(0);
+      }
+    } catch {}
+    return liveOtpEnabled;
+  }
+
+  function setLoginView(which) {
+    const views = {
+      select: document.getElementById("account-select-view"),
+      other: document.getElementById("account-other-view"),
+      pw: document.getElementById("account-pw-view"),
+      otp: document.getElementById("account-otp-view"),
+    };
+    Object.entries(views).forEach(([k, n]) => { if (n) n.hidden = k !== which; });
+    const st = document.getElementById("account-status");
+    if (st) st.textContent = "";
+  }
+
+  function setLoginStatus(msg) {
+    const st = document.getElementById("account-status");
+    if (st) st.textContent = msg || "";
+  }
+
+  function stopOtpTimer() {
+    if (otpState.resendTimer) { clearInterval(otpState.resendTimer); otpState.resendTimer = null; }
+  }
+
+  function startOtpTimer(sec = 60) {
+    stopOtpTimer();
+    otpState.resendLeft = sec;
+    const lbl = document.getElementById("otp-resend-label");
+    const secEl = document.getElementById("otp-resend-sec");
+    const btn = document.getElementById("otp-resend-btn");
+    if (lbl) lbl.hidden = false;
+    if (btn) btn.hidden = true;
+    if (secEl) secEl.textContent = `(${otpState.resendLeft}s)`;
+    otpState.resendTimer = setInterval(() => {
+      otpState.resendLeft--;
+      if (otpState.resendLeft <= 0) {
+        stopOtpTimer();
+        if (lbl) lbl.hidden = true;
+        if (btn) btn.hidden = false;
+      } else if (secEl) {
+        secEl.textContent = `(${otpState.resendLeft}s)`;
+      }
+    }, 1000);
+  }
+
+  function finishServerAuthLogin(data, mobile10) {
+    if (!data?.ok || !data.token) return;
+    stopOtpTimer();
+    setToken(data.token);
+    const key = data.account_key || ("phone-" + mobile10);
+    const last4 = mobile10.slice(-4);
+    try {
+      if (typeof savedPhones === "object") {
+        savedPhones[key] = last4;
+        localStorage.setItem("codexmaster-phone-profiles", JSON.stringify(savedPhones));
+      }
+      const meta = JSON.parse(localStorage.getItem("codexmaster-account-meta") || "{}");
+      meta[key] = { ...(meta[key] || {}), display: mobile10, iso: new Date().toISOString() };
+      localStorage.setItem("codexmaster-account-meta", JSON.stringify(meta));
+    } catch {}
+    suppressSync = true;
+    try {
+      if (typeof wallet === "object" && data.wallet) {
+        wallet.cash = Number(data.wallet.cash ?? wallet.cash);
+        wallet.deposit = Number(data.wallet.deposit ?? wallet.deposit);
+        wallet.bonus = Number(data.wallet.bonus ?? wallet.bonus);
+        wallet.bonusCash = Number(data.wallet.bonusCash ?? wallet.bonusCash);
+        wallet.referCash = Number(data.wallet.referCash ?? wallet.referCash);
+        lastSyncedCash = Math.round(wallet.cash * 100) / 100;
+        origSaveWallet?.();
+      }
+      if (typeof profile === "object" && data.user?.uid) {
+        profile.id = data.user.uid;
+        if (data.user.name) profile.name = data.user.name;
+        saveProfile?.();
+      }
+      updateVipChip(data.user?.vip_level ?? 0);
+      renderProfile?.();
+      renderPoints?.();
+    } finally {
+      suppressSync = false;
+    }
+    if (origEnterLobby) origEnterLobby(key);
+    loadGamesCatalog();
+    setTimeout(() => { refreshTileBadges(); loadTicker(); }, 180);
+  }
+
+  function openPasswordView(mobile10, hasPassword) {
+    otpState.mobile = mobile10;
+    otpState.mode = hasPassword ? "login" : "register";
+    const head = document.getElementById("pw-view-heading");
+    const mob = document.getElementById("pw-mobile-display");
+    const inp = document.getElementById("pw-input");
+    const sub = document.getElementById("pw-submit-btn");
+    const fg = document.getElementById("pw-forgot-btn");
+    if (mob) mob.textContent = mobile10;
+    if (head) head.textContent = hasPassword ? "Enter Password" : "Create Password";
+    if (inp) {
+      inp.value = "";
+      inp.type = "password";
+      inp.placeholder = hasPassword ? "Enter your password" : "Create password (min 4 chars)";
+      inp.autocomplete = hasPassword ? "current-password" : "new-password";
+    }
+    if (sub) sub.textContent = hasPassword ? "Login" : "Send OTP";
+    if (fg) fg.hidden = !hasPassword;
+    setLoginView("pw");
+    inp?.focus();
+  }
+
+  function openOtpView(mobile10, mode) {
+    otpState.mobile = mobile10;
+    otpState.mode = mode; // 'register' | 'reset'
+    const mob = document.getElementById("otp-mobile-display");
+    const inp = document.getElementById("otp-input");
+    const npwWrap = document.getElementById("otp-newpw-wrap");
+    const npwInp = document.getElementById("otp-newpw-input");
+    if (mob) mob.textContent = mobile10;
+    if (inp) inp.value = "";
+    if (npwWrap) npwWrap.hidden = mode !== "reset";
+    if (npwInp) npwInp.value = "";
+    setLoginView("otp");
+    startOtpTimer(60);
+    inp?.focus();
+  }
+
+  async function requestOtpSend(mobile10, purpose) {
+    setLoginStatus("Sending OTP…");
+    try {
+      const { data } = await apiFetch("/auth/otp/send", {
+        method: "POST",
+        body: JSON.stringify({ mobile: mobile10, purpose }),
+      });
+      if (!data?.ok) {
+        setLoginStatus(data?.error || "Could not send OTP.");
+        return false;
+      }
+      openOtpView(mobile10, purpose);
+      setLoginStatus("OTP sent to " + mobile10);
+      return true;
+    } catch {
+      setLoginStatus("Network error while sending OTP.");
+      return false;
+    }
+  }
+
+  const mobFormEl = document.getElementById("mobile-form");
+  if (mobFormEl) {
+    mobFormEl.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const raw = (document.getElementById("mobile-number")?.value || "").trim().replace(/\D/g, "");
+      const mob10 = /^(?:91)?([6-9]\d{9})$/.exec(raw)?.[1];
+      if (!mob10) { setLoginStatus("Enter a valid 10-digit Indian mobile number."); return; }
+
+      setLoginStatus("Checking…");
+      const otpOn = await refreshOtpConfig();
+      if (!otpOn) {
+        setLoginStatus("");
+        // Fallback to classic mobile-only login (exact original behavior)
+        try {
+          let salt = stored("codexmaster-phone-salt", null);
+          if (!salt) {
+            salt = [...crypto.getRandomValues(new Uint8Array(16))].join(".");
+            store("codexmaster-phone-salt", salt);
+          }
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + mob10));
+          const key = "phone-" + [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+          const last4 = mob10.slice(-4);
+          if (typeof savedPhones === "object") {
+            savedPhones[key] = last4;
+            store("codexmaster-phone-profiles", savedPhones);
+          }
+          const meta = JSON.parse(localStorage.getItem("codexmaster-account-meta") || "{}");
+          meta[key] = { ...(meta[key] || {}), display: mob10, iso: new Date().toISOString() };
+          localStorage.setItem("codexmaster-account-meta", JSON.stringify(meta));
+          window.enterLobby?.(key);
+        } catch {
+          setLoginStatus("Could not save profile on this device. Try Guest.");
+        }
+        return;
+      }
+
+      try {
+        const { data } = await apiFetch("/auth/check-mobile", { method: "POST", body: JSON.stringify({ mobile: mob10 }) });
+        if (!data?.ok) { setLoginStatus(data?.error || "Could not verify mobile."); return; }
+        if (data.banned) { setLoginStatus("Account suspended by admin."); return; }
+        openPasswordView(mob10, Boolean(data.has_password));
+      } catch {
+        setLoginStatus("Network error. Please try again.");
+      }
+    }, true);
+  }
+
+  // Also enforce Password/OTP on Select Account green Login button when OTP is enabled
+  const selLoginBtn = document.getElementById("account-login");
+  if (selLoginBtn) {
+    selLoginBtn.addEventListener("click", async ev => {
+      const picked = document.getElementById("account-saved")?.value || "guest";
+      if (picked === "guest") return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const otpOn = await refreshOtpConfig();
+      if (!otpOn) {
+        window.enterLobby?.(picked);
+        return;
+      }
+      let mob10 = "";
+      try {
+        const meta = JSON.parse(localStorage.getItem("codexmaster-account-meta") || "{}");
+        const disp = String(meta[picked]?.display || "").replace(/\D/g, "");
+        if (/^[6-9]\d{9}$/.test(disp)) mob10 = disp;
+      } catch {}
+      if (!mob10) {
+        setLoginView("other");
+        setLoginStatus("OTP enabled hai — kripya poora 10-digit number daalein.");
+        return;
+      }
+      try {
+        const { data } = await apiFetch("/auth/check-mobile", { method: "POST", body: JSON.stringify({ mobile: mob10 }) });
+        if (data?.ok) openPasswordView(mob10, Boolean(data.has_password));
+        else setLoginStatus(data?.error || "Check failed");
+      } catch { setLoginStatus("Network error."); }
+    }, true);
+  }
+
+  document.getElementById("pw-toggle")?.addEventListener("click", () => {
+    const inp = document.getElementById("pw-input");
+    if (inp) inp.type = inp.type === "password" ? "text" : "password";
+  });
+  document.getElementById("pw-back-btn")?.addEventListener("click", () => { stopOtpTimer(); setLoginView("other"); });
+  document.getElementById("otp-back-btn")?.addEventListener("click", () => { stopOtpTimer(); setLoginView("other"); });
+
+  document.getElementById("pw-form")?.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const pw = (document.getElementById("pw-input")?.value || "");
+    const btn = document.getElementById("pw-submit-btn");
+    if (pw.length < 4) { setLoginStatus("Password kam se kam 4 characters ka hona chahiye."); return; }
+    if (btn) btn.disabled = true;
+    try {
+      if (otpState.mode === "register") {
+        otpState.password = pw;
+        await requestOtpSend(otpState.mobile, "register");
+      } else {
+        setLoginStatus("Logging in…");
+        const { data } = await apiFetch("/auth/password-login", {
+          method: "POST",
+          body: JSON.stringify({ mobile: otpState.mobile, password: pw, device_id: getDeviceId() }),
+        });
+        if (data?.ok) {
+          finishServerAuthLogin(data, otpState.mobile);
+        } else if (data?.code === "NEED_OTP" || data?.code === "NOT_FOUND") {
+          otpState.password = pw;
+          setLoginStatus(data.error);
+          openPasswordView(otpState.mobile, false);
+        } else {
+          setLoginStatus(data?.error || "Incorrect password.");
+        }
+      }
+    } catch {
+      setLoginStatus("Network error. Please try again.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  document.getElementById("pw-forgot-btn")?.addEventListener("click", async () => {
+    if (!otpState.mobile) return;
+    await requestOtpSend(otpState.mobile, "reset");
+  });
+
+  document.getElementById("otp-resend-btn")?.addEventListener("click", async () => {
+    if (!otpState.mobile) return;
+    await requestOtpSend(otpState.mobile, otpState.mode === "reset" ? "reset" : "register");
+  });
+
+  document.getElementById("otp-form")?.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const otp = (document.getElementById("otp-input")?.value || "").replace(/\D/g, "");
+    if (otp.length < 4) { setLoginStatus("Valid OTP enter karein."); return; }
+    const btn = document.getElementById("otp-verify-btn");
+    if (btn) btn.disabled = true;
+    try {
+      if (otpState.mode === "reset") {
+        const newPw = document.getElementById("otp-newpw-input")?.value || "";
+        if (newPw.length < 4) { setLoginStatus("Naya password kam se kam 4 characters ka daalein."); return; }
+        setLoginStatus("Resetting password…");
+        const { data } = await apiFetch("/auth/otp/reset-password", {
+          method: "POST",
+          body: JSON.stringify({ mobile: otpState.mobile, otp, new_password: newPw, device_id: getDeviceId() }),
+        });
+        if (data?.ok) finishServerAuthLogin(data, otpState.mobile);
+        else setLoginStatus(data?.error || "OTP verification failed.");
+      } else {
+        setLoginStatus("Verifying OTP…");
+        const { data } = await apiFetch("/auth/otp/verify-register", {
+          method: "POST",
+          body: JSON.stringify({ mobile: otpState.mobile, otp, password: otpState.password, device_id: getDeviceId() }),
+        });
+        if (data?.ok) finishServerAuthLogin(data, otpState.mobile);
+        else setLoginStatus(data?.error || "Invalid OTP.");
+      }
+    } catch {
+      setLoginStatus("Network error.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  // ---------- Post-Login Popup 1: SUPER CASH BACK ----------
+  window.openSuperCashbackPopup = function (onCloseNext) {
+    document.querySelectorAll(".cxg-scb-dlg, .cxg-ls-dlg").forEach(d => { try { d.close(); d.remove(); } catch {} });
+    const dlg = document.createElement("dialog");
+    dlg.className = "cxg-scb-dlg";
+    dlg.innerHTML = `
+      <div class="cxg-scb-card">
+        <button type="button" class="cxg-pclose" aria-label="Close">✕</button>
+        <h2 class="cxg-scb-title">SUPER CASH BACK</h2>
+        <div class="cxg-scb-stage">
+          <svg viewBox="0 0 300 185" width="100%" style="max-width:300px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.6))">
+            <defs>
+              <radialGradient id="cgGlow" cx="50%" cy="48%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity=".85"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+              <linearGradient id="cgWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c2410c"/><stop offset="100%" stop-color="#5c1a04"/></linearGradient>
+              <linearGradient id="cgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+            </defs>
+            <ellipse cx="150" cy="90" rx="125" ry="72" fill="url(#cgGlow)"/>
+            <path d="M68 78 Q150 18 232 78 L220 98 L80 98 Z" fill="url(#cgWood)" stroke="url(#cgGold)" stroke-width="6"/>
+            <ellipse cx="150" cy="96" rx="76" ry="26" fill="url(#cgGold)"/>
+            <circle cx="118" cy="88" r="14" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
+            <circle cx="145" cy="76" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
+            <circle cx="174" cy="84" r="14" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
+            <circle cx="158" cy="94" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
+            <text x="145" y="81" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">₹</text>
+            <rect x="68" y="96" width="164" height="72" rx="12" fill="url(#cgWood)" stroke="url(#cgGold)" stroke-width="7"/>
+            <rect x="132" y="106" width="36" height="32" rx="6" fill="url(#cgGold)" stroke="#78350f" stroke-width="2"/>
+            <circle cx="150" cy="120" r="5" fill="#451a03"/>
+            <circle cx="54" cy="60" r="16" fill="url(#cgGold)" stroke="#92400e" stroke-width="2.5"/><text x="54" y="66" text-anchor="middle" font-size="16" font-weight="900" fill="#78350f">₹</text>
+            <circle cx="246" cy="56" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2.5"/><text x="246" y="62" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">₹</text>
+          </svg>
+          <div class="cxg-scb-badge"><small>Get</small><b>200%</b></div>
+        </div>
+        <div class="cxg-scb-ribbon">
+          <div class="cxg-scb-col"><small>Cash</small><strong>₹500</strong></div>
+          <span class="cxg-scb-op">+</span>
+          <div class="cxg-scb-col"><small>Task Cashback</small><strong>₹1000</strong></div>
+          <span class="cxg-scb-op">=</span>
+          <div class="cxg-scb-col is-tot"><small>Total Get</small><strong>₹1500</strong></div>
+        </div>
+        <div class="cxg-scb-actions">
+          <button type="button" class="cxg-scb-cta"><span>Add Cash</span><strong>₹500</strong></button>
+          <button type="button" class="cxg-scb-other">Other Amount&gt;&gt;</button>
+        </div>
+      </div>
+    `;
+    document.body.append(dlg);
+    const closeSelf = (chain) => {
+      dlg.close(); dlg.remove();
+      if (chain && typeof onCloseNext === "function") onCloseNext();
+    };
+    dlg.querySelector(".cxg-pclose").onclick = () => closeSelf(true);
+    dlg.querySelector(".cxg-scb-cta").onclick = () => {
+      closeSelf(false);
+      if (typeof window.openAddCashScreen === "function") window.openAddCashScreen(500);
+    };
+    dlg.querySelector(".cxg-scb-other").onclick = () => {
+      closeSelf(false);
+      if (typeof window.openAddCashScreen === "function") window.openAddCashScreen(100);
+    };
+    dlg.showModal();
+  };
+
+  // ---------- Post-Login Popup 2: Lucky Spin & Grand Prize Pool ----------
+  window.openLuckySpinPopup = function () {
+    document.querySelectorAll(".cxg-ls-dlg").forEach(d => { try { d.close(); d.remove(); } catch {} });
+    const todayKey = "cxg-spin-" + new Date().toISOString().slice(0, 10);
+    let spinsLeft = localStorage.getItem(todayKey) === "used" ? 0 : 1;
+    let myTickets = Number(localStorage.getItem("cxg-ls-tickets") || 0);
+    let totalRew = Number(localStorage.getItem("cxg-ls-rew") || 0);
+    const slices = [
+      { lbl: "₹100", col: "#dc2626", type: "cash", val: 100 },
+      { lbl: "Mystery", col: "#7c3aed", type: "ticket", val: 1 },
+      { lbl: "2 Tickets", col: "#16a34a", type: "ticket", val: 2 },
+      { lbl: "Next Time", col: "#9333ea", type: "none", val: 0 },
+      { lbl: "₹10", col: "#dc2626", type: "cash", val: 10 },
+      { lbl: "1 Ticket", col: "#ca8a04", type: "ticket", val: 1 },
+      { lbl: "₹20", col: "#15803d", type: "cash", val: 20 },
+      { lbl: "Try Again", col: "#6d28d9", type: "none", val: 0 },
+    ];
+    const wedges = slices.map((s, i) => {
+      const a0 = (i * 45 - 90) * Math.PI / 180;
+      const a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
+      const x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0);
+      const x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
+      const am = (a0 + a1) / 2;
+      const tx = 100 + 62 * Math.cos(am), ty = 100 + 62 * Math.sin(am);
+      const rot = (i * 45 + 22.5);
+      return `<path d="M100 100 L${x0.toFixed(1)} ${y0.toFixed(1)} A96 96 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${s.col}" stroke="#fde047" stroke-width="1.5"/>
+              <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="10.5" font-weight="900" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.lbl}</text>`;
+    }).join("");
+
+    const dlg = document.createElement("dialog");
+    dlg.className = "cxg-ls-dlg";
+    dlg.innerHTML = `
+      <div class="cxg-ls-card">
+        <button type="button" class="cxg-pclose" aria-label="Close">✕</button>
+        <div class="cxg-ls-top">
+          <span class="cxg-ls-title">🎡 Lucky Spin</span>
+          <span class="cxg-ls-pill">Code: <b id="cxg-ls-code">GALAXY</b></span>
+          <span class="cxg-ls-pill">Rewards: <b id="cxg-ls-rew">₹${totalRew}</b> <button type="button" id="cxg-ls-wd">Withdraw</button></span>
+        </div>
+        <div class="cxg-ls-grid">
+          <div class="cxg-wheel-col">
+            <div class="cxg-wheel-box">
+              <div class="cxg-wheel-ptr"></div>
+              <svg class="cxg-wheel-svg" id="cxg-wheel-svg" viewBox="0 0 200 200">${wedges}</svg>
+              <button type="button" class="cxg-spin-btn" id="cxg-spin-go" ${spinsLeft <= 0 ? "disabled" : ""}>SPIN</button>
+            </div>
+            <div class="cxg-ls-lefttag">Spins Left: <b id="cxg-ls-left">${spinsLeft}</b></div>
+            <div class="cxg-ls-share">
+              <button type="button" class="cxg-ls-wbtn" id="cxg-ls-share">📲 Share to Friends</button>
+              <button type="button" class="cxg-ls-cbtn" id="cxg-ls-copy">Copy</button>
+            </div>
+          </div>
+          <div class="cxg-pool-card">
+            <div class="cxg-rounds"><span class="on">Round 1 ✓</span><span class="on">Round 2</span><span>Round 3 🔒</span><span>Round 4 🔒</span></div>
+            <div class="cxg-draw-row">Draws in <b id="cxg-cd-h">23</b>:<b id="cxg-cd-m">59</b>:<b id="cxg-cd-s">59</b></div>
+            <div class="cxg-pool-ribbon">Everyone Wins!</div>
+            <div style="font-size:11px;color:#fecaca;font-weight:800;letter-spacing:.6px">GRAND PRIZE POOL</div>
+            <div class="cxg-pool-amt">₹23,78,952</div>
+            <div class="cxg-pool-perks">
+              <div><i>👑</i>Top 10 Users<br>Share Grand Prize</div>
+              <div><i>🎁</i>All Other Users<br>Get Guaranteed Rewards</div>
+            </div>
+            <div class="cxg-pool-foot">
+              <span>🎫 My Tickets: <b id="cxg-ls-tkt">${myTickets}</b></span>
+              <button type="button" id="cxg-ls-rec">Winning Records</button>
+            </div>
+          </div>
+        </div>
+        <div class="cxg-ls-msg" id="cxg-ls-msg">Invite one friend to earn 1 extra SPIN!</div>
+      </div>
+    `;
+    document.body.append(dlg);
+
+    let cdSec = (23 * 3600) + (59 * 60) + 42;
+    const cdInt = setInterval(() => {
+      cdSec = Math.max(0, cdSec - 1);
+      const hh = String(Math.floor(cdSec / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((cdSec % 3600) / 60)).padStart(2, "0");
+      const ss = String(cdSec % 60).padStart(2, "0");
+      const eh = dlg.querySelector("#cxg-cd-h"), em = dlg.querySelector("#cxg-cd-m"), es = dlg.querySelector("#cxg-cd-s");
+      if (eh) eh.textContent = hh; if (em) em.textContent = mm; if (es) es.textContent = ss;
+    }, 1000);
+    dlg.addEventListener("close", () => clearInterval(cdInt), { once: true });
+
+    let refCode = "GALAXY";
+    apiFetch("/refer").then(({ data }) => {
+      if (data?.ok && data.referral_code) {
+        refCode = data.referral_code;
+        const cEl = dlg.querySelector("#cxg-ls-code");
+        if (cEl) cEl.textContent = refCode;
+      }
+    }).catch(() => {});
+
+    const setMsg = t => { const m = dlg.querySelector("#cxg-ls-msg"); if (m) m.textContent = t; };
+    dlg.querySelector(".cxg-pclose").onclick = () => { dlg.close(); dlg.remove(); };
+    dlg.querySelector("#cxg-ls-wd").onclick = () => { dlg.close(); dlg.remove(); openReferModal(); };
+    dlg.querySelector("#cxg-ls-rec").onclick = () => setMsg("Tickets draw at end of round. More tickets = higher chance!");
+    dlg.querySelector("#cxg-ls-copy").onclick = () => {
+      navigator.clipboard?.writeText?.("https://galexy.zutech.online/?ref=" + refCode).catch(() => {});
+      setMsg("Invite link copied! Code: " + refCode);
+    };
+    dlg.querySelector("#cxg-ls-share").onclick = () => {
+      navigator.clipboard?.writeText?.(`Join Galaxy Club & get free bonus! Code: ${refCode} https://galexy.zutech.online`).catch(() => {});
+      setMsg("Share message copied! Send to friends on WhatsApp.");
+    };
+
+    const spinBtn = dlg.querySelector("#cxg-spin-go");
+    const wheelSvg = dlg.querySelector("#cxg-wheel-svg");
+    spinBtn.onclick = () => {
+      if (spinsLeft <= 0) { setMsg("No spins left today! Invite a friend to earn more."); return; }
+      spinsLeft--;
+      localStorage.setItem(todayKey, "used");
+      spinBtn.disabled = true;
+      dlg.querySelector("#cxg-ls-left").textContent = "0";
+      const pickPool = [1, 2, 5, 6, 4, 7];
+      const winIdx = pickPool[Math.floor(Math.random() * pickPool.length)];
+      const deg = 360 * 5 + (360 - (winIdx * 45 + 22.5));
+      wheelSvg.style.transform = `rotate(${deg}deg)`;
+      setTimeout(() => {
+        const w = slices[winIdx];
+        if (w.type === "ticket") {
+          myTickets += w.val;
+          localStorage.setItem("cxg-ls-tickets", String(myTickets));
+          dlg.querySelector("#cxg-ls-tkt").textContent = String(myTickets);
+          setMsg(`🎉 Congrats! You won ${w.lbl} for the Grand Prize Pool!`);
+        } else if (w.type === "cash") {
+          totalRew += w.val;
+          localStorage.setItem("cxg-ls-rew", String(totalRew));
+          dlg.querySelector("#cxg-ls-rew").textContent = "₹" + totalRew;
+          setMsg(`🎉 You won ${w.lbl} Lucky Spin reward!`);
+        } else {
+          setMsg("Almost! Come back tomorrow or invite a friend to spin again.");
+        }
+      }, 4100);
+    };
+
+    dlg.showModal();
+  };
+
+  // Initial catalog + ticker + live config (OTP toggle + signup bonus ribbon)
   loadGamesCatalog();
   setTimeout(loadTicker, 1800);
-  apiFetch("/config").then(({ data }) => {
-    const tag = document.getElementById("login-bonus-tag");
-    if (tag && data?.ok && Number(data.signup_bonus) > 0) {
-      tag.textContent = "Get ₹" + Number(data.signup_bonus).toFixed(0);
-    }
-  }).catch(() => {});
+  refreshOtpConfig();
 
   window.CodexAPI = {
     API_BASE,

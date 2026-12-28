@@ -125,6 +125,47 @@
         </button>
         <button id="account-back" class="login-back-link" type="button">&laquo;<span data-i18n="Select Account">Select Account</span></button>
       </div>
+      <div id="account-pw-view" class="account-view" hidden>
+        <h2 id="pw-view-title" class="account-head-title is-mobile">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span id="pw-view-heading">Enter Password</span>
+        </h2>
+        <div class="otp-sendto">Mobile: <strong id="pw-mobile-display"></strong></div>
+        <form id="pw-form" class="mobile-login-box" novalidate>
+          <div class="mobile-input-wrap pw-wrap">
+            <span class="shield-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" fill="#1cc926"/><path d="M8.5 12.2l2.3 2.4 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <input id="pw-input" type="password" autocomplete="current-password" placeholder="Enter password" required>
+            <button id="pw-toggle" class="mobile-clear-btn" type="button" aria-label="Show password">👁</button>
+          </div>
+          <button id="pw-submit-btn" class="btn-login-green" type="submit">Login</button>
+        </form>
+        <button id="pw-forgot-btn" class="login-forgot-link" type="button">Forgot Password?</button>
+        <button id="pw-back-btn" class="login-back-link" type="button">&laquo;Back &amp; Change Mobile</button>
+      </div>
+      <div id="account-otp-view" class="account-view" hidden>
+        <h2 class="account-head-title is-mobile">Verify with OTP</h2>
+        <div class="otp-sendto">Send to <strong id="otp-mobile-display"></strong></div>
+        <form id="otp-form" class="mobile-login-box" novalidate>
+          <div class="mobile-input-wrap otp-wrap">
+            <span class="shield-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" fill="#1cc926"/><path d="M8.5 12.2l2.3 2.4 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <input id="otp-input" type="tel" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Enter your OTP" required>
+          </div>
+          <div id="otp-newpw-wrap" class="mobile-input-wrap otp-wrap" hidden>
+            <span class="shield-badge" aria-hidden="true">🔑</span>
+            <input id="otp-newpw-input" type="password" placeholder="Enter new password (min 4)">
+          </div>
+          <div class="otp-resend-row">
+            <span id="otp-resend-label">Resend OTP in <b id="otp-resend-sec">(59s)</b></span>
+            <button id="otp-resend-btn" class="otp-resend-btn" type="button" hidden>Resend OTP</button>
+          </div>
+          <button id="otp-verify-btn" class="btn-login-green" type="submit">Verify</button>
+        </form>
+        <button id="otp-back-btn" class="login-back-link" type="button">&laquo;Back &amp; Change Mobile</button>
+      </div>
       <p id="account-status" role="status"></p>
     </div>
   </div>

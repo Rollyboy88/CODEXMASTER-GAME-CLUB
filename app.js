@@ -1624,7 +1624,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.92.0";
+const appVersion = "3.93.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -2132,13 +2132,20 @@ function enterLobby(account) {
   render();
   syncMusic();
   setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
-  if (!wallet.firstDepositShown && wallet.deposit === 0) {
-    wallet.firstDepositShown = true;
-    saveWallet();
-    setTimeout(() => {
-      if (loggedIn && hubScreen.hidden && !featureModal.open) openFirstDepositModal();
-    }, 240);
-  }
+  setTimeout(() => {
+    if (!loggedIn || !hubScreen.hidden) return;
+    if (typeof window.openSuperCashbackPopup === "function") {
+      window.openSuperCashbackPopup(() => {
+        if (loggedIn && hubScreen.hidden && typeof window.openLuckySpinPopup === "function") {
+          window.openLuckySpinPopup();
+        }
+      });
+    } else if (!wallet.firstDepositShown && wallet.deposit === 0 && !featureModal.open) {
+      wallet.firstDepositShown = true;
+      saveWallet();
+      openFirstDepositModal();
+    }
+  }, 260);
 }
 
 get("#menu-account").onclick = showAccountScreen;
