@@ -503,6 +503,9 @@ function closeHubScreen() {
   stopCountdown();
   hubCleanup();
   hubCleanup = () => {};
+  try { window.activeArenaBgmStop?.(); } catch {}
+  window.activeArenaBgm = null;
+  window.activeArenaBgmStop = null;
   inGameMusic = false;
   if (typeof hubBackHandler === "function") {
     const next = hubBackHandler;
@@ -1349,19 +1352,70 @@ function openSpinWheelModal() {
     const leftText = el("small", "", "");
     const chestBtn = button("🧰 " + tr("Mystery Chest"), () => { featureModal.close(); openFreeBonusModal(); });
     chestBtn.className = "btn-blue";
-    const shareBtn = button("💬 " + tr("Share to Friends"), () => {
-      wallet.spinsLeft += 1;
-      wallet.freeTaskDone.invite = true;
-      wallet.invites += 1;
-      saveWallet();
-      syncSpin();
-      statusLine.textContent = tr("Share Successful! You got 1 extra spin.");
+    const shareBtn = button("💬 " + tr("Share to Friends"), async () => {
+      const refInfo = (typeof window.getGalaxyReferralInfo === "function") ? await window.getGalaxyReferralInfo() : null;
+      const code = refInfo?.code || "";
+      const link = refInfo?.link || ("https://galexy.zutech.online/invite.php" + (code ? ("?ref=" + encodeURIComponent(code)) : ""));
+      const shareText = `Join Galaxy Club & get free bonus! Use code ${code || "GALAXY"}: ${link}`;
+      try {
+        if (navigator.share) { await navigator.share({ title: "Galaxy Club", text: shareText, url: link }); }
+        else { navigator.clipboard?.writeText?.(shareText).catch(() => {}); }
+      } catch {
+        navigator.clipboard?.writeText?.(shareText).catch(() => {});
+      }
+      if (!wallet.freeTaskDone.invite) {
+        wallet.spinsLeft += 1;
+        wallet.freeTaskDone.invite = true;
+        wallet.invites += 1;
+        saveWallet();
+        syncSpin();
+        statusLine.textContent = tr("Share Successful! You got 1 extra spin.");
+      } else {
+        statusLine.textContent = "Invite link copied! " + (code ? ("Code: " + code) : link);
+      }
     });
     shareBtn.className = "btn-green";
     stats.append(progText, leftText, chestBtn, shareBtn);
 
-    const wheelWrap = el("div", "spin-wheel-wrap");
-    const wheel = el("div", "spin-wheel");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const labelSvg = document.createElementNS(svgNS, "svg");
+    labelSvg.setAttribute("class", "cxg-wheel-labels");
+    labelSvg.setAttribute("viewBox", "0 0 200 200");
+    prizes.forEach((val, i) => {
+      const ang = i * 45;
+      const rad = (ang - 90) * Math.PI / 180;
+      const r = 70;
+      const tx = 100 + r * Math.cos(rad);
+      const ty = 100 + r * Math.sin(rad);
+      const t = document.createElementNS(svgNS, "text");
+      t.setAttribute("x", tx.toFixed(1));
+      t.setAttribute("y", ty.toFixed(1));
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("dominant-baseline", "middle");
+      t.setAttribute("fill", "#fffdf0");
+      t.setAttribute("stroke", "#2d0611");
+      t.setAttribute("stroke-width", "2.6");
+      t.setAttribute("paint-order", "stroke");
+      t.setAttribute("font-size", "12");
+      t.setAttribute("font-weight", "900");
+      t.setAttribute("transform", `rotate(${ang} ${tx.toFixed(1)} ${ty.toFixed(1)})`);
+      t.textContent = "₹" + val;
+      labelSvg.appendChild(t);
+    });
+
+    const wheelWrap = el("div", "cxg-wheel-stage fc-wheel-stage");
+    const bow = document.createElement("img");
+    bow.className = "cxg-wheel-bow";
+    bow.src = "promo_assets/promo_bow.png";
+    bow.alt = "";
+    const ptr = el("div", "cxg-wheel-ptr");
+    const rot = el("div", "cxg-wheel-rot");
+    const disc = document.createElement("img");
+    disc.className = "cxg-wheel-img";
+    disc.src = "promo_assets/promo_wheel_disc.png";
+    disc.alt = "Free Cash Wheel";
+    rot.append(disc, labelSvg);
+
     const spinBtn = button(tr("SPIN"), () => {
       if (spinning) return;
       if (wallet.spinsLeft <= 0) {
@@ -1369,13 +1423,20 @@ function openSpinWheelModal() {
         return;
       }
       spinning = true;
+      spinBtn.disabled = true;
       wallet.spinsLeft -= 1;
+      syncSpin();
       const idx = Math.floor(Math.random() * prizes.length);
       const reward = prizes[idx];
-      angle += 1080 + idx * 45;
-      wheel.style.transform = `rotate(${angle}deg)`;
+      const targetMod = (360 - idx * 45) % 360;
+      const curMod = ((angle % 360) + 360) % 360;
+      const delta = ((targetMod - curMod) + 360) % 360;
+      angle += 1440 + delta;
+      rot.style.transform = `rotate(${angle}deg)`;
+      playTone(620, soundVolume, 0.08);
       setTimeout(() => {
         spinning = false;
+        spinBtn.disabled = false;
         wallet.cash += reward;
         wallet.spinEarned = Math.min(720, (wallet.spinEarned || 70) + reward);
         saveWallet();
@@ -1383,10 +1444,10 @@ function openSpinWheelModal() {
         syncSpin();
         playTone(880, soundVolume, 0.14);
         statusLine.textContent = tr("You won ₹{0}!", reward);
-      }, 2650);
+      }, 4100);
     });
-    spinBtn.className = "spin-center";
-    wheelWrap.append(el("div", "spin-pointer", "▼"), wheel, spinBtn);
+    spinBtn.className = "cxg-spin-btn";
+    wheelWrap.append(bow, ptr, rot, spinBtn);
 
     function syncSpin() {
       progText.textContent = `${wallet.spinEarned || 70}/720 · ${tr("Withdrawable ₹20")}`;
@@ -1624,7 +1685,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.96.0";
+const appVersion = "3.97.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1738,6 +1799,71 @@ let audio;
 let inGameMusic = false;
 const lobbyBgm = new Audio("background.mp3");
 lobbyBgm.loop = true;
+lobbyBgm.preload = "auto";
+let lobbyBgmBuf = null;
+let lobbyBgmLoading = false;
+let lobbyBgmSrc = null;
+let lobbyBgmGain = null;
+let lobbyBgmPlayingWeb = false;
+
+function startLobbyWebAudio(vol) {
+  if (!window.AudioContext) return false;
+  try {
+    audio ??= new window.AudioContext();
+    if (audio.state === "suspended") {
+      audio.resume().catch(() => {});
+    }
+    if (lobbyBgmBuf) {
+      if (lobbyBgmPlayingWeb && lobbyBgmGain) {
+        lobbyBgmGain.gain.setValueAtTime(vol, audio.currentTime);
+        return true;
+      }
+      lobbyBgm.pause();
+      const src = audio.createBufferSource();
+      const gain = audio.createGain();
+      src.buffer = lobbyBgmBuf;
+      src.loop = true;
+      gain.gain.setValueAtTime(vol, audio.currentTime);
+      src.connect(gain).connect(audio.destination);
+      src.onended = () => {
+        if (lobbyBgmSrc === src) { lobbyBgmSrc = null; lobbyBgmPlayingWeb = false; }
+      };
+      src.start(0);
+      lobbyBgmSrc = src;
+      lobbyBgmGain = gain;
+      lobbyBgmPlayingWeb = true;
+      return true;
+    }
+    if (!lobbyBgmLoading) {
+      lobbyBgmLoading = true;
+      fetch("background.mp3")
+        .then(r => r.arrayBuffer())
+        .then(b => audio.decodeAudioData(b))
+        .then(decoded => {
+          lobbyBgmBuf = decoded;
+          lobbyBgmLoading = false;
+          if (musicVolume && !document.hidden && loggedIn && accountScreen.hidden && !inGameMusic) {
+            syncMusic();
+          }
+        })
+        .catch(() => { lobbyBgmLoading = false; });
+    }
+  } catch {}
+  return false;
+}
+
+function stopLobbyAudio() {
+  try { lobbyBgm.pause(); } catch {}
+  if (lobbyBgmSrc) {
+    try { lobbyBgmSrc.stop(); lobbyBgmSrc.disconnect(); } catch {}
+    lobbyBgmSrc = null;
+  }
+  if (lobbyBgmGain) {
+    try { lobbyBgmGain.disconnect(); } catch {}
+    lobbyBgmGain = null;
+  }
+  lobbyBgmPlayingWeb = false;
+}
 const gameBgm = new Audio("game-bgm.mp3");
 gameBgm.loop = true;
 const customGameBgms = {};
@@ -1859,7 +1985,7 @@ function syncMusic() {
     }
   };
   if (!musicVolume || document.hidden || !loggedIn || !accountScreen.hidden) {
-    lobbyBgm.pause();
+    stopLobbyAudio();
     gameBgm.pause();
     pauseCustomBgms();
     try { window.activeArenaBgmStop?.(); } catch {}
@@ -1867,7 +1993,7 @@ function syncMusic() {
   }
   const vol = Math.min(1, Math.max(0, musicVolume / 100));
   if (typeof window.activeArenaBgm === "function" && !hubScreen.hidden) {
-    lobbyBgm.pause();
+    stopLobbyAudio();
     gameBgm.pause();
     pauseCustomBgms();
     window.activeArenaBgm(vol);
@@ -1875,11 +2001,11 @@ function syncMusic() {
   }
   try { window.activeArenaBgmStop?.(); } catch {}
   if (inGameMusic === "none") {
-    lobbyBgm.pause();
+    stopLobbyAudio();
     gameBgm.pause();
     pauseCustomBgms();
   } else if (typeof inGameMusic === "string") {
-    lobbyBgm.pause();
+    stopLobbyAudio();
     gameBgm.pause();
     pauseCustomBgms(inGameMusic);
     const track = (customGameBgms[inGameMusic] ??= (() => {
@@ -1890,15 +2016,17 @@ function syncMusic() {
     track.volume = vol;
     track.play().catch(() => {});
   } else if (inGameMusic) {
-    lobbyBgm.pause();
+    stopLobbyAudio();
     pauseCustomBgms();
     gameBgm.volume = vol;
     gameBgm.play().catch(() => {});
   } else {
     gameBgm.pause();
     pauseCustomBgms();
-    lobbyBgm.volume = vol;
-    lobbyBgm.play().catch(() => {});
+    if (!startLobbyWebAudio(vol)) {
+      lobbyBgm.volume = vol;
+      lobbyBgm.play().catch(() => {});
+    }
   }
 }
 
@@ -1918,7 +2046,7 @@ document.addEventListener("pointerdown", () => {
   const now = Date.now();
   if (now - lobbyAudioRetryAt < 400) return;
   lobbyAudioRetryAt = now;
-  if (!inGameMusic && lobbyBgm.paused) syncMusic();
+  if (!inGameMusic && (!lobbyBgmPlayingWeb || audio?.state === "suspended")) syncMusic();
   else if (typeof inGameMusic === "string" && customGameBgms[inGameMusic]?.paused) syncMusic();
   else if (inGameMusic && inGameMusic !== "none" && gameBgm.paused) syncMusic();
 }, { passive: true });

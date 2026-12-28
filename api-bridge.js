@@ -1083,6 +1083,21 @@
     });
   }
 
+  window.getGalaxyReferralInfo = async () => {
+    try {
+      const { data } = await apiFetch("/refer");
+      if (data?.ok && data.referral_code) {
+        return {
+          code: data.referral_code,
+          link: `https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}`,
+          bonusReferrer: data.bonus_referrer,
+          bonusReferee: data.bonus_referee,
+        };
+      }
+    } catch {}
+    return null;
+  };
+
   function openReferModal() {
     makeFeatModal("cxg-ref-modal", "🤝 Refer & Earn", async (body, setMsg) => {
       const { data } = await apiFetch("/refer");
@@ -1097,6 +1112,16 @@
           <div><small style="color:#a79bc4;display:block">YOUR REFERRAL CODE</small><code>${data.referral_code}</code></div>
           <button type="button" class="cxg-fbtn" id="cxg-ref-copy" style="margin:0">Copy</button>
         </div>
+        <div class="cxg-codebox cxg-linkbox">
+          <div style="min-width:0;flex:1">
+            <small style="color:#a79bc4;display:block">YOUR DOWNLOAD & REFERRAL LINK (You +₹${data.bonus_referrer} · Friend +₹${data.bonus_referee})</small>
+            <code class="cxg-ref-url" id="cxg-ref-url">https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}</code>
+          </div>
+          <div style="display:flex;gap:6px;flex:none">
+            <button type="button" class="cxg-fbtn" id="cxg-ref-link-copy" style="margin:0;padding:8px 10px">Copy Link</button>
+            <button type="button" class="cxg-fbtn cxg-fbtn-wa" id="cxg-ref-share" style="margin:0;padding:8px 10px">Share</button>
+          </div>
+        </div>
         ${!data.already_referred ? `
         <div style="display:flex;gap:8px;margin:12px 0">
           <input id="cxg-ref-inp" class="cxg-finp" placeholder="Enter friend's referral code">
@@ -1105,9 +1130,22 @@
         <div style="max-height:150px;overflow:auto;margin-top:8px">
           ${(data.invites || []).map(i => `<div class="cxg-hrow"><div><b>${i.display_name}</b> <small style="color:#a79bc4">${i.user_uid}</small></div><div class="pos">+₹${Number(i.referrer_bonus).toFixed(2)}</div></div>`).join("") || `<div style="text-align:center;color:#a79bc4;font-size:12px">Share your code to start earning!</div>`}
         </div>`;
+      const refLink = `https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(data.referral_code)}`;
       body.querySelector("#cxg-ref-copy").onclick = () => {
         navigator.clipboard?.writeText?.(data.referral_code).catch(() => {});
         setMsg("Referral code copied: " + data.referral_code);
+      };
+      body.querySelector("#cxg-ref-link-copy").onclick = () => {
+        navigator.clipboard?.writeText?.(refLink).catch(() => {});
+        setMsg("Referral link copied! Share karke friend ko download karwao (+₹" + data.bonus_referrer + ").");
+      };
+      body.querySelector("#cxg-ref-share").onclick = async () => {
+        const msg = `Join Galaxy Club & get ₹${data.bonus_referee} instant bonus! My code: ${data.referral_code}\nDownload here: ${refLink}`;
+        try {
+          if (navigator.share) { await navigator.share({ title: "Galaxy Club", text: msg, url: refLink }); return; }
+        } catch {}
+        navigator.clipboard?.writeText?.(msg).catch(() => {});
+        setMsg("Share text copied! WhatsApp/Telegram par bhej do.");
       };
       const appBtn = body.querySelector("#cxg-ref-apply");
       if (appBtn) {
@@ -2035,11 +2073,11 @@
     dlg.querySelector("#cxg-ls-wd").onclick = () => { dlg.close(); dlg.remove(); openReferModal(); };
     dlg.querySelector("#cxg-ls-rec").onclick = () => setMsg("Tickets draw at end of round. More tickets = higher chance!");
     dlg.querySelector("#cxg-ls-copy").onclick = () => {
-      navigator.clipboard?.writeText?.("https://galexy.zutech.online/?ref=" + refCode).catch(() => {});
+      navigator.clipboard?.writeText?.("https://galexy.zutech.online/invite.php?ref=" + encodeURIComponent(refCode)).catch(() => {});
       setMsg("Invite link copied! Code: " + refCode);
     };
     dlg.querySelector("#cxg-ls-share").onclick = () => {
-      navigator.clipboard?.writeText?.(`Join Galaxy Club & get free bonus! Code: ${refCode} https://galexy.zutech.online`).catch(() => {});
+      navigator.clipboard?.writeText?.(`Join Galaxy Club & get free bonus! Code: ${refCode} https://galexy.zutech.online/invite.php?ref=${encodeURIComponent(refCode)}`).catch(() => {});
       setMsg("Share message copied! Send to friends on WhatsApp.");
     };
 
