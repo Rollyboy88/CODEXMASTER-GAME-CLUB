@@ -362,6 +362,7 @@ function openChickenRoadArena() {
   }
 
   async function startRound() {
+    if (roundActive) return;
     const stake = currentStake();
     if (totalRs() < stake) {
       playSfxFile("games/chicken_road/audio/snd_button_tap.wav", 0.35);

@@ -271,18 +271,31 @@
       if (pctEl) pctEl.textContent = p >= 100 ? "Installing…" : `${p}%`;
       if (barFill) barFill.style.width = `${p}%`;
     } else if (st.status === "error") {
-      if (pctEl) pctEl.textContent = "Retry ↻";
+      const shortErr = st.err ? String(st.err).slice(0, 22) : "";
+      if (pctEl) pctEl.textContent = shortErr ? `Retry ↻\n${shortErr}` : "Retry ↻";
+      if (pctEl) pctEl.style.whiteSpace = "pre-line";
+      if (pctEl) pctEl.style.textAlign = "center";
+      if (pctEl) pctEl.style.fontSize = shortErr ? "10px" : "";
       if (barFill) barFill.style.width = "0%";
     }
+  }
+
+  function withZipCacheBust(url, sha, version) {
+    if (!url) return url;
+    if (/[?&]v=/.test(url)) return url;
+    const tag = String(sha || version || "").trim().slice(0, 12);
+    if (!tag) return url;
+    return url + (url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(tag);
   }
 
   function processNextDownload() {
     if (isProcessingQueue || !dlQueue.length) return;
     const item = dlQueue.shift();
     isProcessingQueue = true;
-    const { slug, meta } = item;
-    const zipUrl = meta?.zip_url || (`https://galexy.zutech.online/downloads/${slug}.zip`);
+    const { slug, meta, onReady } = item;
+    const rawZipUrl = meta?.zip_url || (`https://galexy.zutech.online/downloads/${slug}.zip`);
     const sha256 = meta?.zip_sha256 || "";
+    const zipUrl = withZipCacheBust(rawZipUrl, sha256, meta?.version);
 
     downloadState[slug] = { status: "downloading", pct: 1, err: "" };
     updateTileOverlay(slug);
@@ -295,6 +308,11 @@
         delete downloadState[slug];
         apiFetch("/games/mark-downloaded", { method: "POST", body: JSON.stringify({ slug }) }).catch(() => {});
         refreshTileBadges();
+        if (typeof onReady === "function" && (typeof hubScreen === "undefined" || hubScreen.hidden)) {
+          setTimeout(() => {
+            if (typeof hubScreen === "undefined" || hubScreen.hidden) onReady();
+          }, 80);
+        }
       } else {
         downloadState[slug] = { status: "error", pct: 0, err: err || "Failed" };
         updateTileOverlay(slug);
@@ -341,13 +359,13 @@
     })();
   }
 
-  function showDownloadModal(theme, slug, meta) {
+  function showDownloadModal(theme, slug, meta, onReady) {
     // Inline tile download — no blocking popup modal!
     if (downloadState[slug] && (downloadState[slug].status === "downloading" || downloadState[slug].status === "queued")) {
       return;
     }
     downloadState[slug] = { status: isProcessingQueue ? "queued" : "downloading", pct: 0, err: "" };
-    dlQueue.push({ slug, meta });
+    dlQueue.push({ slug, meta, onReady });
     updateTileOverlay(slug);
     processNextDownload();
   }
@@ -623,6 +641,15 @@
           }
         }
       }
+      return r;
+    };
+  }
+
+  const origCloseHub = typeof window.closeHubScreen === "function" ? window.closeHubScreen : null;
+  if (origCloseHub) {
+    window.closeHubScreen = function () {
+      const r = origCloseHub.apply(this, arguments);
+      window.__activeGameSlug = "lobby";
       return r;
     };
   }
@@ -1486,11 +1513,16 @@
   }
 
   async function fetchNextOutcome(slug, consume = true) {
+    let timer = null;
     try {
       const qs = `game_slug=${encodeURIComponent(slug)}${consume ? "&consume=1" : ""}&t=${Date.now()}`;
-      const { data } = await apiFetch("/game/outcome?" + qs);
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      if (ctrl) timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 2000);
+      const { data } = await apiFetch("/game/outcome?" + qs, ctrl ? { signal: ctrl.signal } : {});
       if (data && data.ok) return data;
-    } catch {}
+    } catch {} finally {
+      if (timer) clearTimeout(timer);
+    }
     return null;
   }
 

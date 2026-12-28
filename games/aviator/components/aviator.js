@@ -29,7 +29,7 @@ function openAviator() {
     timers.forEach(clearTimeout);
     intervals.forEach(clearInterval);
     try { planeCrashAudio.pause(); planeCrashAudio.currentTime = 0; } catch {}
-    if (inGameMusic === "aviator") inGameMusic = false;
+    if (inGameMusic && String(inGameMusic).includes("aviator")) inGameMusic = false;
     try { window.CodexTts?.setPortrait?.(false); } catch {}
   };
 
@@ -40,7 +40,7 @@ function openAviator() {
     return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, "");
   };
 
-  let avPhase = "waiting"; // waiting | flying | crashed
+  let avPhase = "waiting"; // waiting | starting | flying | crashed
   let mult = 1.0;
   let crashAt = 2.0;
   let phaseStart = performance.now();
@@ -266,6 +266,10 @@ function openAviator() {
         actionBtn.className = "av-bp-btn is-cancel";
         actTop.textContent = tr("Cancel");
         actSub.textContent = state.status === "queued" ? tr("Next Round") : `₹${state.betAmt}`;
+      } else if (state.status === "active" && avPhase === "starting") {
+        actionBtn.className = "av-bp-btn is-cancel";
+        actTop.textContent = tr("WAIT");
+        actSub.textContent = `₹${state.betAmt}`;
       } else if (state.status === "active" && avPhase === "flying") {
         actionBtn.className = "av-bp-btn is-cash";
         actTop.textContent = tr("CASH OUT");
@@ -424,8 +428,11 @@ function openAviator() {
   }
 
   async function startFlying() {
-    avPhase = "flying";
+    if (avPhase !== "waiting") return;
+    avPhase = "starting";
     mult = 1.0;
+    waitFill.style.width = "0%";
+    syncAll();
     const hasPlayerBet = panels.some(p => p.state.status === "active");
     let forcedCrash = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
@@ -437,14 +444,16 @@ function openAviator() {
         }
       } catch {}
     }
-    if (!alive || avPhase !== "flying") return;
+    if (!alive || avPhase !== "starting") return;
     crashAt = forcedCrash !== null ? forcedCrash : pickCrashPoint();
     phaseStart = performance.now();
+    avPhase = "flying";
     propSpin.hidden = true;
     waitTitle.hidden = true;
     waitBar.hidden = true;
     flewLabel.hidden = true;
     multDisplay.hidden = false;
+    multDisplay.textContent = "1.00x";
     multDisplay.className = "av-mult";
     syncAll();
   }
@@ -543,6 +552,11 @@ function openAviator() {
       lastPy = h - 18;
       drawPlane(ctx, lastPx, lastPy, -0.06);
       if (elapsed >= waitDuration) startFlying();
+    } else if (avPhase === "starting") {
+      waitFill.style.width = "0%";
+      lastPx = 42;
+      lastPy = h - 18;
+      drawPlane(ctx, lastPx, lastPy, -0.06);
     } else if (avPhase === "flying") {
       const sec = (now - phaseStart) / 1000;
       mult = Math.exp(0.115 * sec * Math.min(2.4, 1 + sec * 0.06));
