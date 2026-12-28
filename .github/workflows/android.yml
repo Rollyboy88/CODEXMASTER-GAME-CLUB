@@ -29,7 +29,18 @@ jobs:
         run: |
           flutter pub get
           flutter analyze
+      - name: Decode permanent signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/galaxy_release.jks"
+          ls -lh "$RUNNER_TEMP/galaxy_release.jks"
       - name: Build and verify Flutter APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/galaxy_release.jks
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASS: ${{ secrets.RELEASE_STORE_PASS }}
+          RELEASE_KEY_PASS: ${{ secrets.RELEASE_KEY_PASS }}
         run: |
           flutter build apk --release --target-platform android-arm64
           mkdir -p dist
