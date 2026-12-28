@@ -472,6 +472,7 @@ function openAviator() {
     flewLabel.hidden = false;
     playPlaneCrash();
     avHistory.unshift(Math.round(crashAt * 100) / 100);
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"aviator",outcome:(crashAt.toFixed(2)+"x")})}).catch(()=>{});}catch{} // __cxg_rr_av
     if (avHistory.length > 30) avHistory.pop();
     renderHistory();
     panels.forEach(p => {

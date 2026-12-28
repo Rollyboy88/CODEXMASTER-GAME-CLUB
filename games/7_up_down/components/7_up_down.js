@@ -388,6 +388,7 @@ function openSevenUpArena() {
       cupStage.hidden = true;
       phase = "payout";
       history.unshift(sum);
+      try{const _suLbl=sum===7?"7":(sum<7?("DN "+sum):("UP "+sum));fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"7_up_down",outcome:_suLbl})}).catch(()=>{});}catch{} // __cxg_rr_su
       if (history.length > 24) history = history.slice(0, 24);
       renderHistory();
 

@@ -539,6 +539,7 @@ function openStreetRace() {
       });
     }
     history.unshift(Number(crashAt.toFixed(1)));
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"street_race",outcome:(crashAt.toFixed(2)+"x")})}).catch(()=>{});}catch{} // __cxg_rr_sr
     if (history.length > 20) history.pop();
     renderHist();
     syncUi();

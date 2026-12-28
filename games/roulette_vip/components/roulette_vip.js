@@ -1053,6 +1053,7 @@ function openRoyalRouletteArena() {
     playRrSfx("rr_sfx_wheel_stop", 0.95, 50);
 
     history.unshift(winNum);
+    try{const _rc=winNum===0?"G":(RR_RED_NUMS.has(winNum)?"R":"B");fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"roulette_vip",outcome:(winNum+" "+_rc)})}).catch(()=>{});}catch{} // __cxg_rr_rv
     if (history.length > 24) history = history.slice(0, 24);
     renderResultsBar();
 

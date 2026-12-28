@@ -487,6 +487,7 @@ function openDragonTigerArena() {
     }, 1700);
     after(() => {
       phase = "result";
+      try{const _dtLbl=answer===0?"Dragon":(answer===2?"Tiger":"Tie");fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"dragon_tiger",outcome:_dtLbl,bet_amount:(bets[0]+bets[1]+bets[2])})}).catch(()=>{});}catch{} // __cxg_rr_dt
       const totalStaked = bets[0] + bets[1] + bets[2];
       const mult = answer === 1 ? 9 : 2;
       const payout = bets[answer] * mult;

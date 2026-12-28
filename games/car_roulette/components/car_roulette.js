@@ -463,6 +463,7 @@ function openCarRouletteArena() {
 
   function settleRound(brandId) {
     phase = "result";
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"car_roulette",outcome:String(brandId||"").toUpperCase()})}).catch(()=>{});}catch{} // __cxg_rr_cr
     winBrandId = brandId;
     const bObj = brandById[brandId];
     history.push(brandId);

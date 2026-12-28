@@ -1213,6 +1213,7 @@ function openHorseRacingArena() {
     phase = "payout";
     const winHorse = HR_HORSES[winnerIdx];
     const winMult = odds[winnerIdx];
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"horse_racing",outcome:("#"+(winnerIdx+1)+" "+(winHorse?.name||"")).trim()})}).catch(()=>{});}catch{} // __cxg_rr_hr
     hrHistory.push(winHorse.num);
     if (hrHistory.length > 24) hrHistory = hrHistory.slice(-24);
     jackpotPool += 500 + Math.floor(Math.random() * 1200);

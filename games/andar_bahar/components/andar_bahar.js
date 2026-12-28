@@ -381,6 +381,7 @@ function openAndarBaharArena(backFn = null) {
   function finishRound(matchedSide) {
     phase = "result";
     winSide = matchedSide;
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"andar_bahar",outcome:(matchedSide==="andar"?"Andar":"Bahar"),bet_amount:((myBets.andar||0)+(myBets.bahar||0))})}).catch(()=>{});}catch{} // __cxg_rr_ab
     const myWin = myBets[matchedSide] * 2;
     if (myWin > 0) {
       wallet.cash = Math.round((wallet.cash + myWin) * 100) / 100;

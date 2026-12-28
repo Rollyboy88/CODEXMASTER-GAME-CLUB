@@ -429,6 +429,7 @@ function openChickenRoadArena() {
           if (!alive) return;
           chickenEl.classList.add("is-crash");
           crashBadge.textContent = "CRASH!";
+          try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"chicken_road",outcome:("Crash L"+nextLane),bet_amount:currentStake()})}).catch(()=>{});}catch{} // __cxg_rr_cr1
           crashBadge.style.left = `${laneXs[nextLane - 1]}%`;
           crashBadge.hidden = false;
           playTone(150, soundVolume, 0.25);
@@ -463,6 +464,7 @@ function openChickenRoadArena() {
     playSfxFile("games/chicken_road/audio/snd_finish.wav", 0.48);
     playCoinDrop();
     showToast(`${tr("YOU WIN")} +₹${fmtAmt(win)} (${difficulties[diffIdx].mults[currentLane - 1]}x)`);
+    try{fetch("https://galexy.zutech.online/api/game/round",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_slug:"chicken_road",outcome:(difficulties[diffIdx].mults[currentLane-1]+"x"),bet_amount:currentStake(),win_amount:win})}).catch(()=>{});}catch{} // __cxg_rr_cr2
     roundActive = false;
     hopping = false;
     syncUi();
