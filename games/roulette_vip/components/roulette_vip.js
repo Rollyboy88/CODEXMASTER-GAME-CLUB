@@ -978,11 +978,12 @@ function openRoyalRouletteArena() {
     lastRoundBets = { ...myBets };
     syncUi();
 
-    const hasMyBet = sumBets(myBets) > 0;
+    const rrBetAmt = sumBets(myBets);
+    const hasMyBet = rrBetAmt > 0;
     let forcedNum = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("roulette_vip", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("roulette_vip", hasMyBet, rrBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           if (/^\d+$/.test(cv)) {
@@ -1001,6 +1002,19 @@ function openRoyalRouletteArena() {
             else if (cv === "d2") pool = Array.from({ length: 12 }, (_, i) => i + 13);
             else if (cv === "d3") pool = Array.from({ length: 12 }, (_, i) => i + 25);
             if (pool.length) forcedNum = pool[Math.floor(Math.random() * pool.length)];
+          }
+        } else if (hasMyBet && ctrl && (ctrl.mode === "force_lose" || ctrl.mode === "force_win")) {
+          const payouts = Array.from({ length: 37 }, (_, n) => ({
+            n,
+            pay: Object.entries(myBets).reduce((s, [k, v]) => s + (Number(v) || 0) * rrWinReturnMult(k, n), 0)
+          }));
+          if (ctrl.mode === "force_lose") {
+            const minP = Math.min(...payouts.map(x => x.pay));
+            const cands = payouts.filter(x => x.pay === minP);
+            forcedNum = cands[Math.floor(Math.random() * cands.length)].n;
+          } else {
+            const wins = payouts.filter(x => x.pay > 0);
+            if (wins.length) forcedNum = wins[Math.floor(Math.random() * wins.length)].n;
           }
         }
       } catch {}

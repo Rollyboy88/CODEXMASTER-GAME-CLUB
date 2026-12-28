@@ -433,14 +433,19 @@ function openAviator() {
     mult = 1.0;
     waitFill.style.width = "0%";
     syncAll();
-    const hasPlayerBet = panels.some(p => p.state.status === "active");
+    const activeBetAmt = panels.reduce((s, p) => s + (p.state.status === "active" ? (Number(p.state.betAmt) || 0) : 0), 0);
+    const hasPlayerBet = activeBetAmt > 0;
     let forcedCrash = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("aviator", hasPlayerBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("aviator", hasPlayerBet, activeBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const v = parseFloat(String(ctrl.custom_value).replace(/[^0-9.]/g, ""));
           if (Number.isFinite(v) && v >= 1.0 && v <= 1000) forcedCrash = v;
+        } else if (hasPlayerBet && ctrl && ctrl.mode === "force_lose") {
+          forcedCrash = 1.01 + Math.random() * 0.16;
+        } else if (hasPlayerBet && ctrl && ctrl.mode === "force_win") {
+          forcedCrash = 2.6 + Math.random() * 5.2;
         }
       } catch {}
     }

@@ -409,11 +409,12 @@ function openCarRouletteArena() {
     hudPhase.textContent = tr("Spinning...");
     syncUi();
 
-    const hasMyBet = Object.values(myBets).some(v => v > 0);
+    const crBetAmt = Object.values(myBets).reduce((a, b) => a + (Number(b) || 0), 0);
+    const hasMyBet = crBetAmt > 0;
     let forcedBrand = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("car_roulette", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("car_roulette", hasMyBet, crBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           const aliases = { lambo: "lamborghini", merc: "mercedes", benz: "mercedes", fer: "ferrari", por: "porsche", mah: "mahindra" };
@@ -423,6 +424,13 @@ function openCarRouletteArena() {
             const match = brands.find(b => b.id.startsWith(key) || b.name.toLowerCase().includes(key));
             if (match) forcedBrand = match.id;
           }
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          const zeros = brands.filter(b => !(myBets[b.id] > 0));
+          const pool = zeros.length ? zeros : [...brands].sort((a, b) => (myBets[a.id] || 0) - (myBets[b.id] || 0)).slice(0, 2);
+          forcedBrand = pool[Math.floor(Math.random() * pool.length)].id;
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          const picked = brands.filter(b => (myBets[b.id] || 0) > 0).sort((a, b) => (myBets[b.id] || 0) - (myBets[a.id] || 0));
+          if (picked.length) forcedBrand = picked[0].id;
         }
       } catch {}
     }

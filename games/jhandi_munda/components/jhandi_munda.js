@@ -495,10 +495,12 @@ function openJhandiMundaArena() {
 
     let forcedJmSym = null;
     let forcedJmCnt = 3;
-    const hasMyBet = myBets.some(x => x > 0);
+    let forcedJmLose = false;
+    const jmBetAmt = myBets.reduce((a, b) => a + (Number(b) || 0), 0);
+    const hasMyBet = jmBetAmt > 0;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("jhandi_munda", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("jhandi_munda", hasMyBet, jmBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const parts = String(ctrl.custom_value).trim().toLowerCase().split(":");
           const tok = parts[0].trim();
@@ -508,6 +510,13 @@ function openJhandiMundaArena() {
             const c = parts[1] ? parseInt(parts[1], 10) : 3;
             forcedJmCnt = Math.max(1, Math.min(6, Number.isFinite(c) ? c : 3));
           }
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          forcedJmLose = true;
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          let bestIdx = 0;
+          myBets.forEach((v, i) => { if (v > myBets[bestIdx]) bestIdx = i; });
+          forcedJmSym = bestIdx;
+          forcedJmCnt = 3;
         }
       } catch {}
     }
@@ -525,7 +534,12 @@ function openJhandiMundaArena() {
       burstCupSparks(c.cup);
 
       let rolled = Array.from({ length: 6 }, () => Math.floor(Math.random() * 6));
-      if (forcedJmSym !== null) {
+      if (forcedJmLose) {
+        const safe = [0, 1, 2, 3, 4, 5].filter(i => !(myBets[i] > 0));
+        if (safe.length) {
+          rolled = Array.from({ length: 6 }, () => safe[Math.floor(Math.random() * safe.length)]);
+        }
+      } else if (forcedJmSym !== null) {
         rolled = [];
         for (let i = 0; i < forcedJmCnt; i++) rolled.push(forcedJmSym);
         while (rolled.length < 6) {

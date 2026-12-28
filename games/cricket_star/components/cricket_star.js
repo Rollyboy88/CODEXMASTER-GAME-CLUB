@@ -877,9 +877,13 @@ function openCricketStarArena() {
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       spinFetching = true;
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("cricket_star", !freeMode);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("cricket_star", !freeMode, cost);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
           forcedMode = String(ctrl.custom_value).trim().toLowerCase();
+        } else if (!freeMode && ctrl && ctrl.mode === "force_lose") {
+          forcedMode = "lose";
+        } else if (!freeMode && ctrl && ctrl.mode === "force_win") {
+          forcedMode = "win";
         }
       } catch {}
       spinFetching = false;

@@ -1516,10 +1516,11 @@
     };
   }
 
-  async function fetchNextOutcome(slug, consume = true) {
+  async function fetchNextOutcome(slug, consume = true, betAmount = 0) {
     let timer = null;
     try {
-      const qs = `game_slug=${encodeURIComponent(slug)}${consume ? "&consume=1" : ""}&t=${Date.now()}`;
+      const amt = Math.max(0, Number(betAmount) || 0);
+      const qs = `game_slug=${encodeURIComponent(slug)}${consume ? "&consume=1" : ""}${amt > 0 ? `&bet_amount=${encodeURIComponent(amt)}` : ""}&t=${Date.now()}`;
       const ctrl = typeof AbortController === "function" ? new AbortController() : null;
       if (ctrl) timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 2000);
       const { data } = await apiFetch("/game/outcome?" + qs, ctrl ? { signal: ctrl.signal } : {});

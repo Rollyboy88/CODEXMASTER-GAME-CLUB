@@ -310,18 +310,27 @@ function openJackpot3Patti() {
     const deck = [];
     for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
     let picked = shuffle(deck).slice(0, 3);
-    const hasMyBet = Object.values(myBets).some(v => v > 0);
+    const jpBetAmt = Object.values(myBets).reduce((a, b) => a + (Number(b) || 0), 0);
+    const hasMyBet = jpBetAmt > 0;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("teen_patti", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("teen_patti", hasMyBet, jpBetAmt);
+        let target = "";
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
           const cv = String(ctrl.custom_value).trim().toUpperCase();
-          const target = cv === "TRAIL" ? "SET" : cv;
-          if (["SET", "PURE", "SEQ", "COLOR", "PAIR", "HIGH"].includes(target)) {
-            for (let attempt = 0; attempt < 400; attempt++) {
-              const cand = shuffle(deck).slice(0, 3);
-              if (eval3Patti(cand) === target) { picked = cand; break; }
-            }
+          target = cv === "TRAIL" ? "SET" : cv;
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          const tiers = ["HIGH", "PAIR", "COLOR", "SEQ", "PURE", "SET"];
+          const zeros = tiers.filter(k => !(myBets[k] > 0));
+          if (zeros.length) target = zeros[Math.floor(Math.random() * zeros.length)];
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          const pickedTier = Object.entries(myBets).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+          if (pickedTier.length) target = pickedTier[0][0];
+        }
+        if (["SET", "PURE", "SEQ", "COLOR", "PAIR", "HIGH"].includes(target)) {
+          for (let attempt = 0; attempt < 400; attempt++) {
+            const cand = shuffle(deck).slice(0, 3);
+            if (eval3Patti(cand) === target) { picked = cand; break; }
           }
         }
       } catch {}

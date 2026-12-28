@@ -324,11 +324,12 @@ function openSevenUpArena() {
     phaseBanner.hidden = false;
     playSuSfx("rr_sfx_wheel_stop", 0.9, 50);
 
-    const hasMyBet = ((myBets.low || 0) + (myBets.seven || 0) + (myBets.high || 0)) > 0;
+    const suBetAmt = (myBets.low || 0) + (myBets.seven || 0) + (myBets.high || 0);
+    const hasMyBet = suBetAmt > 0;
     let forcedSum = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("7_up_down", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("7_up_down", hasMyBet, suBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           if (/^\d+$/.test(cv)) {
@@ -341,6 +342,14 @@ function openSevenUpArena() {
           } else if (cv === "high" || cv === "up" || cv === "8-12" || cv === "h" || cv === "u") {
             forcedSum = 8 + Math.floor(Math.random() * 5);
           }
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          const zones = [["low", myBets.low || 0], ["high", myBets.high || 0], ["seven", myBets.seven || 0]].sort((a, b) => a[1] - b[1]);
+          const z = zones[0][0];
+          forcedSum = z === "low" ? (2 + Math.floor(Math.random() * 5)) : (z === "high" ? (8 + Math.floor(Math.random() * 5)) : 7);
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          const zones = [["low", myBets.low || 0], ["high", myBets.high || 0], ["seven", myBets.seven || 0]].sort((a, b) => b[1] - a[1]);
+          const z = zones[0][0];
+          forcedSum = z === "low" ? (2 + Math.floor(Math.random() * 5)) : (z === "high" ? (8 + Math.floor(Math.random() * 5)) : 7);
         }
       } catch {}
     }

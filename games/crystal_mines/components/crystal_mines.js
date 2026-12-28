@@ -267,12 +267,17 @@ function openMinesArena() {
     forcedMineMode = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("crystal_mines", true);
+        const estBet = minesCount >= 5 ? 600 : 100;
+        const ctrl = await window.CodexAPI.fetchNextOutcome("crystal_mines", true, estBet);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           if (cv === "safe" || cv === "win") forcedMineMode = "safe";
           else if (cv === "bomb" || cv === "lose") forcedMineMode = 1;
           else if (/^\d+$/.test(cv)) forcedMineMode = Math.max(1, Math.min(24, parseInt(cv, 10)));
+        } else if (ctrl && ctrl.mode === "force_lose") {
+          forcedMineMode = Math.random() < 0.7 ? 1 : 2;
+        } else if (ctrl && ctrl.mode === "force_win") {
+          forcedMineMode = "safe";
         }
       } catch {}
     }

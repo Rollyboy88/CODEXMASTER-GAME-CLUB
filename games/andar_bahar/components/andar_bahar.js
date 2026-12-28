@@ -457,14 +457,19 @@ function openAndarBaharArena(backFn = null) {
     if (!alive) return;
     phase = "dealing";
     forcedAbSide = null;
-    const hasMyBet = (myBets.andar + myBets.bahar) > 0;
+    const abBetAmt = (myBets.andar || 0) + (myBets.bahar || 0);
+    const hasMyBet = abBetAmt > 0;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("andar_bahar", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("andar_bahar", hasMyBet, abBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           if (cv === "a" || cv === "andar") forcedAbSide = "andar";
           else if (cv === "b" || cv === "bahar") forcedAbSide = "bahar";
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          forcedAbSide = myBets.andar >= myBets.bahar ? "bahar" : "andar";
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          forcedAbSide = myBets.andar >= myBets.bahar ? "andar" : "bahar";
         }
       } catch {}
     }

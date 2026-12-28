@@ -379,7 +379,7 @@ function openChickenRoadArena() {
     let forcedLane = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("chicken_road", true);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("chicken_road", true, stake);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const raw = String(ctrl.custom_value).trim().toLowerCase();
           if (raw.startsWith("l")) {
@@ -394,6 +394,10 @@ function openChickenRoadArena() {
               else forcedLane = idx + 1;
             }
           }
+        } else if (ctrl && ctrl.mode === "force_lose") {
+          forcedLane = Math.random() < 0.7 ? 1 : 2;
+        } else if (ctrl && ctrl.mode === "force_win") {
+          forcedLane = Math.random() < 0.5 ? 6 : 7;
         }
       } catch {}
     }

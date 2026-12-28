@@ -489,12 +489,17 @@ function openStreetRace() {
     if (phase !== "betting") return;
     phase = "starting";
     let forcedCrash = null;
+    const betAmtNow = betActive ? (Number(stakeAmt) || 0) : 0;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("street_race", betActive);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("street_race", betActive, betAmtNow);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const v = parseFloat(String(ctrl.custom_value).replace(/[^0-9.]/g, ""));
           if (Number.isFinite(v) && v >= 1.0 && v <= 1000) forcedCrash = v;
+        } else if (betActive && ctrl && ctrl.mode === "force_lose") {
+          forcedCrash = 1.01 + Math.random() * 0.16;
+        } else if (betActive && ctrl && ctrl.mode === "force_win") {
+          forcedCrash = 2.6 + Math.random() * 5.0;
         }
       } catch {}
     }

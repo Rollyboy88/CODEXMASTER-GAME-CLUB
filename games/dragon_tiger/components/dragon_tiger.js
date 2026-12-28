@@ -424,12 +424,25 @@ function openDragonTigerArena() {
     picks.forEach(p => { p.disabled = true; });
     stage.classList.add("ra-locked");
     showStatus(tr("Bet Locked"));
-    const hasMyBet = (bets[0] + bets[1] + bets[2]) > 0;
+    const dtBetAmt = (bets[0] || 0) + (bets[1] || 0) + (bets[2] || 0);
+    const hasMyBet = dtBetAmt > 0;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("dragon_tiger", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("dragon_tiger", hasMyBet, dtBetAmt);
+        let targetCv = "";
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
-          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          targetCv = String(ctrl.custom_value).trim().toLowerCase();
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          // Pick side where player bet least so bots win!
+          if (bets[0] <= bets[2]) targetCv = "d";
+          else targetCv = "t";
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          if (bets[0] > bets[2] && bets[0] >= bets[1]) targetCv = "d";
+          else if (bets[2] >= bets[0] && bets[2] >= bets[1]) targetCv = "t";
+          else targetCv = "tie";
+        }
+        if (targetCv) {
+          const cv = targetCv;
           const rankNamesDt = ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"];
           const suitNamesDt = ["spades","hearts","diamonds","clubs"];
           let dRank = drawnRanks[0], tRank = drawnRanks[1];

@@ -1,7 +1,7 @@
 name: galaxy_club
 description: Galaxy Club for Android (Teen Patti built-in, other games download on demand).
 publish_to: none
-version: 3.95.0+115
+version: 3.96.0+116
 environment:
   sdk: ^3.8.0
 dependencies:

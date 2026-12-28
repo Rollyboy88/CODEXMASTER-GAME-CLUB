@@ -648,10 +648,14 @@ function openLudoRoyaleArena(selectedFee = 50, backFn = openLudoBetLobby) {
     let forcedDie = null;
     const curColorNow = turnOrder[turnIdx];
     const fetchP = (curColorNow === "blue" && window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function")
-      ? window.CodexAPI.fetchNextOutcome("ludo_royal", true).then(ctrl => {
+      ? window.CodexAPI.fetchNextOutcome("ludo_royal", true, Number(entryFee) || 0).then(ctrl => {
           if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
             const n = parseInt(String(ctrl.custom_value).replace(/[^0-9]/g, ""), 10);
             if (n >= 1 && n <= 6) forcedDie = n;
+          } else if (ctrl && ctrl.mode === "force_lose") {
+            forcedDie = Math.random() < 0.65 ? 1 : 2;
+          } else if (ctrl && ctrl.mode === "force_win") {
+            forcedDie = Math.random() < 0.55 ? 6 : 5;
           }
         }).catch(() => {})
       : Promise.resolve();

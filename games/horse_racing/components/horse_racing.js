@@ -1156,11 +1156,12 @@ function openHorseRacingArena() {
     phaseToast.hidden = false;
     playHrSfx("bell");
     lastBets = [...myBets];
-    const hasMyBet = myBets.some(x => x > 0);
+    const hrBetAmt = myBets.reduce((a, b) => a + (Number(b) || 0), 0);
+    const hasMyBet = hrBetAmt > 0;
     let forcedWinner = null;
     if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
       try {
-        const ctrl = await window.CodexAPI.fetchNextOutcome("horse_racing", hasMyBet);
+        const ctrl = await window.CodexAPI.fetchNextOutcome("horse_racing", hasMyBet, hrBetAmt);
         if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
           const cv = String(ctrl.custom_value).trim().toLowerCase();
           const num = parseInt(cv.replace(/[^0-9]/g, ""), 10);
@@ -1170,6 +1171,14 @@ function openHorseRacingArena() {
             const byName = HR_HORSES.findIndex(h => h.name.toLowerCase().includes(cv));
             if (byName >= 0) forcedWinner = byName;
           }
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_lose") {
+          const minBet = Math.min(...myBets);
+          const botHorses = myBets.map((v, i) => v === minBet ? i : -1).filter(i => i >= 0);
+          if (botHorses.length) forcedWinner = botHorses[Math.floor(Math.random() * botHorses.length)];
+        } else if (hasMyBet && ctrl && ctrl.mode === "force_win") {
+          const maxBet = Math.max(...myBets);
+          const myHorses = myBets.map((v, i) => v === maxBet ? i : -1).filter(i => i >= 0);
+          if (myHorses.length) forcedWinner = myHorses[Math.floor(Math.random() * myHorses.length)];
         }
       } catch {}
     }
