@@ -47,6 +47,7 @@ public final class MainActivity extends FlutterActivity {
     private static final String HOST = "arcade.invalid";
     private static final String API_HOST = "galexy.zutech.online";
     private static final String PAY_HOST = "zutech.online";
+    private static final int REQ_PAYMENT = 9021;
     private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
     private static final Uri SUPPORT_URL = Uri.parse("https://galexy.zutech.online/");
     private ArcadeView arcade;
@@ -67,12 +68,17 @@ public final class MainActivity extends FlutterActivity {
         handlePaymentDeepLink(intent);
     }
 
-    private void handlePaymentDeepLink(Intent intent) {
-        if (intent == null || arcade == null) return;
-        Uri data = intent.getData();
-        if (data == null || !"galaxyclub".equalsIgnoreCase(data.getScheme())) return;
-        String oid = data.getQueryParameter("order_id");
-        if (oid == null || oid.isEmpty()) oid = data.getQueryParameter("orderid");
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PAYMENT) {
+            String oid = data != null ? data.getStringExtra(PaymentActivity.EXTRA_ORDER_ID) : "";
+            notifyJsPaymentReturn(oid);
+        }
+    }
+
+    private void notifyJsPaymentReturn(String oid) {
+        if (arcade == null) return;
         final String safeOid = oid == null ? "" : oid.replaceAll("[^A-Za-z0-9_-]", "");
         runOnUiThread(() -> {
             if (arcade != null) {
@@ -82,6 +88,15 @@ public final class MainActivity extends FlutterActivity {
                 );
             }
         });
+    }
+
+    private void handlePaymentDeepLink(Intent intent) {
+        if (intent == null || arcade == null) return;
+        Uri data = intent.getData();
+        if (data == null || !"galaxyclub".equalsIgnoreCase(data.getScheme())) return;
+        String oid = data.getQueryParameter("order_id");
+        if (oid == null || oid.isEmpty()) oid = data.getQueryParameter("orderid");
+        notifyJsPaymentReturn(oid);
     }
 
     @Override
@@ -332,6 +347,21 @@ public final class MainActivity extends FlutterActivity {
                 }
             }
             return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void openPayment(String urlStr, String orderId) {
+            if (urlStr == null || urlStr.isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(MainActivity.this, PaymentActivity.class);
+                    i.putExtra(PaymentActivity.EXTRA_URL, urlStr);
+                    i.putExtra(PaymentActivity.EXTRA_ORDER_ID, orderId == null ? "" : orderId);
+                    startActivityForResult(i, REQ_PAYMENT);
+                } catch (Exception e) {
+                    try { openInBrowser(Uri.parse(urlStr)); } catch (Exception ignored) {}
+                }
+            });
         }
 
         @JavascriptInterface

@@ -1156,7 +1156,9 @@
       `;
 
       const openLink = () => {
-        if (window.CodexDownloader && typeof window.CodexDownloader.openExternal === "function") {
+        if (window.CodexDownloader && typeof window.CodexDownloader.openPayment === "function") {
+          window.CodexDownloader.openPayment(paymentLink, String(orderId || ""));
+        } else if (window.CodexDownloader && typeof window.CodexDownloader.openExternal === "function") {
           window.CodexDownloader.openExternal(paymentLink);
         } else {
           window.open(paymentLink, "_blank", "noopener") || (location.href = paymentLink);
@@ -1167,7 +1169,7 @@
         if (!silent) setMsg("Checking payment status…");
         try {
           const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(orderId));
-          const st = String(data?.status || data?.result?.status || data?.result?.txnStatus || "").toLowerCase();
+          const st = String(data?.status || "").toLowerCase();
           if (data?.ok) {
             if (st === "paid" || st === "completed" || st === "success") {
               stopPoll();
@@ -1265,27 +1267,58 @@
     };
   }
 
-  // Called natively by MainActivity.onNewIntent when user taps OK on payment-return page
+  // Called natively by MainActivity.onActivityResult / onNewIntent when returning from PaymentActivity
   window.onPaymentAppReturn = async function (orderId) {
     if (!orderId || !getToken()) return;
+    // Close any previous payment modal cleanly so we show fresh verified result right inside app
+    document.querySelectorAll("#cxg-pay-modal, #cxg-pay-init, #cxg-pay-done").forEach(m => { try { m.close(); m.remove(); } catch {} });
     try {
       const { data } = await apiFetch("/wallet/deposit-status?order_id=" + encodeURIComponent(orderId));
       const st = String(data?.status || "").toLowerCase();
       if (data?.ok && typeof data.balance === "number") applyServerBalance(Number(data.balance));
-      if (data?.ok && (st === "paid" || st === "completed" || st === "success")) {
-        const amt = Number(data.amount || 0);
-        const utr = data.utr && data.utr !== "OK" ? data.utr : "";
+      const amt = Number(data?.amount || 0);
+      const utr = data?.utr && data.utr !== "OK" ? data.utr : "";
+      if (data?.ok && st === "paid") {
         makeFeatModal("cxg-pay-done", "💳 Payment Status", (body, setMsg, dlg) => {
           body.innerHTML = `
             <div class="cxg-fcard is-done" style="text-align:center;margin-bottom:12px">
-              <div style="font-size:38px;line-height:1;margin-bottom:6px">✅</div>
-              <strong style="font-size:17px;color:#4ade80">Payment Successful!</strong>
+              <div style="font-size:40px;line-height:1;margin-bottom:6px">✅</div>
+              <strong style="font-size:18px;color:#4ade80">Payment Successful!</strong>
               <small style="display:block;margin-top:6px;color:#fff">₹${amt.toFixed(2).replace(/\.00$/, "")} added to your Galaxy Club wallet.</small>
               ${utr ? `<small style="display:block;margin-top:3px;color:#93c5fd">UTR: ${utr}</small>` : ""}
             </div>
             <button type="button" class="cxg-fbtn" id="cxg-pay-ok-done" style="width:100%;padding:12px;font-size:15px">OK</button>
           `;
           body.querySelector("#cxg-pay-ok-done").onclick = () => { dlg.close(); dlg.remove(); };
+        });
+      } else if (data?.ok && st === "failed") {
+        makeFeatModal("cxg-pay-done", "💳 Payment Status", (body, setMsg, dlg) => {
+          body.innerHTML = `
+            <div class="cxg-fcard" style="text-align:center;margin-bottom:12px;border-color:#f87171">
+              <div style="font-size:38px;line-height:1;margin-bottom:6px">❌</div>
+              <strong style="font-size:17px;color:#fca5a5">Payment Failed</strong>
+              <small style="display:block;margin-top:6px;color:#cbd5e1">Order ${orderId} complete nahi hua.</small>
+            </div>
+            <button type="button" class="cxg-fbtn" id="cxg-pay-ok-done" style="width:100%;padding:12px;font-size:15px">OK</button>
+          `;
+          body.querySelector("#cxg-pay-ok-done").onclick = () => { dlg.close(); dlg.remove(); };
+        });
+      } else {
+        makeFeatModal("cxg-pay-done", "💳 Payment Status", (body, setMsg, dlg) => {
+          body.innerHTML = `
+            <div class="cxg-fcard is-hi" style="text-align:center;margin-bottom:12px">
+              <div style="font-size:36px;line-height:1;margin-bottom:6px">⏳</div>
+              <strong style="font-size:17px;color:#fde047">Payment Pending</strong>
+              <small style="display:block;margin-top:6px;color:#e2e8f0">Abhi payment confirm nahi hua hai. Pay karne ke baad balance automatically update hoga.</small>
+              <small style="display:block;margin-top:4px;color:#93c5fd">Order: ${orderId}</small>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="cxg-fbtn sec" id="cxg-pay-recheck" style="flex:1;padding:11px">↻ Check</button>
+              <button type="button" class="cxg-fbtn" id="cxg-pay-ok-done" style="flex:1;padding:11px">OK</button>
+            </div>
+          `;
+          body.querySelector("#cxg-pay-ok-done").onclick = () => { dlg.close(); dlg.remove(); };
+          body.querySelector("#cxg-pay-recheck").onclick = () => window.onPaymentAppReturn(orderId);
         });
       }
     } catch {}
