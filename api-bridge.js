@@ -1544,9 +1544,15 @@
     if (!document.hidden && lobby && !lobby.hidden) refreshServerBalance();
   }, 8000);
 
-  // Initial catalog + ticker fetch
+  // Initial catalog + ticker + live signup bonus ribbon fetch
   loadGamesCatalog();
   setTimeout(loadTicker, 1800);
+  apiFetch("/config").then(({ data }) => {
+    const tag = document.getElementById("login-bonus-tag");
+    if (tag && data?.ok && Number(data.signup_bonus) > 0) {
+      tag.textContent = "Get ₹" + Number(data.signup_bonus).toFixed(0);
+    }
+  }).catch(() => {});
 
   window.CodexAPI = {
     API_BASE,

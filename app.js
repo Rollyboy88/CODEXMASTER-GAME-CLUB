@@ -1410,7 +1410,7 @@ function openSupportModal() {
       [tr("Daily Reward"), tr("Open 7-Daily on the left rail every 24 hours to spin and claim daily Rs.")],
       [tr("Cards"), tr("Tap Dragon Tiger or Card Challenge (Jackpot 3Patti) to play with the full 52-card deck.")],
       [tr("ID Help"), tr("Tap your profile avatar in the top-left to view your ID, edit name, or switch accounts.")],
-      [tr("Others Help"), tr("Official club support link: raj.lvgames.shop")],
+      [tr("Others Help"), tr("Official club support link: galexy.zutech.online")],
     ];
     for (const [label, copy] of topics) {
       grid.append(button(label, () => { answerBox.textContent = copy; }));
@@ -1624,7 +1624,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "3.60.0";
+const appVersion = "3.91.0";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
@@ -1968,35 +1968,117 @@ get("#menu-settings").onclick = () => {
 const accountScreen = get("#account-screen");
 const accountPicker = get("#account-saved");
 const accountLastLogin = get("#account-last-login");
+const accountSelectedLabel = get("#account-selected-label");
+const accountDdBtn = get("#account-dd-btn");
+const accountDdList = get("#account-dd-list");
 const accountSelectView = get("#account-select-view");
 const accountOtherView = get("#account-other-view");
+const accountBackBtn = get("#account-back");
 const mobileForm = get("#mobile-form");
 const mobileNumber = get("#mobile-number");
+const mobileClear = get("#mobile-clear");
 const accountStatus = get("#account-status");
 const lobbySections = document.querySelectorAll(".club-header,.club-lobby,.club-footer");
 const lastLogins = stored("codexmaster-last-logins", {});
+const accountMeta = stored("codexmaster-account-meta", {});
+
+function formatLoginStamp(raw) {
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw);
+  const now = new Date();
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  if (sameDay) {
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, "0")}:${m}${ap}`;
+  }
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${d.getFullYear()}`;
+}
+
+function getSavedAccountList() {
+  const list = [];
+  for (const [id, lastDigits] of Object.entries(savedPhones)) {
+    const meta = accountMeta[id] || {};
+    const label = meta.display || ("******" + lastDigits);
+    const stampRaw = meta.iso || lastLogins[id] || "";
+    const ts = meta.iso ? Date.parse(meta.iso) || 0 : 0;
+    list.push({ id, label, stamp: formatLoginStamp(stampRaw), ts });
+  }
+  const hasGuestLogin = Boolean(accountMeta.guest?.iso || lastLogins.guest);
+  if (hasGuestLogin || !list.length) {
+    const stampRaw = accountMeta.guest?.iso || lastLogins.guest || "";
+    const ts = accountMeta.guest?.iso ? Date.parse(accountMeta.guest.iso) || 0 : 0;
+    list.push({ id: "guest", label: tr("Guest"), stamp: formatLoginStamp(stampRaw), ts });
+  }
+  list.sort((a, b) => b.ts - a.ts);
+  return list;
+}
+
+function closeAccountDropdown() {
+  accountDdList.hidden = true;
+  accountDdBtn.setAttribute("aria-expanded", "false");
+}
 
 function renderAccountPicker() {
   const previous = accountPicker.value || activeAccount;
-  const optionsList = [];
-  for (const [id, lastDigits] of Object.entries(savedPhones)) {
-    optionsList.push([id, tr("Mobile ending {0}", lastDigits)]);
-  }
-  optionsList.push(["guest", tr("Local Guest")]);
-  accountPicker.replaceChildren(...optionsList.map(([id, label]) => {
-    const opt = node("option", label);
-    opt.value = id;
+  const list = getSavedAccountList();
+  accountPicker.replaceChildren(...list.map(item => {
+    const opt = node("option", item.label);
+    opt.value = item.id;
     return opt;
   }));
-  accountPicker.value = optionsList.some(([id]) => id === previous) ? previous : optionsList[0][0];
+  const chosenId = list.some(item => item.id === previous) ? previous : list[0].id;
+  accountPicker.value = chosenId;
+  accountDdList.replaceChildren(...list.map(item => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.role = "option";
+    row.className = "account-dd-item" + (item.id === chosenId ? " is-selected" : "");
+    row.setAttribute("aria-selected", String(item.id === chosenId));
+    const nameEl = node("strong", item.label);
+    const subEl = document.createElement("small");
+    const ll = node("span", tr("Last login"));
+    ll.className = "ll-lbl";
+    const tm = node("em", item.stamp || "—");
+    subEl.append(ll, tm);
+    row.append(nameEl, subEl);
+    row.onclick = () => {
+      accountPicker.value = item.id;
+      updateLastLoginText();
+      renderAccountPicker();
+      closeAccountDropdown();
+    };
+    return row;
+  }));
   updateLastLoginText();
+  accountBackBtn.hidden = list.length === 0;
 }
 
 function updateLastLoginText() {
-  const stamp = lastLogins[accountPicker.value];
-  accountLastLogin.textContent = stamp ? tr("Last login {0}", stamp) : tr("New account · Rs 10");
+  const id = accountPicker.value || "guest";
+  const meta = accountMeta[id] || {};
+  const label = id === "guest" ? tr("Guest") : (meta.display || (savedPhones[id] ? "******" + savedPhones[id] : id));
+  const stampRaw = meta.iso || lastLogins[id] || "";
+  if (accountSelectedLabel) accountSelectedLabel.textContent = label;
+  accountLastLogin.textContent = formatLoginStamp(stampRaw) || tr("New");
 }
 accountPicker.onchange = updateLastLoginText;
+accountDdBtn.onclick = ev => {
+  ev.stopPropagation();
+  const willOpen = accountDdList.hidden;
+  accountDdList.hidden = !willOpen;
+  accountDdBtn.setAttribute("aria-expanded", String(willOpen));
+};
+document.addEventListener("click", ev => {
+  if (!accountDdList.hidden && !ev.target.closest?.("#account-dd-wrap")) {
+    closeAccountDropdown();
+  }
+});
 
 function showAccountScreen() {
   stopCountdown();
@@ -2015,11 +2097,13 @@ function showAccountScreen() {
   setTimeout(() => { if (loggedIn && musicVolume && !inGameMusic && lobbyBgm.paused) syncMusic(); }, 350);
   lobbySections.forEach(section => { section.hidden = true; });
   accountScreen.hidden = false;
-  accountSelectView.hidden = false;
-  accountOtherView.hidden = true;
+  closeAccountDropdown();
+  const hasSaved = Object.keys(savedPhones).length > 0 || Boolean(accountMeta.guest?.iso || lastLogins.guest);
+  accountSelectView.hidden = !hasSaved;
+  accountOtherView.hidden = hasSaved;
   mobileNumber.value = "";
   accountStatus.textContent = "";
-  get("#login-version").textContent = `${tr("Version")} : ${appVersion}`;
+  get("#login-version").textContent = `version:${appVersion}`;
   renderAccountPicker();
 }
 
@@ -2027,8 +2111,11 @@ function enterLobby(account) {
   activeAccount = account;
   loggedIn = true;
   inGameMusic = false;
-  lastLogins[account] = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const nowIso = new Date().toISOString();
+  lastLogins[account] = formatLoginStamp(nowIso);
+  accountMeta[account] = { ...(accountMeta[account] || {}), iso: nowIso };
   store("codexmaster-last-logins", lastLogins);
+  store("codexmaster-account-meta", accountMeta);
   store("codexmaster-active-account", account);
   store("codexmaster-logged-in", true);
   loadProfile();
@@ -2036,6 +2123,7 @@ function enterLobby(account) {
   records = stored(recordsKey(), {});
   vaultPoints = stored(vaultKey(), 0);
   renderProfile();
+  closeAccountDropdown();
   accountScreen.hidden = true;
   mobileNumber.value = "";
   accountStatus.textContent = "";
@@ -2056,21 +2144,43 @@ function enterLobby(account) {
 get("#menu-account").onclick = showAccountScreen;
 get("#account-login").onclick = () => enterLobby(accountPicker.value || "guest");
 get("#account-other").onclick = () => {
+  closeAccountDropdown();
   accountSelectView.hidden = true;
   accountOtherView.hidden = false;
   accountStatus.textContent = "";
   mobileNumber.focus();
 };
 get("#account-back").onclick = () => {
+  closeAccountDropdown();
   accountSelectView.hidden = false;
   accountOtherView.hidden = true;
   accountStatus.textContent = "";
+  renderAccountPicker();
 };
 get("#account-guest").onclick = () => enterLobby("guest");
-get("#login-support").onclick = () => { accountStatus.textContent = tr("Support") + ": raj.lvgames.shop"; };
-get("#login-site-open").onclick = () => { accountStatus.textContent = "galexy.zutech.online · " + tr("Live club mode"); };
-get("#login-tc").onclick = () => { accountStatus.textContent = tr("18+ entertainment arcade. All balances stay local on this device."); };
-get("#login-privacy").onclick = () => { accountStatus.textContent = tr("Your profiles and mobile keys stay stored locally on this device."); };
+if (mobileClear) {
+  mobileClear.onclick = () => {
+    mobileNumber.value = "";
+    accountStatus.textContent = "";
+    mobileNumber.focus();
+  };
+}
+mobileNumber.addEventListener("input", () => {
+  const clean = mobileNumber.value.replace(/\D/g, "").slice(0, 10);
+  if (mobileNumber.value !== clean) mobileNumber.value = clean;
+});
+get("#login-support").onclick = () => {
+  const url = "https://galexy.zutech.online/";
+  if (window.CodexDownloader?.openExternal) window.CodexDownloader.openExternal(url);
+  else accountStatus.textContent = tr("Support") + ": galexy.zutech.online";
+};
+get("#login-site-open").onclick = () => {
+  const url = "https://galexy.zutech.online/";
+  if (window.CodexDownloader?.openExternal) window.CodexDownloader.openExternal(url);
+  else window.open(url, "_blank", "noopener");
+};
+get("#login-tc").onclick = () => { accountStatus.textContent = tr("18+ entertainment arcade. Play responsibly."); };
+get("#login-privacy").onclick = () => { accountStatus.textContent = tr("Your profiles and mobile keys stay securely synced."); };
 mobileForm.onsubmit = async event => {
   event.preventDefault();
   const digits = mobileNumber.value.trim().replace(/[\s()-]/g, "");
@@ -2093,6 +2203,8 @@ mobileForm.onsubmit = async event => {
     const lastDigits = local.slice(-4);
     if (!store("codexmaster-phone-profiles", { ...savedPhones, [key]: lastDigits })) throw new Error("Storage unavailable");
     savedPhones[key] = lastDigits;
+    accountMeta[key] = { ...(accountMeta[key] || {}), display: local, iso: new Date().toISOString() };
+    store("codexmaster-account-meta", accountMeta);
     enterLobby(key);
   } catch {
     accountStatus.textContent = tr("Could not save this profile on this device. Try Guest.");
