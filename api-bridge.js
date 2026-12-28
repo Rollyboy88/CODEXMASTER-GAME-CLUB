@@ -1869,7 +1869,7 @@
     }
   });
 
-  // ---------- Post-Login Popup 1: SUPER CASH BACK ----------
+  // ---------- Post-Login Popup 1: 3D SUPER CASH BACK ----------
   window.openSuperCashbackPopup = function (onCloseNext) {
     document.querySelectorAll(".cxg-scb-dlg, .cxg-ls-dlg").forEach(d => { try { d.close(); d.remove(); } catch {} });
     const dlg = document.createElement("dialog");
@@ -1879,26 +1879,7 @@
         <button type="button" class="cxg-pclose" aria-label="Close">✕</button>
         <h2 class="cxg-scb-title">SUPER CASH BACK</h2>
         <div class="cxg-scb-stage">
-          <svg viewBox="0 0 300 185" width="100%" style="max-width:300px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.6))">
-            <defs>
-              <radialGradient id="cgGlow" cx="50%" cy="48%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity=".85"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-              <linearGradient id="cgWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c2410c"/><stop offset="100%" stop-color="#5c1a04"/></linearGradient>
-              <linearGradient id="cgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
-            </defs>
-            <ellipse cx="150" cy="90" rx="125" ry="72" fill="url(#cgGlow)"/>
-            <path d="M68 78 Q150 18 232 78 L220 98 L80 98 Z" fill="url(#cgWood)" stroke="url(#cgGold)" stroke-width="6"/>
-            <ellipse cx="150" cy="96" rx="76" ry="26" fill="url(#cgGold)"/>
-            <circle cx="118" cy="88" r="14" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
-            <circle cx="145" cy="76" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
-            <circle cx="174" cy="84" r="14" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
-            <circle cx="158" cy="94" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2"/>
-            <text x="145" y="81" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">₹</text>
-            <rect x="68" y="96" width="164" height="72" rx="12" fill="url(#cgWood)" stroke="url(#cgGold)" stroke-width="7"/>
-            <rect x="132" y="106" width="36" height="32" rx="6" fill="url(#cgGold)" stroke="#78350f" stroke-width="2"/>
-            <circle cx="150" cy="120" r="5" fill="#451a03"/>
-            <circle cx="54" cy="60" r="16" fill="url(#cgGold)" stroke="#92400e" stroke-width="2.5"/><text x="54" y="66" text-anchor="middle" font-size="16" font-weight="900" fill="#78350f">₹</text>
-            <circle cx="246" cy="56" r="15" fill="url(#cgGold)" stroke="#92400e" stroke-width="2.5"/><text x="246" y="62" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">₹</text>
-          </svg>
+          <img class="cxg-scb-chest-img" src="promo_assets/promo_chest.png" alt="Super Cash Back Treasure Chest">
           <div class="cxg-scb-badge"><small>Get</small><b>200%</b></div>
         </div>
         <div class="cxg-scb-ribbon">
@@ -1931,33 +1912,31 @@
     dlg.showModal();
   };
 
-  // ---------- Post-Login Popup 2: Lucky Spin & Grand Prize Pool ----------
+  // ---------- Post-Login Popup 2: 3D Lucky Spin & Grand Prize Pool ----------
   window.openLuckySpinPopup = function () {
     document.querySelectorAll(".cxg-ls-dlg").forEach(d => { try { d.close(); d.remove(); } catch {} });
     const todayKey = "cxg-spin-" + new Date().toISOString().slice(0, 10);
     let spinsLeft = localStorage.getItem(todayKey) === "used" ? 0 : 1;
     let myTickets = Number(localStorage.getItem("cxg-ls-tickets") || 0);
     let totalRew = Number(localStorage.getItem("cxg-ls-rew") || 0);
+    // Exact order matching 3D promo_wheel_disc.png starting at 12 o'clock clockwise:
     const slices = [
-      { lbl: "₹100", col: "#dc2626", type: "cash", val: 100 },
-      { lbl: "Mystery", col: "#7c3aed", type: "ticket", val: 1 },
-      { lbl: "2 Tickets", col: "#16a34a", type: "ticket", val: 2 },
-      { lbl: "Next Time", col: "#9333ea", type: "none", val: 0 },
-      { lbl: "₹10", col: "#dc2626", type: "cash", val: 10 },
-      { lbl: "1 Ticket", col: "#ca8a04", type: "ticket", val: 1 },
-      { lbl: "₹20", col: "#15803d", type: "cash", val: 20 },
-      { lbl: "Try Again", col: "#6d28d9", type: "none", val: 0 },
+      { lbl: "Mystery",   type: "ticket", val: 1 },   // 0°   top purple gift
+      { lbl: "2 Tickets", type: "ticket", val: 2 },   // 45°  top-right green ticket
+      { lbl: "Thanks",    type: "none",   val: 0 },   // 90°  right purple broken heart
+      { lbl: "₹10",       type: "cash",   val: 10 },  // 135° bottom-right red coins
+      { lbl: "1 Ticket",  type: "ticket", val: 1 },   // 180° bottom gold ticket
+      { lbl: "₹20",       type: "cash",   val: 20 },  // 225° bottom-left green coins
+      { lbl: "Try Again", type: "none",   val: 0 },   // 270° left purple snowflake
+      { lbl: "₹100",      type: "cash",   val: 100 }, // 315° top-left red ₹ coins
     ];
-    const wedges = slices.map((s, i) => {
-      const a0 = (i * 45 - 90) * Math.PI / 180;
-      const a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
-      const x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0);
-      const x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
-      const am = (a0 + a1) / 2;
-      const tx = 100 + 62 * Math.cos(am), ty = 100 + 62 * Math.sin(am);
-      const rot = (i * 45 + 22.5);
-      return `<path d="M100 100 L${x0.toFixed(1)} ${y0.toFixed(1)} A96 96 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${s.col}" stroke="#fde047" stroke-width="1.5"/>
-              <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="10.5" font-weight="900" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.lbl}</text>`;
+    const labelSvg = slices.map((s, i) => {
+      const ang = i * 45;
+      const rad = (ang - 90) * Math.PI / 180;
+      const r = 47;
+      const tx = 100 + r * Math.cos(rad);
+      const ty = 100 + r * Math.sin(rad);
+      return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#fffdf0" stroke="#2d0611" stroke-width="2.4" paint-order="stroke" font-size="9.2" font-weight="900" transform="rotate(${ang} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.lbl}</text>`;
     }).join("");
 
     const dlg = document.createElement("dialog");
@@ -1968,13 +1947,18 @@
         <div class="cxg-ls-top">
           <span class="cxg-ls-title">🎡 Lucky Spin</span>
           <span class="cxg-ls-pill">Code: <b id="cxg-ls-code">GALAXY</b></span>
-          <span class="cxg-ls-pill">Rewards: <b id="cxg-ls-rew">₹${totalRew}</b> <button type="button" id="cxg-ls-wd">Withdraw</button></span>
+          <span class="cxg-ls-pill">Total Rewards: <b id="cxg-ls-rew">₹${totalRew}</b> <button type="button" id="cxg-ls-wd">Withdraw</button></span>
         </div>
+        <div class="cxg-ls-ticker"><span>🏆 r1****32 ₹1,33,720 &nbsp;★&nbsp; lr****yo ₹1,21,564 &nbsp;★&nbsp; 64****mz ₹1,09,407 &nbsp;★&nbsp; j7****2e ₹97,251 &nbsp;★&nbsp; ig****e ₹88,420</span></div>
         <div class="cxg-ls-grid">
           <div class="cxg-wheel-col">
-            <div class="cxg-wheel-box">
+            <div class="cxg-wheel-stage">
+              <img class="cxg-wheel-bow" src="promo_assets/promo_bow.png" alt="">
               <div class="cxg-wheel-ptr"></div>
-              <svg class="cxg-wheel-svg" id="cxg-wheel-svg" viewBox="0 0 200 200">${wedges}</svg>
+              <div class="cxg-wheel-rot" id="cxg-wheel-rot">
+                <img class="cxg-wheel-img" src="promo_assets/promo_wheel_disc.png" alt="Lucky Spin Wheel">
+                <svg class="cxg-wheel-labels" viewBox="0 0 200 200">${labelSvg}</svg>
+              </div>
               <button type="button" class="cxg-spin-btn" id="cxg-spin-go" ${spinsLeft <= 0 ? "disabled" : ""}>SPIN</button>
             </div>
             <div class="cxg-ls-lefttag">Spins Left: <b id="cxg-ls-left">${spinsLeft}</b></div>
@@ -1982,24 +1966,26 @@
               <button type="button" class="cxg-ls-wbtn" id="cxg-ls-share">📲 Share to Friends</button>
               <button type="button" class="cxg-ls-cbtn" id="cxg-ls-copy">Copy</button>
             </div>
+            <div class="cxg-ls-subribbon">Invite one friend to earn 1 SPIN</div>
           </div>
           <div class="cxg-pool-card">
-            <div class="cxg-rounds"><span class="on">Round 1 ✓</span><span class="on">Round 2</span><span>Round 3 🔒</span><span>Round 4 🔒</span></div>
+            <div class="cxg-rounds"><span class="purp">Round 1 ✓</span><span class="on">Round 2</span><span>Round 3 🔒</span><span>Round 4 🔒</span></div>
             <div class="cxg-draw-row">Draws in <b id="cxg-cd-h">23</b>:<b id="cxg-cd-m">59</b>:<b id="cxg-cd-s">59</b></div>
             <div class="cxg-pool-ribbon">Everyone Wins!</div>
-            <div style="font-size:11px;color:#fecaca;font-weight:800;letter-spacing:.6px">GRAND PRIZE POOL</div>
+            <div class="cxg-pool-sub">GRAND PRIZE POOL</div>
             <div class="cxg-pool-amt">₹23,78,952</div>
             <div class="cxg-pool-perks">
-              <div><i>👑</i>Top 10 Users<br>Share Grand Prize</div>
-              <div><i>🎁</i>All Other Users<br>Get Guaranteed Rewards</div>
+              <div><img class="cxg-perk-img" src="promo_assets/promo_crown.png" alt="Crown"><span>Top 10 Users<br>Share Grand Prize</span></div>
+              <div><img class="cxg-perk-img" src="promo_assets/promo_gift.png" alt="Gift"><span>All Other Users<br>Get Guaranteed Rewards</span></div>
             </div>
+            <div class="cxg-pool-more">More Tickets, Higher Chances to Win!</div>
             <div class="cxg-pool-foot">
               <span>🎫 My Tickets: <b id="cxg-ls-tkt">${myTickets}</b></span>
               <button type="button" id="cxg-ls-rec">Winning Records</button>
             </div>
           </div>
         </div>
-        <div class="cxg-ls-msg" id="cxg-ls-msg">Invite one friend to earn 1 extra SPIN!</div>
+        <div class="cxg-ls-msg" id="cxg-ls-msg"></div>
       </div>
     `;
     document.body.append(dlg);
@@ -2007,11 +1993,10 @@
     let cdSec = (23 * 3600) + (59 * 60) + 42;
     const cdInt = setInterval(() => {
       cdSec = Math.max(0, cdSec - 1);
-      const hh = String(Math.floor(cdSec / 3600)).padStart(2, "0");
-      const mm = String(Math.floor((cdSec % 3600) / 60)).padStart(2, "0");
-      const ss = String(cdSec % 60).padStart(2, "0");
       const eh = dlg.querySelector("#cxg-cd-h"), em = dlg.querySelector("#cxg-cd-m"), es = dlg.querySelector("#cxg-cd-s");
-      if (eh) eh.textContent = hh; if (em) em.textContent = mm; if (es) es.textContent = ss;
+      if (eh) eh.textContent = String(Math.floor(cdSec / 3600)).padStart(2, "0");
+      if (em) em.textContent = String(Math.floor((cdSec % 3600) / 60)).padStart(2, "0");
+      if (es) es.textContent = String(cdSec % 60).padStart(2, "0");
     }, 1000);
     dlg.addEventListener("close", () => clearInterval(cdInt), { once: true });
 
@@ -2038,17 +2023,17 @@
     };
 
     const spinBtn = dlg.querySelector("#cxg-spin-go");
-    const wheelSvg = dlg.querySelector("#cxg-wheel-svg");
+    const wheelRot = dlg.querySelector("#cxg-wheel-rot");
     spinBtn.onclick = () => {
       if (spinsLeft <= 0) { setMsg("No spins left today! Invite a friend to earn more."); return; }
       spinsLeft--;
       localStorage.setItem(todayKey, "used");
       spinBtn.disabled = true;
       dlg.querySelector("#cxg-ls-left").textContent = "0";
-      const pickPool = [1, 2, 5, 6, 4, 7];
+      const pickPool = [0, 1, 3, 4, 5, 6];
       const winIdx = pickPool[Math.floor(Math.random() * pickPool.length)];
-      const deg = 360 * 5 + (360 - (winIdx * 45 + 22.5));
-      wheelSvg.style.transform = `rotate(${deg}deg)`;
+      const deg = 360 * 5 + (360 - winIdx * 45);
+      wheelRot.style.transform = `rotate(${deg}deg)`;
       setTimeout(() => {
         const w = slices[winIdx];
         if (w.type === "ticket") {

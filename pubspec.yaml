@@ -1,7 +1,7 @@
 name: galaxy_club
 description: Galaxy Club for Android (Teen Patti built-in, other games download on demand).
 publish_to: none
-version: 3.93.0+113
+version: 3.94.0+114
 environment:
   sdk: ^3.8.0
 dependencies:
@@ -29,6 +29,7 @@ flutter:
     - coins-drop.mp3
     - cards/
     - tile_thumbs/
+    - promo_assets/
     - games/teen_patti/audio/
     - games/teen_patti/components/
     - games/teen_patti/css/

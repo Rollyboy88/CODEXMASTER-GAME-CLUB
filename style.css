@@ -266,57 +266,83 @@ dialog::backdrop{background:#070315df}
 .login-forgot-link{align-self:center;padding:2px 8px;border:0;background:transparent;color:#fde047;font-size:.88rem;font-weight:700;text-decoration:underline;cursor:pointer}
 #account-status:empty{display:none}#account-status{margin:0;color:#fde047;font-size:.8rem;text-align:center;font-weight:700;text-shadow:0 1px 2px #000}
 
-/* ---------- Post-Login Popups: Super Cash Back & Lucky Spin ---------- */
-.cxg-scb-dlg,.cxg-ls-dlg{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh;overflow:visible;margin:auto;color:#fff;font-family:inherit}
-.cxg-scb-dlg::backdrop,.cxg-ls-dlg::backdrop{background:rgba(4,2,14,.82);backdrop-filter:blur(4px)}
-.cxg-scb-card{position:relative;width:min(540px,92vw);padding:34px 16px 18px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.cxg-pclose{position:absolute;top:6px;right:8px;width:36px;height:36px;border-radius:50%;border:2.5px solid #fde68a;background:radial-gradient(circle at 35% 30%,#7c2d12,#2b0904);color:#fff;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.65);z-index:5;display:grid;place-items:center}
-.cxg-scb-title{font-size:clamp(1.65rem,5.2vw,2.75rem);font-weight:950;font-style:italic;letter-spacing:1px;line-height:1;text-transform:uppercase;background:linear-gradient(180deg,#fff9c4 0%,#facc15 48%,#ea580c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #451a03) drop-shadow(0 0 18px rgba(250,204,21,.6));margin:0 0 -10px;z-index:2}
-.cxg-scb-stage{position:relative;width:min(340px,78vw);display:grid;place-items:center;margin-bottom:-22px;z-index:1}
-.cxg-scb-badge{position:absolute;right:2%;top:22%;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#c084fc,#7e22ce 70%);border:3px solid #f5d0fe;box-shadow:0 0 22px rgba(192,132,252,.85),inset 0 2px 6px rgba(255,255,255,.5);display:grid;place-items:center;align-content:center;font-weight:900;line-height:1.05;transform:rotate(-8deg)}
-.cxg-scb-badge small{font-size:13px;color:#fff}.cxg-scb-badge b{font-size:21px;color:#fde047;text-shadow:0 2px 3px #2e1065}
-.cxg-scb-ribbon{position:relative;width:100%;padding:16px 20px 26px;background:linear-gradient(180deg,#9333ea,#6b21a8 58%,#4c1d95);border:2.5px solid #e9d5ff;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.4vw,18px);flex-wrap:nowrap;z-index:2}
-.cxg-scb-col{display:grid;gap:2px}
-.cxg-scb-col small{font-size:clamp(11px,2vw,14px);color:#f3e8ff;font-weight:700}
-.cxg-scb-col strong{font-size:clamp(18px,3.6vw,26px);color:#fff;font-weight:950;text-shadow:0 2px 4px rgba(0,0,0,.5)}
-.cxg-scb-col.is-tot strong{color:#fde047;font-size:clamp(21px,4.2vw,31px)}
-.cxg-scb-op{font-size:clamp(20px,3.5vw,28px);font-weight:950;color:#fff}
-.cxg-scb-actions{position:relative;width:100%;margin-top:-18px;z-index:3;display:flex;align-items:center;justify-content:center;gap:14px}
-.cxg-scb-cta{min-width:170px;padding:10px 22px;border-radius:10px;border:2.5px solid #bbf7d0;background:linear-gradient(180deg,#4ade80,#16a34a 52%,#14532d);color:#fff;box-shadow:0 6px 18px rgba(34,197,94,.55);cursor:pointer;display:grid;line-height:1.1}
-.cxg-scb-cta span{font-size:13px;font-weight:700}.cxg-scb-cta strong{font-size:20px;font-weight:950}
-.cxg-scb-other{position:absolute;right:4px;bottom:-2px;border:0;background:transparent;color:#fff;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;text-shadow:0 2px 4px #000}
+/* ---------- Post-Login Popups: 3D Super Cash Back & Lucky Spin ---------- */
+.cxg-scb-dlg,.cxg-ls-dlg{border:0;padding:0;background:transparent;max-width:96vw;max-height:95vh;overflow:visible;margin:auto;color:#fff;font-family:inherit;box-sizing:border-box}
+.cxg-scb-dlg *,.cxg-ls-dlg *{box-sizing:border-box}
+.cxg-scb-dlg::backdrop,.cxg-ls-dlg::backdrop{background:rgba(4,2,12,.84);backdrop-filter:blur(5px)}
 
-.cxg-ls-card{position:relative;width:min(760px,95vw);padding:14px 12px 12px;border-radius:20px;border:3px solid #facc15;background:radial-gradient(circle at 30% 20%,#7f1d1d,#2d0611 72%);box-shadow:0 18px 46px rgba(0,0,0,.85),inset 0 0 24px rgba(250,204,21,.22)}
-.cxg-ls-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding-right:38px}
-.cxg-ls-title{padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,#fef08a,#ea580c);color:#3b0706;font-weight:950;font-size:14px;border:2px solid #fff7ed}
-.cxg-ls-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(15,6,26,.8);border:1.5px solid #fde047;font-size:12px;font-weight:800;color:#fde68a}
-.cxg-ls-pill button{border:0;border-radius:999px;padding:2px 9px;background:linear-gradient(180deg,#c084fc,#7e22ce);color:#fff;font-weight:800;font-size:11px;cursor:pointer}
-.cxg-ls-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:12px;align-items:center}
-@media(max-width:620px){.cxg-ls-grid{grid-template-columns:1fr}}
-.cxg-wheel-col{display:flex;flex-direction:column;align-items:center;gap:8px}
-.cxg-wheel-box{position:relative;width:min(240px,56vw);height:min(240px,56vw);border-radius:50%;padding:8px;background:radial-gradient(circle,#fef08a,#ca8a04 65%,#713f12);box-shadow:0 0 24px rgba(250,204,21,.55)}
-.cxg-wheel-svg{width:100%;height:100%;display:block;transition:transform 4s cubic-bezier(.17,.67,.12,.99)}
-.cxg-wheel-ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid #fef08a;filter:drop-shadow(0 2px 4px #000);z-index:3}
-.cxg-spin-btn{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;border:3px solid #fef08a;background:radial-gradient(circle at 35% 30%,#f87171,#dc2626 55%,#7f1d1d);color:#fff;font-weight:950;font-size:15px;letter-spacing:.5px;cursor:pointer;box-shadow:0 0 18px rgba(239,68,68,.8);z-index:4}
-.cxg-spin-btn:disabled{opacity:.7;cursor:not-allowed}
-.cxg-ls-lefttag{padding:3px 18px;border-radius:999px;background:#450a0a;border:1.5px solid #fde047;color:#fef08a;font-size:12px;font-weight:800}
-.cxg-ls-share{display:flex;gap:8px;align-items:center}
-.cxg-ls-wbtn{padding:7px 16px;border-radius:999px;border:2px solid #bbf7d0;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer}
-.cxg-ls-cbtn{padding:7px 12px;border-radius:999px;border:1.5px solid #c4b5fd;background:linear-gradient(180deg,#8b5cf6,#5b21b6);color:#fff;font-weight:800;font-size:12px;cursor:pointer}
-.cxg-pool-card{border-radius:16px;border:2.5px solid #facc15;background:linear-gradient(180deg,#991b1b,#4c0519);padding:10px 12px;text-align:center;box-shadow:inset 0 0 18px rgba(250,204,21,.2)}
-.cxg-rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
-.cxg-rounds span{padding:3px 2px;border-radius:7px;background:rgba(0,0,0,.45);color:#e2e8f0;font-size:10px;font-weight:800;border:1px solid rgba(255,255,255,.15)}
+.cxg-scb-card{position:relative;width:min(560px,92vw);max-height:92vh;padding:12px 14px 16px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cxg-pclose{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:2px solid #fde68a;background:radial-gradient(circle at 35% 30%,#991b1b,#2b0904);color:#fff;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.75);z-index:10;display:grid;place-items:center;padding:0;line-height:1}
+.cxg-scb-title{font-size:clamp(1.55rem,4.6vw,2.6rem);font-weight:950;font-style:italic;letter-spacing:1.2px;line-height:1;text-transform:uppercase;background:linear-gradient(180deg,#fffbeb 0%,#fde047 45%,#ea580c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #451a03) drop-shadow(0 0 18px rgba(250,204,21,.68));margin:0 0 -14px;z-index:3}
+.cxg-scb-stage{position:relative;width:min(410px,78vw);display:grid;place-items:center;margin-bottom:-28px;z-index:1}
+.cxg-scb-chest-img{width:100%;max-height:46vh;object-fit:contain;display:block;filter:drop-shadow(0 12px 26px rgba(0,0,0,.75))}
+.cxg-scb-badge{position:absolute;right:5%;top:16%;width:clamp(62px,11vw,84px);height:clamp(62px,11vw,84px);border-radius:50%;background:radial-gradient(circle at 35% 28%,#d8b4fe,#9333ea 58%,#581c87);border:3px solid #f5d0fe;box-shadow:0 0 22px rgba(192,132,252,.9),inset 0 2px 6px rgba(255,255,255,.55);display:grid;place-items:center;align-content:center;font-weight:900;line-height:1.05;transform:rotate(-8deg);z-index:3}
+.cxg-scb-badge small{font-size:clamp(11px,1.7vw,13px);color:#fff}.cxg-scb-badge b{font-size:clamp(16px,2.8vw,22px);color:#fde047;text-shadow:0 2px 3px #2e1065}
+.cxg-scb-ribbon{position:relative;width:100%;padding:12px 18px 22px;background:linear-gradient(180deg,#a855f7,#7e22ce 50%,#4c1d95);border:2.5px solid #e9d5ff;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.4vw,20px);z-index:2}
+.cxg-scb-ribbon::before,.cxg-scb-ribbon::after{content:"";position:absolute;top:12px;bottom:-6px;width:18px;background:linear-gradient(180deg,#581c87,#3b0764);border:2px solid #c084fc;z-index:-1}
+.cxg-scb-ribbon::before{left:-10px;border-radius:8px 0 0 8px;transform:skewY(8deg)}
+.cxg-scb-ribbon::after{right:-10px;border-radius:0 8px 8px 0;transform:skewY(-8deg)}
+.cxg-scb-col{display:grid;gap:1px}
+.cxg-scb-col small{font-size:clamp(10px,1.8vw,13px);color:#f3e8ff;font-weight:700}
+.cxg-scb-col strong{font-size:clamp(17px,3.2vw,25px);color:#fff;font-weight:950;text-shadow:0 2px 4px rgba(0,0,0,.55)}
+.cxg-scb-col.is-tot strong{color:#fde047;font-size:clamp(19px,3.8vw,30px)}
+.cxg-scb-op{font-size:clamp(18px,3.2vw,26px);font-weight:950;color:#fff}
+.cxg-scb-actions{position:relative;width:100%;margin-top:-16px;z-index:3;display:flex;align-items:center;justify-content:center}
+.cxg-scb-cta{min-width:160px;padding:8px 22px;border-radius:10px;border:2.5px solid #bbf7d0;background:linear-gradient(180deg,#4ade80,#16a34a 52%,#14532d);color:#fff;box-shadow:0 6px 18px rgba(34,197,94,.6),inset 0 1px 0 rgba(255,255,255,.55);cursor:pointer;display:grid;line-height:1.1}
+.cxg-scb-cta span{font-size:12px;font-weight:700}.cxg-scb-cta strong{font-size:19px;font-weight:950}
+.cxg-scb-other{position:absolute;right:6px;bottom:0;border:0;background:transparent;color:#fff;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;text-shadow:0 2px 4px #000}
+
+/* ---------- 3D Lucky Spin & Grand Prize Pool (fits landscape 100%) ---------- */
+.cxg-ls-card{position:relative;width:min(710px,93vw);max-height:92vh;overflow:hidden;padding:8px 10px 9px;border-radius:18px;border:2.5px solid #facc15;background:radial-gradient(circle at 22% 18%,#991b1b 0%,#450a18 48%,#22040d 100%);box-shadow:0 16px 46px rgba(0,0,0,.9),inset 0 0 28px rgba(250,204,21,.28);display:flex;flex-direction:column;gap:5px}
+.cxg-ls-top{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-right:38px;flex-wrap:nowrap;min-width:0}
+.cxg-ls-title{padding:3px 12px;border-radius:999px;background:linear-gradient(180deg,#fef08a,#f59e0b 55%,#b45309);color:#3b0706;font-weight:950;font-size:clamp(11px,1.9vw,13px);border:1.5px solid #fff7ed;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.cxg-ls-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:rgba(15,6,26,.85);border:1.5px solid #fde047;font-size:clamp(10px,1.7vw,12px);font-weight:800;color:#fde68a;white-space:nowrap}
+.cxg-ls-pill b{color:#fff}
+.cxg-ls-pill button{border:0;border-radius:999px;padding:2px 8px;background:linear-gradient(180deg,#c084fc,#7e22ce);color:#fff;font-weight:800;font-size:10px;cursor:pointer}
+.cxg-ls-ticker{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.52);border:1px solid rgba(250,204,21,.35);border-radius:999px;padding:2px 10px;font-size:10.5px;color:#fde047;overflow:hidden;white-space:nowrap}
+.cxg-ls-ticker span{display:inline-block;padding-left:100%;animation:cxgMarquee 18s linear infinite;font-weight:700}
+
+.cxg-ls-grid{display:grid;grid-template-columns:46% 54%;gap:8px;align-items:center;min-height:0}
+.cxg-wheel-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.cxg-wheel-stage{position:relative;width:min(220px,54vh);height:min(220px,54vh);display:grid;place-items:center;margin-top:8px}
+.cxg-wheel-bow{position:absolute;top:-18%;left:50%;transform:translateX(-50%);width:54%;height:auto;z-index:6;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.cxg-wheel-ptr{position:absolute;top:1%;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid #fef08a;filter:drop-shadow(0 2px 3px #000);z-index:5}
+.cxg-wheel-rot{position:relative;width:100%;height:100%;transition:transform 4s cubic-bezier(.17,.67,.12,.99);will-change:transform}
+.cxg-wheel-img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(0,0,0,.75))}
+.cxg-wheel-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cxg-spin-btn{position:absolute;inset:0;margin:auto;width:27%;height:27%;border-radius:50%;border:2.5px solid #fef08a;background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 35%,#b91c1c 70%,#450a0a);color:#fff;font-weight:950;font-size:clamp(11px,2vw,14px);letter-spacing:.6px;cursor:pointer;box-shadow:0 0 18px rgba(239,68,68,.9),inset 0 2px 5px rgba(255,255,255,.55);z-index:7;padding:0;text-shadow:0 2px 3px #450a0a}
+.cxg-spin-btn:disabled{filter:grayscale(.25);opacity:.82;cursor:not-allowed}
+
+.cxg-ls-lefttag{padding:2px 16px;border-radius:999px;background:linear-gradient(90deg,#450a0a,#7f1d1d,#450a0a);border:1.5px solid #fde047;color:#fef08a;font-size:11px;font-weight:800;margin-top:-6px;z-index:5;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.cxg-ls-share{display:flex;gap:6px;align-items:center}
+.cxg-ls-wbtn{padding:5px 14px;border-radius:999px;border:2px solid #bbf7d0;background:linear-gradient(180deg,#4ade80,#16a34a 58%,#14532d);color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;box-shadow:0 3px 10px rgba(34,197,94,.45);white-space:nowrap}
+.cxg-ls-cbtn{padding:5px 11px;border-radius:999px;border:1.5px solid #c4b5fd;background:linear-gradient(180deg,#8b5cf6,#5b21b6);color:#fff;font-weight:800;font-size:11px;cursor:pointer;white-space:nowrap}
+.cxg-ls-subribbon{padding:2px 12px;border-radius:4px;background:linear-gradient(90deg,#991b1b,#dc2626,#991b1b);color:#fef08a;font-size:10px;font-weight:800;border-top:1px solid #fde047;border-bottom:1px solid #fde047}
+
+.cxg-pool-card{border-radius:14px;border:2px solid #facc15;background:radial-gradient(circle at 50% 35%,#b91c1c 0%,#7f1d1d 55%,#3b0610 100%);padding:7px 9px 8px;text-align:center;box-shadow:inset 0 0 20px rgba(250,204,21,.28),0 6px 18px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:4px;min-width:0}
+.cxg-rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.cxg-rounds span{padding:2px 2px;border-radius:6px;background:rgba(0,0,0,.48);color:#e2e8f0;font-size:9.5px;font-weight:800;border:1px solid rgba(255,255,255,.15);white-space:nowrap}
 .cxg-rounds span.on{background:linear-gradient(180deg,#4ade80,#15803d);color:#fff;border-color:#bbf7d0}
-.cxg-draw-row{font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:5px}
-.cxg-draw-row b{background:#1e060b;padding:2px 6px;border-radius:5px;border:1px solid #facc15;color:#fff;font-size:12.5px}
-.cxg-pool-ribbon{display:inline-block;padding:3px 16px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fef08a,#f59e0b);color:#450a0a;font-weight:950;font-size:14px;margin-bottom:4px}
-.cxg-pool-amt{font-size:clamp(1.6rem,4.5vw,2.35rem);font-weight:950;color:#fde047;text-shadow:0 3px 0 #450a0a,0 0 16px rgba(250,204,21,.55);line-height:1.1;margin:2px 0 8px}
-.cxg-pool-perks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.cxg-pool-perks div{background:rgba(0,0,0,.28);border-radius:10px;padding:7px 4px;font-size:11px;color:#fde68a;font-weight:700;border:1px solid rgba(250,204,21,.3)}
-.cxg-pool-perks i{display:block;font-style:normal;font-size:24px;margin-bottom:2px}
-.cxg-pool-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#fef08a;font-weight:800;border-top:1px solid rgba(250,204,21,.3);padding-top:7px}
-.cxg-pool-foot button{padding:5px 10px;border-radius:8px;border:1.5px solid #fde047;background:#7f1d1d;color:#fff;font-weight:800;font-size:11px;cursor:pointer}
-.cxg-ls-msg{font-size:12px;color:#86efac;font-weight:800;min-height:16px;text-align:center;margin-top:6px}
+.cxg-rounds span.purp{background:linear-gradient(180deg,#a855f7,#6b21a8);color:#fff;border-color:#e9d5ff}
+.cxg-draw-row{font-size:10.5px;color:#fde68a;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px}
+.cxg-draw-row b{background:#1e060b;padding:1px 5px;border-radius:4px;border:1px solid #facc15;color:#fff;font-size:11px;min-width:22px}
+.cxg-pool-ribbon{align-self:center;padding:2px 18px;border-radius:999px;background:linear-gradient(90deg,#d97706,#fef08a,#d97706);color:#450a0a;font-weight:950;font-size:clamp(11px,1.9vw,13.5px);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.cxg-pool-sub{font-size:9.5px;color:#fecaca;font-weight:800;letter-spacing:.7px;margin-top:-2px}
+.cxg-pool-amt{font-size:clamp(1.35rem,4vw,2rem);font-weight:950;background:linear-gradient(180deg,#fffbeb,#fde047 55%,#ea580c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #450a0a) drop-shadow(0 0 12px rgba(250,204,21,.5));line-height:1.05;margin:0}
+.cxg-pool-perks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cxg-pool-perks div{background:rgba(0,0,0,.3);border-radius:10px;padding:4px 4px 5px;font-size:9.5px;color:#fef3c7;font-weight:700;border:1px solid rgba(250,204,21,.35);display:flex;flex-direction:column;align-items:center;gap:1px}
+.cxg-perk-img{width:clamp(40px,8vh,54px);height:clamp(40px,8vh,54px);object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.65))}
+.cxg-pool-more{padding:2px 8px;border-radius:6px;background:linear-gradient(90deg,transparent,rgba(236,72,153,.35),transparent);color:#fef08a;font-size:10px;font-weight:700}
+.cxg-pool-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#fef08a;font-weight:800;border-top:1px solid rgba(250,204,21,.3);padding-top:5px}
+.cxg-pool-foot button{padding:4px 10px;border-radius:8px;border:1.5px solid #fde047;background:linear-gradient(180deg,#b91c1c,#7f1d1d);color:#fff;font-weight:800;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.cxg-ls-msg{font-size:10.5px;color:#86efac;font-weight:800;min-height:13px;text-align:center}
+
+@media(max-width:560px) and (orientation:portrait){
+  .cxg-ls-grid{grid-template-columns:1fr}
+  .cxg-ls-card{overflow-y:auto}
+  .cxg-wheel-stage{width:min(200px,56vw);height:min(200px,56vw)}
+  .cxg-ls-top{flex-wrap:wrap}
+}
 
 .login-footer{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:clamp(.66rem,1.3vw,.82rem);color:#e2e8f0;text-shadow:0 1px 3px #000}
 #login-version{color:#f8fafc;font-weight:500;white-space:nowrap}

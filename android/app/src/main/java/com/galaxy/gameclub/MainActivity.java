@@ -256,6 +256,9 @@ public final class MainActivity extends FlutterActivity {
                     } else if (file.matches("^tile_thumbs/[a-z0-9_-]+\\.(?:png|jpe?g|webp|svg)$")) {
                         mime = mimeFor(file);
                         if (mime == null) return empty();
+                    } else if (file.matches("^promo_assets/[a-z0-9_-]+\\.(?:png|jpe?g|webp)$")) {
+                        mime = mimeFor(file);
+                        if (mime == null) return empty();
                     } else {
                         switch (file) {
                             case "index.html": mime = "text/html"; break;
