@@ -1578,9 +1578,14 @@ get("#footer-challenge").onclick = () => openJackpot3Patti();
 get("#rail-extra-cards").onclick = () => openJackpot3Patti();
 get("#rail-extra-code").onclick = () => openActivityModal("promo");
 get("#rail-more").onclick = () => {
-  const show = get("#rail-extra-cards").hidden;
-  get("#rail-extra-cards").hidden = !show;
-  get("#rail-extra-code").hidden = !show;
+  const toPage2 = get("#rail-extra-cards").hidden;
+  for (const id of ["#rail-cards", "#rail-daily", "#rail-free", "#rail-cashback"]) {
+    get(id).hidden = toPage2;
+  }
+  get("#rail-extra-cards").hidden = !toPage2;
+  get("#rail-extra-code").hidden = !toPage2;
+  const arrow = get("#rail-more span");
+  if (arrow) arrow.textContent = toPage2 ? "«" : "»";
 };
 get("#rail-cashback").onclick = openCashbackModal;
 get("#footer-refer").onclick = () => openReferScreen("earn");
