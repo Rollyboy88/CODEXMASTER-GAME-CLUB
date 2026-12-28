@@ -336,6 +336,21 @@ public final class MainActivity extends FlutterActivity {
         }
 
         @JavascriptInterface
+        public String getInstalledHash(String rawSlug) {
+            String slug = sanitizeSlug(rawSlug);
+            if (slug.isEmpty()) return "";
+            File m = markerFile(slug);
+            if (!m.exists()) return "";
+            try (FileInputStream fi = new FileInputStream(m)) {
+                byte[] buf = new byte[128];
+                int n = fi.read(buf);
+                return n > 0 ? new String(buf, 0, n, "UTF-8").trim() : "";
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public String getDownloadedGames() {
             JSONArray arr = new JSONArray();
             arr.put("teen_patti");

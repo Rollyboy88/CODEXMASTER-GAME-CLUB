@@ -103,7 +103,21 @@
     const meta = catalogMap[slug];
     if (meta && meta.requires_download === false) return true;
     if (window.CodexDownloader && typeof window.CodexDownloader.isDownloaded === "function") {
-      try { return Boolean(window.CodexDownloader.isDownloaded(slug)); } catch { return false; }
+      try {
+        if (!window.CodexDownloader.isDownloaded(slug)) return false;
+        // Auto-refresh game ZIP when server publishes a newer zip_sha256
+        if (meta && meta.zip_sha256 && typeof window.CodexDownloader.getInstalledHash === "function") {
+          const installed = String(window.CodexDownloader.getInstalledHash(slug) || "").trim();
+          if (installed && installed !== "ok" && installed !== String(meta.zip_sha256).trim()) {
+            return false;
+          }
+          // Force one-time upgrade for the 4 controlled games if installed before sha tracking
+          if ((installed === "" || installed === "ok") && ["aviator", "dragon_tiger", "andar_bahar", "chicken_road"].includes(slug)) {
+            return false;
+          }
+        }
+        return true;
+      } catch { return false; }
     }
     return getWebDownloaded().has(slug);
   }
@@ -1471,6 +1485,33 @@
     };
   }
 
+  async function fetchNextOutcome(slug, consume = true) {
+    try {
+      const qs = `game_slug=${encodeURIComponent(slug)}${consume ? "&consume=1" : ""}&t=${Date.now()}`;
+      const { data } = await apiFetch("/game/outcome?" + qs);
+      if (data && data.ok) return data;
+    } catch {}
+    return null;
+  }
+
+  async function refreshServerBalance() {
+    if (!getToken()) return;
+    try {
+      const { data } = await apiFetch("/wallet/deposits?limit=1");
+      if (data && data.ok && typeof data.balance === "number") {
+        applyServerBalance(Number(data.balance));
+      }
+    } catch {}
+  }
+
+  // Refresh balance automatically when app resumes or while in lobby (picks up Admin pencil edits live!)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshServerBalance(); });
+  window.addEventListener("focus", () => refreshServerBalance());
+  setInterval(() => {
+    const lobby = document.querySelector("main.club-lobby");
+    if (!document.hidden && lobby && !lobby.hidden) refreshServerBalance();
+  }, 8000);
+
   // Initial catalog + ticker fetch
   loadGamesCatalog();
   setTimeout(loadTicker, 1800);
@@ -1483,6 +1524,8 @@
     loadTicker,
     isGameDownloaded,
     queueBalanceDelta,
+    fetchNextOutcome,
+    refreshServerBalance,
     openMyHistoryModal,
     openVipModal,
     openDailyModal,

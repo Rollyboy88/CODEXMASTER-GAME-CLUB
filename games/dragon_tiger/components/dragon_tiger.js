@@ -418,12 +418,46 @@ function openDragonTigerArena() {
       card.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:180,easing:"ease-out"});
     };
   }
-  function lockAndResolve() {
+  async function lockAndResolve() {
     clearRoundTimers();
     phase = "locked";
     picks.forEach(p => { p.disabled = true; });
     stage.classList.add("ra-locked");
     showStatus(tr("Bet Locked"));
+    const hasMyBet = (bets[0] + bets[1] + bets[2]) > 0;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("dragon_tiger", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          const rankNamesDt = ["ace","2","3","4","5","6","7","8","9","10","jack","queen","king"];
+          const suitNamesDt = ["spades","hearts","diamonds","clubs"];
+          let dRank = drawnRanks[0], tRank = drawnRanks[1];
+          if (cv === "d" || cv === "dragon") {
+            if (dRank <= tRank) {
+              dRank = 7 + Math.floor(Math.random() * 6); // 8..K
+              tRank = Math.floor(Math.random() * Math.max(1, dRank));
+            }
+            answer = 0;
+          } else if (cv === "t" || cv === "tiger") {
+            if (tRank <= dRank) {
+              tRank = 7 + Math.floor(Math.random() * 6);
+              dRank = Math.floor(Math.random() * Math.max(1, tRank));
+            }
+            answer = 2;
+          } else if (cv === "tie") {
+            tRank = dRank;
+            answer = 1;
+          }
+          drawnRanks = [dRank, tRank];
+          drawnCards = [
+            { rank: rankNamesDt[dRank], suitName: suitNamesDt[Math.floor(Math.random() * 4)] },
+            { rank: rankNamesDt[tRank], suitName: suitNamesDt[Math.floor(Math.random() * 4)] }
+          ];
+        }
+      } catch {}
+    }
+    if (!alive) return;
     after(() => {
       const c = drawnCards[0];
       flipCard(cards[0],"cards/" + c.rank + "_of_" + c.suitName + ".svg",c.rank + " of " + c.suitName);

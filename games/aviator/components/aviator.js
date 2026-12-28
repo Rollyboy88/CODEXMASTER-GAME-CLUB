@@ -423,10 +423,22 @@ function openAviator() {
     renderAllBets();
   }
 
-  function startFlying() {
+  async function startFlying() {
     avPhase = "flying";
     mult = 1.0;
-    crashAt = pickCrashPoint();
+    const hasPlayerBet = panels.some(p => p.state.status === "active");
+    let forcedCrash = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("aviator", hasPlayerBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const v = parseFloat(String(ctrl.custom_value).replace(/[^0-9.]/g, ""));
+          if (Number.isFinite(v) && v >= 1.0 && v <= 1000) forcedCrash = v;
+        }
+      } catch {}
+    }
+    if (!alive || avPhase !== "flying") return;
+    crashAt = forcedCrash !== null ? forcedCrash : pickCrashPoint();
     phaseStart = performance.now();
     propSpin.hidden = true;
     waitTitle.hidden = true;

@@ -361,7 +361,7 @@ function openChickenRoadArena() {
     syncUi();
   }
 
-  function startRound() {
+  async function startRound() {
     const stake = currentStake();
     if (totalRs() < stake) {
       playSfxFile("games/chicken_road/audio/snd_button_tap.wav", 0.35);
@@ -375,7 +375,29 @@ function openChickenRoadArena() {
     renderPoints();
     roundActive = true;
     currentLane = 0;
-    hazardLane = rollHazardLane();
+    let forcedLane = null;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("chicken_road", true);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value != null) {
+          const raw = String(ctrl.custom_value).trim().toLowerCase();
+          if (raw.startsWith("l")) {
+            const ln = parseInt(raw.slice(1), 10);
+            if (ln >= 1 && ln <= 7) forcedLane = ln;
+          } else {
+            const v = parseFloat(raw.replace(/[^0-9.]/g, ""));
+            if (Number.isFinite(v)) {
+              const mults = difficulties[diffIdx].mults;
+              let idx = mults.findIndex(m => v <= m + 0.01);
+              if (idx === -1) forcedLane = 7;
+              else forcedLane = idx + 1;
+            }
+          }
+        }
+      } catch {}
+    }
+    if (!alive) return;
+    hazardLane = forcedLane !== null ? forcedLane : rollHazardLane();
     crashBadge.hidden = true;
     chickenEl.classList.remove("is-crash");
     syncUi();

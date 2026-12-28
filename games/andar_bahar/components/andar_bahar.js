@@ -410,16 +410,41 @@ function openAndarBaharArena(backFn = null) {
     after(startRound, 3200);
   }
 
+  let forcedAbSide = null;
   function dealNextCard(side) {
     if (!alive || phase !== "dealing") return;
     if (!deck.length) deck = buildDeck();
-    const nextCard = deck.pop();
+    let nextCard = deck.pop();
+    // If admin forced a winning side for this round, prevent accidental match on the opposite side
+    // and ensure a natural match lands on the forced side within a few cards
+    if (forcedAbSide && gameCard) {
+      const targetMatch = (side === forcedAbSide);
+      if (!targetMatch && nextCard.rank === gameCard.rank) {
+        const swapIdx = deck.findIndex(c => c.rank !== gameCard.rank);
+        if (swapIdx >= 0) {
+          const tmp = deck[swapIdx];
+          deck[swapIdx] = nextCard;
+          nextCard = tmp;
+        }
+      } else if (targetMatch) {
+        const dealtCount = andarCards.length + baharCards.length;
+        if (dealtCount >= 2 && nextCard.rank !== gameCard.rank && (dealtCount >= 6 || Math.random() < 0.45)) {
+          const mIdx = deck.findIndex(c => c.rank === gameCard.rank);
+          if (mIdx >= 0) {
+            const tmp = deck[mIdx];
+            deck[mIdx] = nextCard;
+            nextCard = tmp;
+          }
+        }
+      }
+    }
     playTone(360, soundVolume, 0.04);
     flyCardFromDeck(side, () => {
       if (phase !== "dealing") return;
       if (side === "andar") andarCards.push(nextCard);
       else baharCards.push(nextCard);
       if (nextCard.rank === gameCard.rank) {
+        forcedAbSide = null;
         finishRound(side);
         return;
       }
@@ -428,9 +453,22 @@ function openAndarBaharArena(backFn = null) {
     });
   }
 
-  function startDealing() {
+  async function startDealing() {
     if (!alive) return;
     phase = "dealing";
+    forcedAbSide = null;
+    const hasMyBet = (myBets.andar + myBets.bahar) > 0;
+    if (window.CodexAPI && typeof window.CodexAPI.fetchNextOutcome === "function") {
+      try {
+        const ctrl = await window.CodexAPI.fetchNextOutcome("andar_bahar", hasMyBet);
+        if (ctrl && ctrl.mode === "custom" && ctrl.custom_value) {
+          const cv = String(ctrl.custom_value).trim().toLowerCase();
+          if (cv === "a" || cv === "andar") forcedAbSide = "andar";
+          else if (cv === "b" || cv === "bahar") forcedAbSide = "bahar";
+        }
+      } catch {}
+    }
+    if (!alive) return;
     syncUi();
     // Classic Andar Bahar: black Game Card starts on Andar, red starts on Bahar
     const firstSide = (gameCard.suit === "spades" || gameCard.suit === "clubs") ? "andar" : "bahar";
