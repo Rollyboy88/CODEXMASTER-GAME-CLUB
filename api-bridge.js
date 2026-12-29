@@ -2289,7 +2289,7 @@
 
     function ensureBtn() {
       if (document.getElementById("cxg-jdb-btn")) return;
-      const bar = document.querySelector(".topbar-actions") || document.querySelector(".right-tools") || document.querySelector("header .actions") || document.querySelector("#bonus-btn")?.parentElement || document.querySelector("#more-btn")?.parentElement;
+      const bar = document.querySelector(".header-actions") || document.querySelector("#bonus")?.parentElement || document.querySelector("#more")?.parentElement;
       if (!bar) return;
       const btn = document.createElement("button");
       btn.type = "button";
