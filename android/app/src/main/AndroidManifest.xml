@@ -50,7 +50,7 @@
         </activity>
         <activity android:name=".JdbGameActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:hardwareAccelerated="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"/>
         <activity android:name=".PaymentActivity" android:exported="false"

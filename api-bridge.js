@@ -486,6 +486,7 @@
     // Track built-in tile slugs
     const existingMap = {};
     grid.querySelectorAll("button.tile").forEach(t => {
+      if (t.classList.contains("jdb-tile")) return;
       const rawName = (t.dataset.gameName || t.querySelector("strong")?.textContent || "").trim();
       const s = t.dataset.gameSlug || slugFromName(rawName);
       if (s) {
@@ -726,6 +727,8 @@
       applyCategoryFilter();
       return r;
     };
+    const searchEl = document.getElementById("search");
+    if (searchEl) searchEl.oninput = () => window.render();
   }
 
   const origDecorateTile = typeof window.decorateTile === "function" ? window.decorateTile : null;
@@ -895,7 +898,7 @@
   }
 
   let activeCatFilter = "all";
-  function applyCategoryFilter() {
+  function applyCategoryFilter(resetScroll = false) {
     const feat = document.querySelector("section.featured");
     if (feat) {
       const tpMeta = catalogMap["teen_patti"];
@@ -903,7 +906,16 @@
     }
     const grid = document.getElementById("tiles");
     if (!grid) return;
+    const f = String(activeCatFilter || "all").toLowerCase();
+    let visibleCount = 0;
     grid.querySelectorAll("button.tile").forEach(tile => {
+      if (tile.classList.contains("jdb-tile")) {
+        const jdbCats = (tile.dataset.jdbCats || "all").toLowerCase().split(",");
+        const show = (f === "all") || jdbCats.includes(f);
+        tile.style.display = show ? "" : "none";
+        if (show) visibleCount++;
+        return;
+      }
       const rawName = (tile.dataset.gameName || tile.querySelector("strong")?.textContent || "").trim();
       const slug = tile.dataset.gameSlug || slugFromName(rawName);
       const meta = catalogMap[slug];
@@ -912,14 +924,31 @@
         tile.style.display = "none";
         return;
       }
-      if (activeCatFilter === "all") { tile.style.display = ""; return; }
-      if (activeCatFilter === "hot") {
-        tile.style.display = (meta?.is_real_game || slug === "teen_patti") ? "" : "none";
+      if (f === "all") { tile.style.display = ""; visibleCount++; return; }
+      if (f === "hot") {
+        const show = !!(meta?.is_real_game || slug === "teen_patti");
+        tile.style.display = show ? "" : "none";
+        if (show) visibleCount++;
         return;
       }
       const cat = (meta?.category || "").toLowerCase();
-      tile.style.display = cat.includes(activeCatFilter) ? "" : "none";
+      const show = cat.includes(f) || (f === "slots" && cat.includes("slot"));
+      tile.style.display = show ? "" : "none";
+      if (show) visibleCount++;
     });
+    const emptyEl = grid.querySelector("#cxg-empty-filter");
+    if (visibleCount === 0) {
+      if (!emptyEl) {
+        const p = document.createElement("p");
+        p.id = "cxg-empty-filter";
+        p.textContent = "No matching games.";
+        grid.append(p);
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
+    if (resetScroll) grid.scrollLeft = 0;
+    if (typeof updateShelfArrows === "function") updateShelfArrows();
   }
 
   function buildCategoryTabs(catHead) {
@@ -933,6 +962,7 @@
       ["cards", "🃏 Cards"],
       ["dice", "🎲 Dice"],
       ["casino", "🎰 Casino"],
+      ["slots", "🍒 Slots"],
       ["racing", "🏎 Racing"],
       ["reflex", "✈️ Crash"],
     ];
@@ -941,7 +971,12 @@
       btn.onclick = () => {
         activeCatFilter = btn.dataset.cat;
         tabs.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
-        applyCategoryFilter();
+        const grid = document.getElementById("tiles");
+        const q = (document.getElementById("search")?.value || "").trim();
+        if (grid && typeof window.__appendJdbTiles === "function") {
+          window.__appendJdbTiles(grid, q);
+        }
+        applyCategoryFilter(true);
       };
     });
     catHead.append(tabs);
@@ -2284,18 +2319,16 @@
 
     function mapJdbToLobbyCat(cat) {
       const c = String(cat || "").toLowerCase();
-      if (c.includes("card")) return ["All", "Hot", "Cards"];
-      if (c.includes("crash") || c.includes("arcade")) return ["All", "Hot", "Crash"];
-      if (c.includes("lottery")) return ["All", "Dice"];
-      if (c.includes("table")) return ["All", "Hot", "Casino"];
-      if (c.includes("fish")) return ["All", "Hot", "Casino"];
-      return ["All", "Hot", "Casino"]; // Slots
+      if (c.includes("card")) return ["all", "hot", "cards"];
+      if (c.includes("crash") || c.includes("arcade")) return ["all", "hot", "reflex"];
+      if (c.includes("lottery")) return ["all", "dice"];
+      if (c.includes("table")) return ["all", "hot", "casino"];
+      if (c.includes("fish")) return ["all", "hot", "casino"];
+      return ["all", "slots"]; // Slots (272 games)
     }
 
     function currentLobbyCat() {
-      const active = document.querySelector(".lobby-cat-pills .is-active, .cat-pills .active, [data-cat].active, [data-cat].is-active");
-      if (!active) return "All";
-      return String(active.dataset?.cat || active.textContent || "All").replace(/[^A-Za-z]/g, "").trim() || "All";
+      return String(activeCatFilter || "all").toLowerCase();
     }
 
     function showToast(msg, isErr) {
@@ -2353,23 +2386,28 @@
     };
 
     window.__appendJdbTiles = (tilesEl, query) => {
-      if (!tilesEl || !jdbGames.length) return;
-      const q = String(query || "").trim().toLowerCase();
-      const cat = currentLobbyCat();
+      if (!tilesEl) return;
       // Remove any stale JDB tiles first to avoid duplicates
       tilesEl.querySelectorAll(".tile.jdb-tile").forEach(el => el.remove());
+      if (!jdbGames.length) return;
+      const q = String(query || "").trim().toLowerCase();
+      const cat = currentLobbyCat();
 
       const frag = document.createDocumentFragment();
       jdbGames.forEach(g => {
         const name = String(g.name || "");
-        if (q && !name.toLowerCase().includes(q) && !String(g.mtype || "").includes(q)) return;
-        const cats = mapJdbToLobbyCat(g.category);
-        if (cat && cat !== "All" && !cats.some(x => x.toLowerCase() === cat.toLowerCase())) return;
+        const gcat = String(g.category || "");
+        if (q && !name.toLowerCase().includes(q) && !gcat.toLowerCase().includes(q) && !String(g.mtype || "").includes(q)) return;
+        const cats = mapJdbToLobbyCat(gcat);
+        if (cat && cat !== "all" && !cats.includes(cat)) return;
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tile jdb-tile";
         btn.dataset.jdbId = String(g.id);
+        btn.dataset.jdbCats = cats.join(",");
+        btn.dataset.gameName = name;
+        btn.style.order = "9999";
         btn.style.setProperty("--tone", "#581c87");
         if (g.image_url) {
           const img = document.createElement("img");
@@ -2384,7 +2422,7 @@
         const lbl = document.createElement("strong");
         lbl.textContent = name;
         const sm = document.createElement("small");
-        sm.textContent = g.category || "Slots";
+        sm.textContent = gcat || "Slots";
         btn.append(lbl, sm);
         btn.onclick = () => launchJdbTile(g, btn);
         frag.append(btn);
@@ -2392,13 +2430,27 @@
       tilesEl.append(frag);
     };
 
+    let lastJdbSig = "";
     async function loadJdbGames() {
       try {
         const res = await fetch(`${API_BASE}/jdb/games?_t=${Date.now()}`, { cache: "no-store" });
         const d = await res.json();
-        jdbGames = Array.isArray(d?.games) ? d.games : [];
+        const list = Array.isArray(d?.games) ? d.games : [];
+        const sig = list.map(g => `${g.id}:${g.image_url || ""}`).join("|");
+        const changed = (sig !== lastJdbSig);
+        jdbGames = list;
         jdbLoaded = true;
-        if (typeof render === "function") render();
+        if (changed) {
+          lastJdbSig = sig;
+          const grid = document.getElementById("tiles");
+          const q = (document.getElementById("search")?.value || "").trim();
+          if (grid && grid.children.length > 0) {
+            window.__appendJdbTiles(grid, q);
+            applyCategoryFilter(false);
+          } else if (typeof window.render === "function") {
+            window.render();
+          }
+        }
       } catch {}
     }
 
