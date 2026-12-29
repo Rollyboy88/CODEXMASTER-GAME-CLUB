@@ -2274,4 +2274,161 @@
     });
   })();
 
+
+  // ---------- v4.0.0 Separate API Games (JDB 366+ Provider) ----------
+  (function initJdbLobby() {
+    let jdbGames = [];
+    let jdbCat = "All";
+    let jdbLaunching = false;
+    let jdbScreen = null;
+
+    function getBalText() {
+      const n = (typeof wallet !== "undefined") ? Math.round((wallet.cash || 0) + (wallet.bonus || 0)) : 0;
+      return `₹${n}`;
+    }
+
+    function ensureBtn() {
+      if (document.getElementById("cxg-jdb-btn")) return;
+      const bar = document.querySelector(".topbar-actions") || document.querySelector(".right-tools") || document.querySelector("header .actions") || document.querySelector("#bonus-btn")?.parentElement || document.querySelector("#more-btn")?.parentElement;
+      if (!bar) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "cxg-jdb-btn";
+      btn.innerHTML = "🎰 JDB API";
+      btn.onclick = () => openJdbLobby();
+      bar.insertBefore(btn, bar.firstChild);
+    }
+
+    function setJdbMsg(txt, isErr) {
+      const m = jdbScreen?.querySelector("#cxg-jdb-msg");
+      if (!m) return;
+      m.style.color = isErr ? "#fda4af" : "#86efac";
+      m.textContent = txt || "";
+    }
+
+    function renderJdbGrid() {
+      if (!jdbScreen) return;
+      const q = (jdbScreen.querySelector("#cxg-jdb-q")?.value || "").trim().toLowerCase();
+      const grid = jdbScreen.querySelector("#cxg-jdb-grid");
+      const list = jdbGames.filter(g => {
+        const okCat = jdbCat === "All" || g.category === jdbCat;
+        const okQ = !q || String(g.name || "").toLowerCase().includes(q) || String(g.mtype || "").includes(q);
+        return okCat && okQ;
+      });
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#c4b5fd;padding:30px">No JDB games enabled in this category. Admin panel me <b>+ Add</b> dabao!</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(g => `
+        <div class="cxg-jdb-tile" data-gt="${g.gtype}" data-mt="${g.mtype}" data-nm="${String(g.name).replace(/"/g, "&quot;")}">
+          <img loading="lazy" src="${g.image_url || ""}" alt="${String(g.name).replace(/"/g, "&quot;")}">
+          <b>${String(g.name)}</b>
+        </div>
+      `).join("");
+      grid.querySelectorAll(".cxg-jdb-tile").forEach(tile => {
+        tile.onclick = () => launchJdbGame(Number(tile.dataset.gt), Number(tile.dataset.mt), tile.dataset.nm);
+      });
+    }
+
+    async function launchJdbGame(gtype, mtype, name) {
+      if (jdbLaunching) return;
+      jdbLaunching = true;
+      setJdbMsg(`Launching ${name}... syncing wallet`);
+      try {
+        const { data } = await apiFetch("/jdb/launch", {
+          method: "POST",
+          body: JSON.stringify({ gtype, mtype, lang: "en" })
+        });
+        if (!data?.ok || !data.launch_url) {
+          setJdbMsg(data?.error || "Login first to play JDB API games!", true);
+          jdbLaunching = false;
+          return;
+        }
+        setJdbMsg(`Opened ${name}! (Transferred ₹${data.transferred})`);
+        if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGame === "function") {
+          window.CodexDownloader.openJdbGame(data.launch_url, name);
+        } else {
+          window.open(data.launch_url, "_blank");
+        }
+      } catch (e) {
+        setJdbMsg("Network error launching JDB game.", true);
+      }
+      jdbLaunching = false;
+    }
+
+    window.__onJdbGameClosed = async () => {
+      setJdbMsg("Syncing winnings back to Galaxy Club wallet...");
+      try {
+        const { data } = await apiFetch("/jdb/exit", { method: "POST" });
+        if (data?.ok) {
+          if (typeof applyServerBalance === "function") applyServerBalance(data.balance);
+          const b = jdbScreen?.querySelector("#cxg-jdb-bal");
+          if (b) b.textContent = getBalText();
+          setJdbMsg(data.returned > 0 ? `✓ Returned ₹${data.returned} to your wallet!` : "✓ Wallet synced!");
+        } else {
+          setJdbMsg("Wallet sync check failed.", true);
+        }
+      } catch {
+        setJdbMsg("Wallet sync error.", true);
+      }
+    };
+
+    async function openJdbLobby() {
+      if (!jdbScreen) {
+        jdbScreen = document.createElement("div");
+        jdbScreen.id = "cxg-jdb-screen";
+        jdbScreen.innerHTML = `
+          <div class="cxg-jdb-top">
+            <div class="cxg-jdb-top-l">
+              <button type="button" class="cxg-jdb-back" id="cxg-jdb-back">↩</button>
+              <span class="cxg-jdb-title">🎰 API Games (JDB)</span>
+            </div>
+            <span class="cxg-jdb-bal" id="cxg-jdb-bal">${getBalText()}</span>
+          </div>
+          <div class="cxg-jdb-bar" id="cxg-jdb-bar">
+            <input class="cxg-jdb-inp" id="cxg-jdb-q" placeholder="Search JDB...">
+          </div>
+          <div class="cxg-jdb-msg" id="cxg-jdb-msg"></div>
+          <div class="cxg-jdb-grid" id="cxg-jdb-grid"><div style="grid-column:1/-1;text-align:center;color:#fde047;padding:30px">Loading live JDB games...</div></div>
+        `;
+        document.body.append(jdbScreen);
+        jdbScreen.querySelector("#cxg-jdb-back").onclick = () => { jdbScreen.hidden = true; };
+        jdbScreen.querySelector("#cxg-jdb-q").oninput = renderJdbGrid;
+      }
+      jdbScreen.hidden = false;
+      jdbScreen.querySelector("#cxg-jdb-bal").textContent = getBalText();
+      setJdbMsg("");
+
+      try {
+        const res = await fetch(`${API_BASE}/jdb/games?_t=${Date.now()}`, { cache: "no-store" });
+        const d = await res.json();
+        jdbGames = Array.isArray(d?.games) ? d.games : [];
+        const cats = ["All", ...Array.from(new Set(jdbGames.map(g => g.category).filter(Boolean)))];
+        const bar = jdbScreen.querySelector("#cxg-jdb-bar");
+        const qInp = bar.querySelector("#cxg-jdb-q");
+        bar.querySelectorAll(".cxg-jdb-cat").forEach(e => e.remove());
+        cats.forEach(c => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cxg-jdb-cat" + (c === jdbCat ? " active" : "");
+          b.textContent = c;
+          b.onclick = () => {
+            jdbCat = c;
+            bar.querySelectorAll(".cxg-jdb-cat").forEach(x => x.classList.toggle("active", x === b));
+            renderJdbGrid();
+          };
+          bar.append(b);
+        });
+        if (!qInp.parentElement) bar.prepend(qInp);
+        renderJdbGrid();
+      } catch {
+        setJdbMsg("Could not load JDB games list.", true);
+      }
+    }
+
+    window.openJdbLobby = openJdbLobby;
+    setInterval(ensureBtn, 1500);
+    setTimeout(ensureBtn, 800);
+  })();
+
 })();

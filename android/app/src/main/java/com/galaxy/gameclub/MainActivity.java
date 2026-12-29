@@ -54,6 +54,7 @@ public final class MainActivity extends FlutterActivity {
     private static final String API_HOST = "galexy.zutech.online";
     private static final String PAY_HOST = "zutech.online";
     private static final int REQ_PAYMENT = 9021;
+    private static final int REQ_JDB = 9022;
     private static final Uri BUILDS_URL = Uri.parse("https://github.com/Rollyboy88/CODEXMASTER-GAME-CLUB/actions");
     private static final Uri SUPPORT_URL = Uri.parse("https://galexy.zutech.online/");
     private ArcadeView arcade;
@@ -81,6 +82,12 @@ public final class MainActivity extends FlutterActivity {
         if (requestCode == REQ_PAYMENT) {
             String oid = data != null ? data.getStringExtra(PaymentActivity.EXTRA_ORDER_ID) : "";
             notifyJsPaymentReturn(oid);
+        } else if (requestCode == REQ_JDB) {
+            runOnUiThread(() -> {
+                if (arcade != null) {
+                    arcade.web.evaluateJavascript("window.__onJdbGameClosed && window.__onJdbGameClosed();", null);
+                }
+            });
         }
     }
 
@@ -465,6 +472,21 @@ public final class MainActivity extends FlutterActivity {
                 }
             }
             return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void openJdbGame(String urlStr, String name) {
+            if (urlStr == null || urlStr.isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(MainActivity.this, JdbGameActivity.class);
+                    i.putExtra(JdbGameActivity.EXTRA_URL, urlStr);
+                    i.putExtra(JdbGameActivity.EXTRA_NAME, name == null ? "JDB Game" : name);
+                    startActivityForResult(i, REQ_JDB);
+                } catch (Exception e) {
+                    try { openInBrowser(Uri.parse(urlStr)); } catch (Exception ignored) {}
+                }
+            });
         }
 
         @JavascriptInterface

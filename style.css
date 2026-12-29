@@ -600,3 +600,25 @@ dialog.cxg-scb-dlg::backdrop,dialog.cxg-ls-dlg::backdrop{background:rgba(4,2,12,
 .cxg-upd-go{width:100%;padding:13px 18px;border:2px solid #bbf7d0;border-radius:14px;background:linear-gradient(180deg,#4ade80,#16a34a 60%,#14532d);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(34,197,94,.45)}
 .cxg-upd-go:disabled{opacity:.65;cursor:not-allowed}
 .cxg-upd-later{margin-top:9px;background:transparent;border:0;color:#94a3b8;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline}
+
+/* v4.0.0: Separate API Games (JDB) Button & Fullscreen Lobby */
+#cxg-jdb-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1.5px solid #facc15;background:linear-gradient(180deg,#f59e0b,#b45309);color:#291402;font-weight:900;font-size:11.5px;cursor:pointer;white-space:nowrap;box-shadow:0 0 12px rgba(250,204,21,.45);margin-left:6px;flex:none}
+#cxg-jdb-btn:active{transform:scale(.95)}
+#cxg-jdb-screen{position:fixed;inset:0;z-index:85;background:radial-gradient(ellipse at 50% 10%,#3b0764 0%,#120524 55%,#070210 100%);display:flex;flex-direction:column;color:#fff;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+#cxg-jdb-screen[hidden]{display:none}
+.cxg-jdb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:rgba(15,6,30,.92);border-bottom:1.5px solid rgba(250,204,21,.45);flex:none}
+.cxg-jdb-top-l{display:flex;align-items:center;gap:8px;min-width:0}
+.cxg-jdb-back{width:34px;height:34px;border-radius:50%;border:1.5px solid #fde047;background:#1e1b4b;color:#fde047;font-size:18px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.cxg-jdb-title{font-weight:900;font-size:15px;color:#fde047;white-space:nowrap}
+.cxg-jdb-bal{padding:4px 11px;border-radius:999px;background:#090315;border:1.5px solid #facc15;color:#fef08a;font-size:12px;font-weight:900;white-space:nowrap}
+.cxg-jdb-bar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(0,0,0,.35);overflow-x:auto;flex:none}
+.cxg-jdb-inp{width:140px;flex:none;padding:5px 10px;border-radius:999px;border:1px solid rgba(250,204,21,.45);background:rgba(15,23,42,.85);color:#fff;font-size:12px}
+.cxg-jdb-cat{padding:4px 10px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(255,255,255,.08);color:#e9d5ff;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;flex:none}
+.cxg-jdb-cat.active{background:linear-gradient(180deg,#fde047,#f59e0b);color:#291402;border-color:#fff}
+.cxg-jdb-grid{flex:1;overflow-y:auto;padding:10px 12px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;align-content:start}
+.cxg-jdb-tile{background:linear-gradient(180deg,#2e1065,#170633);border:1.5px solid rgba(250,204,21,.35);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:transform .12s,border-color .12s}
+.cxg-jdb-tile:active{transform:scale(.96);border-color:#fde047}
+.cxg-jdb-tile img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#0b0416;display:block}
+.cxg-jdb-tile b{font-size:10.5px;color:#fef3c7;text-align:center;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:25px}
+.cxg-jdb-msg{text-align:center;font-size:12px;color:#86efac;font-weight:700;padding:4px 10px;background:rgba(0,0,0,.45);flex:none}
+.cxg-jdb-msg:empty{display:none}
