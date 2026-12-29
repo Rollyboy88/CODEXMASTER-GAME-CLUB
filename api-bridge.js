@@ -2296,6 +2296,14 @@
         if (!u) return;
         const latest = Number(u.latest_version_code || 0);
         const minReq = Number(u.min_version_code || 0);
+        // Once installed version >= latest, NEVER show update popup and clear cached APK!
+        if (latest > 0 && myCode >= latest && myCode >= minReq) {
+          const existing = document.getElementById("cxg-force-upd");
+          if (existing) existing.remove();
+          updShown = false;
+          try { window.CodexDownloader?.clearUpdateCache?.(); } catch {}
+          return;
+        }
         const forced = (myCode < minReq) || (Boolean(u.force_update) && myCode < latest);
         if (forced || myCode < latest) {
           showUpdateOverlay(u, forced);
@@ -2362,7 +2370,15 @@
           tileEl.classList.remove("is-busy");
           return;
         }
-        if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGame === "function") {
+        if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGameEx === "function") {
+          window.CodexDownloader.openJdbGameEx(
+            data.launch_url,
+            g.name,
+            Number(g.gtype),
+            Number(g.mtype),
+            String(data.orientation || g.orientation || "auto")
+          );
+        } else if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGame === "function") {
           window.CodexDownloader.openJdbGame(data.launch_url, g.name);
         } else {
           window.open(data.launch_url, "_blank");
@@ -2374,15 +2390,35 @@
       tileEl.classList.remove("is-busy");
     }
 
-    window.__onJdbGameClosed = async () => {
-      showToast("Syncing balance...");
+    async function syncJdbExitWithRetry(attempt = 0) {
       try {
         const { data } = await apiFetch("/jdb/exit", { method: "POST" });
         if (data?.ok) {
-          if (typeof applyServerBalance === "function") applyServerBalance(data.balance);
-          showToast(data.returned > 0 ? `✓ Balance synced (+₹${data.returned})` : "✓ Balance synced!");
+          const balNum = Number(data.balance);
+          if (!Number.isNaN(balNum) && typeof applyServerBalance === "function") {
+            applyServerBalance(balNum);
+          }
+          if (data.pending && attempt < 3) {
+            showToast("Settling game balance…");
+            setTimeout(() => syncJdbExitWithRetry(attempt + 1), 1300);
+            return;
+          }
+          if (data.returned > 0) {
+            showToast(`✓ Balance synced: ₹${balNum.toFixed(2)}`);
+          } else if (attempt === 0) {
+            showToast(`✓ Balance: ₹${balNum.toFixed(2)}`);
+          }
+          return;
         }
       } catch {}
+      if (attempt < 2) {
+        setTimeout(() => syncJdbExitWithRetry(attempt + 1), 1300);
+      }
+    }
+
+    window.__onJdbGameClosed = async () => {
+      showToast("Syncing balance...");
+      await syncJdbExitWithRetry(0);
     };
 
     window.__appendJdbTiles = (tilesEl, query) => {
@@ -2436,7 +2472,7 @@
         const res = await fetch(`${API_BASE}/jdb/games?_t=${Date.now()}`, { cache: "no-store" });
         const d = await res.json();
         const list = Array.isArray(d?.games) ? d.games : [];
-        const sig = list.map(g => `${g.id}:${g.image_url || ""}`).join("|");
+        const sig = list.map(g => `${g.id}:${g.image_url || ""}:${g.orientation || ""}`).join("|");
         const changed = (sig !== lastJdbSig);
         jdbGames = list;
         jdbLoaded = true;

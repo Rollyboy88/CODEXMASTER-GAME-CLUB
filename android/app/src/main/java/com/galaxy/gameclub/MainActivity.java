@@ -479,13 +479,33 @@ public final class MainActivity extends FlutterActivity {
         }
 
         @JavascriptInterface
+        public void clearUpdateCache() {
+            pendingInstallApk = null;
+            try {
+                File updDir = new File(getCacheDir(), "update");
+                if (updDir.exists()) {
+                    File[] fs = updDir.listFiles();
+                    if (fs != null) for (File f : fs) f.delete();
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
         public void openJdbGame(String urlStr, String name) {
+            openJdbGameEx(urlStr, name, -1, 0, "auto");
+        }
+
+        @JavascriptInterface
+        public void openJdbGameEx(String urlStr, String name, int gtype, int mtype, String orientation) {
             if (urlStr == null || urlStr.isEmpty()) return;
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(MainActivity.this, JdbGameActivity.class);
                     i.putExtra(JdbGameActivity.EXTRA_URL, urlStr);
                     i.putExtra(JdbGameActivity.EXTRA_NAME, name == null ? "JDB Game" : name);
+                    i.putExtra(JdbGameActivity.EXTRA_GTYPE, gtype);
+                    i.putExtra(JdbGameActivity.EXTRA_MTYPE, mtype);
+                    i.putExtra(JdbGameActivity.EXTRA_ORIENTATION, orientation == null ? "auto" : orientation);
                     startActivityForResult(i, REQ_JDB);
                 } catch (Exception e) {
                     try { openInBrowser(Uri.parse(urlStr)); } catch (Exception ignored) {}
@@ -758,7 +778,21 @@ public final class MainActivity extends FlutterActivity {
             if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
                 File f = pendingInstallApk;
                 pendingInstallApk = null;
-                launchApkInstaller(f);
+                boolean isNewer = true;
+                try {
+                    PackageInfo pkgInfo = getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+                    PackageInfo curInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    if (pkgInfo != null && curInfo != null) {
+                        long archCode = Build.VERSION.SDK_INT >= 28 ? pkgInfo.getLongVersionCode() : pkgInfo.versionCode;
+                        long curCode = Build.VERSION.SDK_INT >= 28 ? curInfo.getLongVersionCode() : curInfo.versionCode;
+                        if (archCode <= curCode) isNewer = false;
+                    }
+                } catch (Exception ignored) {}
+                if (isNewer) {
+                    launchApkInstaller(f);
+                } else {
+                    try { f.delete(); } catch (Exception ignored) {}
+                }
             }
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

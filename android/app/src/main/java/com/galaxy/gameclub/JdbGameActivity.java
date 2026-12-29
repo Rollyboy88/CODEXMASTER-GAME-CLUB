@@ -2,6 +2,7 @@ package com.galaxy.gameclub;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -12,24 +13,72 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public final class JdbGameActivity extends Activity {
     public static final String EXTRA_URL = "jdb_url";
     public static final String EXTRA_NAME = "jdb_name";
+    public static final String EXTRA_GTYPE = "jdb_gtype";
+    public static final String EXTRA_MTYPE = "jdb_mtype";
+    public static final String EXTRA_ORIENTATION = "jdb_orientation";
+
+    private static final String PREFS = "jdb_orient_cache";
+    private static final String ORIENT_API = "https://galexy.zutech.online/api/jdb/orientation";
 
     private WebView web;
     private ProgressBar loader;
-    private boolean lockedPortrait = false;
-    private boolean manualOrientation = false;
+    private int gtype = -1;
+    private int mtype = 0;
+    private String appliedOrientation = "";
+    private boolean finished = false;
+
+    private static final String ORIENT_WATCH_JS =
+        "(function(){"
+        + "if(window.__cxgOriWatch)return;window.__cxgOriWatch=1;"
+        + "var done=false,tries=0;"
+        + "function pick(mode){if(done)return;done=true;try{window.GalaxyOrient&&window.GalaxyOrient.setOrientation(mode);}catch(e){}}"
+        + "function checkDoc(d){"
+        + "  if(!d)return '';"
+        + "  try{"
+        + "    var m=d.querySelector('meta[name=\"screen-orientation\"],meta[name=\"x5-orientation\"]');"
+        + "    if(m){var mv=(m.getAttribute('content')||'').toLowerCase();if(mv.indexOf('portrait')>=0)return 'portrait';if(mv.indexOf('landscape')>=0)return 'landscape';}"
+        + "    var txt=(d.body&&d.body.innerText||'').toLowerCase();"
+        + "    if(txt){"
+        + "      if(/rotate.{0,30}portrait|switch.{0,20}portrait|turn.{0,25}portrait|portrait mode to play/.test(txt))return 'portrait';"
+        + "      if(/rotate.{0,30}landscape|switch.{0,20}landscape|turn.{0,25}landscape|landscape mode to play/.test(txt))return 'landscape';"
+        + "    }"
+        + "  }catch(e){}"
+        + "  return '';"
+        + "}"
+        + "function scan(){"
+        + "  if(done)return;"
+        + "  tries++;"
+        + "  var res=checkDoc(document);"
+        + "  if(!res){"
+        + "    var fs=document.querySelectorAll('iframe');"
+        + "    for(var i=0;i<fs.length;i++){try{res=checkDoc(fs[i].contentDocument);if(res)break;}catch(e){}}"
+        + "  }"
+        + "  if(res){pick(res);return;}"
+        + "  if(tries<60)setTimeout(scan,400);"
+        + "}"
+        + "try{new MutationObserver(function(){if(!done&&tries<60)scan();}).observe(document.documentElement||document.body,{childList:true,subtree:true,characterData:true});}catch(e){}"
+        + "setTimeout(scan,250);"
+        + "})();";
 
     private void applyFullscreen() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -42,34 +91,102 @@ public final class JdbGameActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
-    private Button makePillButton(String text, int strokeColor) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.parseColor("#FEF08A"));
-        b.setTextSize(12f);
-        b.setAllCaps(false);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#CC0F172A"));
-        bg.setStroke(3, strokeColor);
-        bg.setCornerRadius(40f);
-        b.setBackground(bg);
-        b.setPadding(26, 12, 26, 12);
-        return b;
+    private void applyOrientationMode(String mode) {
+        if (mode == null) return;
+        String m = mode.trim().toLowerCase();
+        if ("portrait".equals(m)) {
+            appliedOrientation = "portrait";
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        } else if ("landscape".equals(m)) {
+            appliedOrientation = "landscape";
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        }
+        applyFullscreen();
+    }
+
+    private void reportOrientationToServer(final int gt, final int mt, final String mode) {
+        if (gt < 0 || mt <= 0) return;
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(ORIENT_API).openConnection();
+                c.setRequestMethod("POST");
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                JSONObject j = new JSONObject();
+                j.put("gtype", gt);
+                j.put("mtype", mt);
+                j.put("orientation", mode);
+                byte[] b = j.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(b);
+                }
+                c.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
+    }
+
+    private final class OrientBridge {
+        @JavascriptInterface
+        public void setOrientation(String rawMode) {
+            if (rawMode == null) return;
+            final String mode = rawMode.trim().toLowerCase();
+            if (!"portrait".equals(mode) && !"landscape".equals(mode)) return;
+            if (mode.equals(appliedOrientation)) return;
+            runOnUiThread(() -> {
+                if (finished) return;
+                applyOrientationMode(mode);
+                if (gtype >= 0 && mtype > 0) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE)
+                            .edit()
+                            .putString(gtype + "_" + mtype, mode)
+                            .apply();
+                    reportOrientationToServer(gtype, mtype, mode);
+                }
+            });
+        }
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Allow both portrait and landscape JDB games automatically via sensor
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
-        applyFullscreen();
 
-        String url = getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : "";
-        String name = getIntent() != null ? getIntent().getStringExtra(EXTRA_NAME) : "JDB Game";
+        Intent intent = getIntent();
+        String url = intent != null ? intent.getStringExtra(EXTRA_URL) : "";
+        String name = intent != null ? intent.getStringExtra(EXTRA_NAME) : "JDB Game";
+        gtype = intent != null ? intent.getIntExtra(EXTRA_GTYPE, -1) : -1;
+        mtype = intent != null ? intent.getIntExtra(EXTRA_MTYPE, 0) : 0;
+        String srvOri = intent != null ? intent.getStringExtra(EXTRA_ORIENTATION) : "auto";
+        if (srvOri == null) srvOri = "auto";
+        srvOri = srvOri.trim().toLowerCase();
+
+        // Pick known orientation immediately (server DB first, then device cache, then category default / auto)
+        String key = gtype + "_" + mtype;
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String cachedOri = (gtype >= 0 && mtype > 0) ? prefs.getString(key, "") : "";
+        String chosen = "";
+        if ("portrait".equals(srvOri) || "landscape".equals(srvOri)) {
+            chosen = srvOri;
+            if (gtype >= 0 && mtype > 0) prefs.edit().putString(key, chosen).apply();
+        } else if ("portrait".equals(cachedOri) || "landscape".equals(cachedOri)) {
+            chosen = cachedOri;
+        } else if (gtype == 7 || gtype == 142 || gtype == 18 || gtype == 93) {
+            chosen = "landscape";
+        }
+
+        if (!chosen.isEmpty()) {
+            applyOrientationMode(chosen);
+        } else {
+            // Let device sensor rotate naturally and let JS detector auto-lock on first load
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+            applyFullscreen();
+        }
+
         if (url == null || url.trim().isEmpty()) {
             finishWithResult();
             return;
@@ -93,6 +210,7 @@ public final class JdbGameActivity extends Activity {
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         }
         CookieManager.getInstance().setAcceptCookie(true);
+        web.addJavascriptInterface(new OrientBridge(), "GalaxyOrient");
 
         loader = new ProgressBar(this);
         FrameLayout.LayoutParams lpLoad = new FrameLayout.LayoutParams(
@@ -109,6 +227,9 @@ public final class JdbGameActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String u) {
                 loader.setVisibility(View.GONE);
+                if (view != null) {
+                    view.evaluateJavascript(ORIENT_WATCH_JS, null);
+                }
             }
         });
 
@@ -116,41 +237,28 @@ public final class JdbGameActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(loader, lpLoad);
 
-        // Floating Top Bar: Back to Lobby + Rotate toggle (works even if phone Auto-Rotate is OFF)
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-
-        Button backBtn = makePillButton("↩ Lobby", Color.parseColor("#FACC15"));
+        // Clean single floating Lobby pill (NO rotate button — orientation is 100% automatic)
+        Button backBtn = new Button(this);
+        backBtn.setText("↩ Lobby");
+        backBtn.setTextColor(Color.parseColor("#FEF08A"));
+        backBtn.setTextSize(12f);
+        backBtn.setAllCaps(false);
+        backBtn.setMinHeight(0);
+        backBtn.setMinimumHeight(0);
+        backBtn.setMinWidth(0);
+        backBtn.setMinimumWidth(0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#CC0F172A"));
+        bg.setStroke(3, Color.parseColor("#FACC15"));
+        bg.setCornerRadius(40f);
+        backBtn.setBackground(bg);
+        backBtn.setPadding(26, 12, 26, 12);
         backBtn.setOnClickListener(v -> finishWithResult());
-        bar.addView(backBtn);
-
-        Button rotateBtn = makePillButton("↻ Rotate", Color.parseColor("#38BDF8"));
-        LinearLayout.LayoutParams lpRot = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lpRot.setMargins(14, 0, 0, 0);
-        rotateBtn.setLayoutParams(lpRot);
-        rotateBtn.setOnClickListener(v -> {
-            int cur = getResources().getConfiguration().orientation;
-            if (!manualOrientation) {
-                lockedPortrait = (cur != Configuration.ORIENTATION_PORTRAIT);
-                manualOrientation = true;
-            } else {
-                lockedPortrait = !lockedPortrait;
-            }
-            setRequestedOrientation(lockedPortrait
-                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                    : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-            Toast.makeText(this, lockedPortrait ? "Portrait mode" : "Landscape mode", Toast.LENGTH_SHORT).show();
-            applyFullscreen();
-        });
-        bar.addView(rotateBtn);
-
-        FrameLayout.LayoutParams lpBar = new FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams lpBack = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        lpBar.gravity = Gravity.TOP | Gravity.START;
-        lpBar.setMargins(22, 18, 0, 0);
-        root.addView(bar, lpBar);
+        lpBack.gravity = Gravity.TOP | Gravity.START;
+        lpBack.setMargins(22, 18, 0, 0);
+        root.addView(backBtn, lpBack);
 
         setContentView(root);
         Toast.makeText(this, "Opening " + (name == null ? "JDB Game" : name) + "...", Toast.LENGTH_SHORT).show();
@@ -164,6 +272,8 @@ public final class JdbGameActivity extends Activity {
     }
 
     private void finishWithResult() {
+        if (finished) return;
+        finished = true;
         Intent data = new Intent();
         data.putExtra("jdb_closed", true);
         setResult(RESULT_OK, data);
@@ -190,6 +300,7 @@ public final class JdbGameActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        finished = true;
         if (web != null) {
             web.loadUrl("about:blank");
             web.destroy();
