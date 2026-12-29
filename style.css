@@ -602,6 +602,8 @@ dialog.cxg-scb-dlg::backdrop,dialog.cxg-ls-dlg::backdrop{background:rgba(4,2,12,
 .cxg-upd-later{margin-top:9px;background:transparent;border:0;color:#94a3b8;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline}
 
 /* v4.0.1: Native-style JDB tiles directly inside the lobby shelf (NO header button) */
-.with-tile-art .tile.jdb-tile::before{background-image:var(--jdb-img)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
-.tile.jdb-tile{background-image:var(--jdb-img);background-position:center;background-size:cover;background-repeat:no-repeat}
+.with-tile-art .tile.jdb-tile::before{display:none!important;background:none!important}
+.tile.jdb-tile{background:linear-gradient(180deg,#1e1b4b,#0b0416)!important}
+.tile.jdb-tile .jdb-tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;display:block;pointer-events:none}
+.tile.jdb-tile strong{position:relative;z-index:2}
 .tile.jdb-tile.is-busy{opacity:.65;pointer-events:none}

@@ -2372,17 +2372,20 @@
         btn.dataset.jdbId = String(g.id);
         btn.style.setProperty("--tone", "#581c87");
         if (g.image_url) {
-          const safeUrl = String(g.image_url).replace(/"/g, "");
-          btn.style.setProperty("--jdb-img", `url("${safeUrl}")`);
+          const img = document.createElement("img");
+          img.className = "jdb-tile-img";
+          img.src = String(g.image_url);
+          img.alt = name;
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          btn.append(img);
         }
-        const art = document.createElement("span");
-        art.setAttribute("aria-hidden", "true");
-        art.textContent = "🎰";
         const lbl = document.createElement("strong");
         lbl.textContent = name;
         const sm = document.createElement("small");
         sm.textContent = g.category || "Slots";
-        btn.append(art, lbl, sm);
+        btn.append(lbl, sm);
         btn.onclick = () => launchJdbTile(g, btn);
         frag.append(btn);
       });

@@ -160,7 +160,11 @@ public final class MainActivity extends FlutterActivity {
 
     private static boolean isApiHost(WebResourceRequest request) {
         String h = request.getUrl().getHost();
-        return "https".equals(request.getUrl().getScheme()) && h != null && API_HOST.equalsIgnoreCase(h);
+        if (!"https".equals(request.getUrl().getScheme()) || h == null) return false;
+        String hl = h.toLowerCase(Locale.ROOT);
+        return API_HOST.equalsIgnoreCase(hl)
+                || hl.endsWith(".cnwzhy.com") || hl.equals("cnwzhy.com")
+                || hl.endsWith(".jdb711.com") || hl.equals("jdb711.com");
     }
 
     private static WebResourceResponse empty() {
