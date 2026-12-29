@@ -321,7 +321,10 @@ function render() {
     tile.append(artwork, node("strong", gameName(name)), node("small", tr(type)));
     return tile;
   }));
-  if (!matching.length) tiles.append(node("p", tr("No matching games.")));
+  if (typeof window.__appendJdbTiles === "function") {
+    window.__appendJdbTiles(tiles, query);
+  }
+  if (!tiles.children.length) tiles.append(node("p", tr("No matching games.")));
   tiles.scrollLeft = 0;
   updateShelfArrows();
 }
@@ -1722,7 +1725,7 @@ function drawerPage(title) {
   dialog.showModal();
 }
 
-const appVersion = "4.0.0";
+const appVersion = "4.0.1";
 
 function guideFor(play) {
   if (play === memory) return ["Turn over two cards at a time. Remember their positions and match all pairs.", "◆  ♛  ♛  ◆"];
