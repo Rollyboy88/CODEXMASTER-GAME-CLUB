@@ -2421,15 +2421,97 @@
       await syncJdbExitWithRetry(0);
     };
 
+    let jiliGames = [];
+
+    function mapJiliToLobbyCat(cat) {
+      const c = String(cat || "").toLowerCase();
+      if (c.includes("poker") || c.includes("card")) return ["all", "hot", "cards"];
+      if (c.includes("fish")) return ["all", "hot", "casino"];
+      if (c.includes("table") || c.includes("casino")) return ["all", "hot", "casino"];
+      if (c.includes("lobby")) return ["all", "hot"];
+      return ["all", "slots"];
+    }
+
+    async function launchJiliTile(g, tileEl) {
+      if (jdbLaunching) return;
+      jdbLaunching = true;
+      tileEl.classList.add("is-busy");
+      showToast(`Opening ${g.name}...`);
+      try {
+        const { data } = await apiFetch("/jili/launch", {
+          method: "POST",
+          body: JSON.stringify({ game_id: Number(g.game_id), lang: "en" })
+        });
+        if (!data?.ok || !data.launch_url) {
+          showToast(data?.error || "JILI launch unavailable right now.", true);
+          jdbLaunching = false;
+          tileEl.classList.remove("is-busy");
+          return;
+        }
+        if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGameEx === "function") {
+          window.CodexDownloader.openJdbGameEx(
+            data.launch_url,
+            g.name,
+            -1,
+            Number(g.game_id),
+            String(g.orientation || "auto")
+          );
+        } else if (window.CodexDownloader && typeof window.CodexDownloader.openJdbGame === "function") {
+          window.CodexDownloader.openJdbGame(data.launch_url, g.name);
+        } else {
+          window.open(data.launch_url, "_blank");
+        }
+      } catch {
+        showToast("Network error launching JILI game.", true);
+      }
+      jdbLaunching = false;
+      tileEl.classList.remove("is-busy");
+    }
+
     window.__appendJdbTiles = (tilesEl, query) => {
       if (!tilesEl) return;
-      // Remove any stale JDB tiles first to avoid duplicates
+      // Remove any stale JDB/JILI tiles first to avoid duplicates
       tilesEl.querySelectorAll(".tile.jdb-tile").forEach(el => el.remove());
-      if (!jdbGames.length) return;
       const q = String(query || "").trim().toLowerCase();
       const cat = currentLobbyCat();
-
       const frag = document.createDocumentFragment();
+
+      // Append enabled JILI games right after core games
+      jiliGames.forEach(g => {
+        const name = String(g.name || "");
+        const gcat = String(g.category || "");
+        if (q && !name.toLowerCase().includes(q) && !gcat.toLowerCase().includes(q) && !String(g.game_id || "").includes(q)) return;
+        const cats = mapJiliToLobbyCat(gcat);
+        if (cat && cat !== "all" && !cats.includes(cat)) return;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile jdb-tile jili-tile";
+        btn.dataset.jiliId = String(g.id);
+        btn.dataset.jdbCats = cats.join(",");
+        btn.dataset.gameName = name;
+        btn.style.order = "9998";
+        btn.style.setProperty("--tone", "#7e22ce");
+        if (g.image_url) {
+          const img = document.createElement("img");
+          img.className = "jdb-tile-img";
+          img.src = String(g.image_url);
+          img.alt = name;
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          btn.append(img);
+        }
+        const lbl = document.createElement("strong");
+        lbl.textContent = name;
+        const sm = document.createElement("small");
+        sm.textContent = gcat || "JILI";
+        btn.append(lbl, sm);
+        btn.onclick = () => launchJiliTile(g, btn);
+        frag.append(btn);
+      });
+
+      // Append enabled JDB games
       jdbGames.forEach(g => {
         const name = String(g.name || "");
         const gcat = String(g.category || "");
@@ -2467,32 +2549,50 @@
     };
 
     let lastJdbSig = "";
+    let lastJiliSig = "";
     async function loadJdbGames() {
+      let changed = false;
       try {
         const res = await fetch(`${API_BASE}/jdb/games?_t=${Date.now()}`, { cache: "no-store" });
         const d = await res.json();
         const list = Array.isArray(d?.games) ? d.games : [];
         const sig = list.map(g => `${g.id}:${g.image_url || ""}:${g.orientation || ""}`).join("|");
-        const changed = (sig !== lastJdbSig);
-        jdbGames = list;
-        jdbLoaded = true;
-        if (changed) {
+        if (sig !== lastJdbSig) {
           lastJdbSig = sig;
-          const grid = document.getElementById("tiles");
-          const q = (document.getElementById("search")?.value || "").trim();
-          if (grid && grid.children.length > 0) {
-            window.__appendJdbTiles(grid, q);
-            applyCategoryFilter(false);
-          } else if (typeof window.render === "function") {
-            window.render();
-          }
+          jdbGames = list;
+          changed = true;
+        }
+        jdbLoaded = true;
+      } catch {}
+      try {
+        const res2 = await fetch(`${API_BASE}/jili/games?_t=${Date.now()}`, { cache: "no-store" });
+        const d2 = await res2.json();
+        const list2 = Array.isArray(d2?.games) ? d2.games : [];
+        const sig2 = list2.map(g => `${g.id}:${g.image_url || ""}:${g.orientation || ""}`).join("|");
+        if (sig2 !== lastJiliSig) {
+          lastJiliSig = sig2;
+          jiliGames = list2;
+          changed = true;
         }
       } catch {}
+      if (changed) {
+        const grid = document.getElementById("tiles");
+        const q = (document.getElementById("search")?.value || "").trim();
+        if (grid && grid.children.length > 0) {
+          window.__appendJdbTiles(grid, q);
+          applyCategoryFilter(false);
+        } else if (typeof window.render === "function") {
+          window.render();
+        }
+      }
     }
 
     // Re-sync instantly when returning from background (picks up Admin Panel +/- toggles immediately!)
     loadJdbGames();
     setTimeout(loadJdbGames, 1800);
+    setInterval(() => {
+      if (!document.hidden) loadJdbGames();
+    }, 10000);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) loadJdbGames();
     });

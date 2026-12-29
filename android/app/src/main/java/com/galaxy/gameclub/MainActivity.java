@@ -164,7 +164,12 @@ public final class MainActivity extends FlutterActivity {
         String hl = h.toLowerCase(Locale.ROOT);
         return API_HOST.equalsIgnoreCase(hl)
                 || hl.endsWith(".cnwzhy.com") || hl.equals("cnwzhy.com")
-                || hl.endsWith(".jdb711.com") || hl.equals("jdb711.com");
+                || hl.endsWith(".jdb711.com") || hl.equals("jdb711.com")
+                || hl.endsWith(".jlfafafa3.com") || hl.equals("jlfafafa3.com")
+                || hl.endsWith(".jiligames.com") || hl.equals("jiligames.com")
+                || hl.endsWith(".huuykk865s.com") || hl.equals("huuykk865s.com")
+                || hl.endsWith(".nqaqwty9.com") || hl.equals("nqaqwty9.com")
+                || hl.endsWith(".richjourney888.com") || hl.equals("richjourney888.com");
     }
 
     private static WebResourceResponse empty() {
