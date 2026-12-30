@@ -23,7 +23,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -44,7 +46,8 @@ public final class JdbGameActivity extends Activity {
     private static final String ORIENT_API = "https://galexy.zutech.online/api/jdb/orientation";
 
     private WebView web;
-    private ProgressBar loader;
+    private View splashOverlay;
+    private boolean splashDismissed = false;
     private int gtype = -1;
     private int mtype = 0;
     private String appliedOrientation = "";
@@ -56,6 +59,34 @@ public final class JdbGameActivity extends Activity {
         + "  var vp=document.querySelector('meta[name=\"viewport\"]');"
         + "  if(vp){var c=vp.getAttribute('content')||'';if(c.indexOf('viewport-fit')<0)vp.setAttribute('content',c+(c?',':'')+'viewport-fit=cover');}"
         + "  else if(document.head){var m=document.createElement('meta');m.name='viewport';m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';document.head.appendChild(m);}"
+        + "  if(!document.getElementById('__cxg_fit_css')&&document.head){"
+        + "    var st=document.createElement('style');st.id='__cxg_fit_css';"
+        + "    st.textContent='html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:100vh!important;background:#120624!important;overflow:hidden!important;}';"
+        + "    document.head.appendChild(st);"
+        + "  }"
+        + "  function centerFit(){"
+        + "    try{window.dispatchEvent(new Event('resize'));}catch(e){}"
+        + "    try{"
+        + "      var ih=window.innerHeight||0,iw=window.innerWidth||0;"
+        + "      if(ih<=0||iw<=0)return;"
+        + "      var sels=['#gameContainer','#game-container','#Cocos2dGameContainer','#GameCanvas','#app','#root','body > div:first-child','canvas'];"
+        + "      for(var i=0;i<sels.length;i++){"
+        + "        var el=document.querySelector(sels[i]);"
+        + "        if(!el)continue;"
+        + "        var r=el.getBoundingClientRect();"
+        + "        if(r.width>=iw*0.85&&r.height>ih*0.45&&r.height<ih*0.95&&Math.abs(r.top)<20){"
+        + "          var gap=Math.round((ih-r.height)/2);"
+        + "          if(gap>12){"
+        + "            var scaleY=ih/r.height;"
+        + "            if(scaleY>1&&scaleY<=1.18){el.style.transformOrigin='top center';el.style.transform='scale('+scaleY.toFixed(3)+')';}"
+        + "            else{el.style.position='fixed';el.style.top='50%';el.style.left='50%';el.style.transform='translate(-50%,-50%)';}"
+        + "            break;"
+        + "          }"
+        + "        }"
+        + "      }"
+        + "    }catch(e){}"
+        + "  }"
+        + "  setTimeout(centerFit,600);setTimeout(centerFit,1500);setTimeout(centerFit,3000);"
         + "}catch(e){}"
         + "if(window.__cxgOriDone)return;"
         + "if(window.__cxgOriWatch){if(window.__cxgOriScan)window.__cxgOriScan();return;}"
@@ -248,11 +279,11 @@ public final class JdbGameActivity extends Activity {
         }
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Color.parseColor("#120624"));
         root.setFitsSystemWindows(false);
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.BLACK);
+        web.setBackgroundColor(Color.parseColor("#120624"));
         web.setFitsSystemWindows(false);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -269,30 +300,71 @@ public final class JdbGameActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         web.addJavascriptInterface(new OrientBridge(), "GalaxyOrient");
 
-        loader = new ProgressBar(this);
-        FrameLayout.LayoutParams lpLoad = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        lpLoad.gravity = Gravity.CENTER;
+        // Branded Galaxy Club loading cover (masks third-party provider logo flash smoothly)
+        LinearLayout splash = new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL);
+        splash.setGravity(Gravity.CENTER);
+        GradientDrawable splashBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#1e0a3c"), Color.parseColor("#0c1438"), Color.parseColor("#071739")});
+        splash.setBackground(splashBg);
+        TextView brand = new TextView(this);
+        brand.setText("♛ GALAXY CLUB");
+        brand.setTextColor(Color.parseColor("#FACC15"));
+        brand.setTextSize(26f);
+        brand.setGravity(Gravity.CENTER);
+        brand.setPadding(0, 0, 0, 12);
+        TextView gTitle = new TextView(this);
+        gTitle.setText(name == null ? "Game" : name);
+        gTitle.setTextColor(Color.WHITE);
+        gTitle.setTextSize(17f);
+        gTitle.setGravity(Gravity.CENTER);
+        gTitle.setPadding(0, 0, 0, 28);
+        ProgressBar spinner = new ProgressBar(this);
+        TextView sub = new TextView(this);
+        sub.setText("Loading game...");
+        sub.setTextColor(Color.parseColor("#CBD5E1"));
+        sub.setTextSize(12f);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, 16, 0, 0);
+        splash.addView(brand);
+        splash.addView(gTitle);
+        splash.addView(spinner);
+        splash.addView(sub);
+        splash.setClickable(true);
+        splashOverlay = splash;
+
+        final long openAt = System.currentTimeMillis();
+        splash.setOnClickListener(v -> {
+            if (System.currentTimeMillis() - openAt > 2500L) dismissSplash();
+        });
+        // Safety auto-dismiss so splash never blocks forever
+        splash.postDelayed(this::dismissSplash, 8500L);
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
-                if (newProgress >= 85) loader.setVisibility(View.GONE);
+                if (newProgress >= 100) applyFullscreen();
             }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String u) {
-                loader.setVisibility(View.GONE);
+                applyFullscreen();
                 if (view != null) {
                     view.evaluateJavascript(ORIENT_WATCH_JS, null);
+                }
+                // Wait ~3.2s after page load so the provider's splash logo completes behind Galaxy Club cover
+                if (splashOverlay != null && !splashDismissed) {
+                    splashOverlay.postDelayed(() -> dismissSplash(), 3200L);
                 }
             }
         });
 
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(loader, lpLoad);
+        root.addView(splash, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         // Compact draggable floating Lobby pill (tap = Lobby, drag = move out of logo's way)
         Button backBtn = new Button(this);
@@ -342,13 +414,25 @@ public final class JdbGameActivity extends Activity {
         FrameLayout.LayoutParams lpBack = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         lpBack.gravity = Gravity.TOP | Gravity.START;
-        lpBack.setMargins(18, 28, 0, 0);
+        lpBack.setMargins(18, 54, 0, 0);
         root.addView(backBtn, lpBack);
 
         setContentView(root);
         applyFullscreen();
-        Toast.makeText(this, "Opening " + (name == null ? "JDB Game" : name) + "...", Toast.LENGTH_SHORT).show();
         web.loadUrl(url);
+    }
+
+    private void dismissSplash() {
+        if (splashDismissed || splashOverlay == null || finished) return;
+        splashDismissed = true;
+        final View v = splashOverlay;
+        runOnUiThread(() -> {
+            try {
+                v.animate().alpha(0f).setDuration(350L).withEndAction(() -> v.setVisibility(View.GONE)).start();
+            } catch (Throwable ignored) {
+                v.setVisibility(View.GONE);
+            }
+        });
     }
 
     @Override
