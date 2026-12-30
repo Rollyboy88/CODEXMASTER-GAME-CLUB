@@ -1009,7 +1009,8 @@ function openWithdrawHistoryScreen(backFn) {
     [["0-60min", tr("No compensation")], ["1-12h", "+₹4"], ["12-24h", "+1%"], ["1d+", "+3%"]],
     wallet.withdrawHistory,
     tr("No withdrawal records yet."),
-    backFn
+    backFn,
+    true
   );
 }
 
@@ -1054,7 +1055,7 @@ function openVerifyKycScreen(backFn) {
       backFn();
     };
     body.append(form);
-  });
+  }, null, true);
 }
 
 function openWithdrawScreen(backFn = null) {
@@ -1117,7 +1118,7 @@ function openWithdrawScreen(backFn = null) {
     );
     const note = !wallet.kyc ? el("p", "", tr("Please verify your information before withdrawing.")) : null;
     body.append(banner, card, ...(note ? [note] : []), cta, statusLine);
-  }, histBtn);
+  }, histBtn, true);
 }
 
 function openReferScreen(initialTab = "earn") {
