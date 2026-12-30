@@ -49,24 +49,25 @@ public final class JdbGameActivity extends Activity {
 
     private static final String ORIENT_WATCH_JS =
         "(function(){"
-        + "if(window.__cxgOriWatch)return;window.__cxgOriWatch=1;"
-        + "var done=false,tries=0;"
-        + "function pick(mode){if(done)return;done=true;try{window.GalaxyOrient&&window.GalaxyOrient.setOrientation(mode);}catch(e){}}"
+        + "if(window.__cxgOriDone)return;"
+        + "if(window.__cxgOriWatch){if(window.__cxgOriScan)window.__cxgOriScan();return;}"
+        + "window.__cxgOriWatch=1;"
+        + "var tries=0;"
+        + "function pick(mode){if(window.__cxgOriDone===mode)return;window.__cxgOriDone=mode;try{window.GalaxyOrient&&window.GalaxyOrient.setOrientation(mode);}catch(e){}}"
         + "function checkDoc(d){"
         + "  if(!d)return '';"
         + "  try{"
-        + "    var m=d.querySelector('meta[name=\"screen-orientation\"],meta[name=\"x5-orientation\"]');"
+        + "    var m=d.querySelector('meta[name=\"screen-orientation\"],meta[name=\"x5-orientation\"],meta[name=\"orientation\"]');"
         + "    if(m){var mv=(m.getAttribute('content')||'').toLowerCase();if(mv.indexOf('portrait')>=0)return 'portrait';if(mv.indexOf('landscape')>=0)return 'landscape';}"
-        + "    var txt=(d.body&&d.body.innerText||'').toLowerCase();"
+        + "    var txt=(d.body&&d.body.innerText||'').replace(/\\s+/g,' ').toLowerCase();"
         + "    if(txt){"
-        + "      if(/rotate.{0,30}portrait|switch.{0,20}portrait|turn.{0,25}portrait|portrait mode to play/.test(txt))return 'portrait';"
-        + "      if(/rotate.{0,30}landscape|switch.{0,20}landscape|turn.{0,25}landscape|landscape mode to play/.test(txt))return 'landscape';"
+        + "      if(/rotate.{0,40}portrait|switch.{0,25}portrait|turn.{0,30}portrait|portrait mode to play|hold.{0,25}portrait|use.{0,20}portrait/.test(txt))return 'portrait';"
+        + "      if(/rotate.{0,40}landscape|switch.{0,25}landscape|turn.{0,30}landscape|landscape mode to play|hold.{0,25}landscape|use.{0,20}landscape/.test(txt))return 'landscape';"
         + "    }"
         + "  }catch(e){}"
         + "  return '';"
         + "}"
         + "function scan(){"
-        + "  if(done)return;"
         + "  tries++;"
         + "  var res=checkDoc(document);"
         + "  if(!res){"
@@ -74,10 +75,11 @@ public final class JdbGameActivity extends Activity {
         + "    for(var i=0;i<fs.length;i++){try{res=checkDoc(fs[i].contentDocument);if(res)break;}catch(e){}}"
         + "  }"
         + "  if(res){pick(res);return;}"
-        + "  if(tries<60)setTimeout(scan,400);"
+        + "  if(tries<120&&!window.__cxgOriDone)setTimeout(scan,400);"
         + "}"
-        + "try{new MutationObserver(function(){if(!done&&tries<60)scan();}).observe(document.documentElement||document.body,{childList:true,subtree:true,characterData:true});}catch(e){}"
-        + "setTimeout(scan,250);"
+        + "window.__cxgOriScan=function(){if(!window.__cxgOriDone){tries=0;scan();}};"
+        + "try{new MutationObserver(function(){if(!window.__cxgOriDone&&tries<120)scan();}).observe(document.documentElement||document.body,{childList:true,subtree:true,characterData:true});}catch(e){}"
+        + "setTimeout(scan,200);"
         + "})();";
 
     private void applyFullscreen() {
@@ -165,9 +167,18 @@ public final class JdbGameActivity extends Activity {
         if (srvOri == null) srvOri = "auto";
         srvOri = srvOri.trim().toLowerCase();
 
-        // Pick known orientation immediately (server DB first, then device cache, then category default / auto)
+        // Pick known orientation immediately (server DB first, then device cache, then Fishing default / free sensor auto)
         String key = gtype + "_" + mtype;
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!prefs.getBoolean("ori_mig_v2", false)) {
+            SharedPreferences.Editor ed = prefs.edit();
+            for (String pk : prefs.getAll().keySet()) {
+                if (pk.startsWith("142_") || pk.startsWith("18_") || pk.startsWith("93_")) {
+                    ed.remove(pk);
+                }
+            }
+            ed.putBoolean("ori_mig_v2", true).apply();
+        }
         String cachedOri = (gtype >= 0 && mtype > 0) ? prefs.getString(key, "") : "";
         String chosen = "";
         if ("portrait".equals(srvOri) || "landscape".equals(srvOri)) {
@@ -175,14 +186,15 @@ public final class JdbGameActivity extends Activity {
             if (gtype >= 0 && mtype > 0) prefs.edit().putString(key, chosen).apply();
         } else if ("portrait".equals(cachedOri) || "landscape".equals(cachedOri)) {
             chosen = cachedOri;
-        } else if (gtype == 7 || gtype == 142 || gtype == 18 || gtype == 93) {
+        } else if (gtype == 7) {
+            // Only Fishing games are guaranteed landscape; all others rotate freely & auto-lock on prompt
             chosen = "landscape";
         }
 
         if (!chosen.isEmpty()) {
             applyOrientationMode(chosen);
         } else {
-            // Let device sensor rotate naturally and let JS detector auto-lock on first load
+            // Let device sensor rotate freely so every game opens the way it wants!
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
             applyFullscreen();
         }
