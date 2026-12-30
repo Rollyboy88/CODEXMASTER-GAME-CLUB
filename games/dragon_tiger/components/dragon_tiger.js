@@ -67,14 +67,58 @@ function openDragonTigerArena() {
   ];
   const initialBalances = names.map(() => (60 + Math.floor(Math.random() * 240)) * 50);
   const storageKey = recordsKey() + "-rank-arena-v1";
+  const globalHistoryKey = "cxg-dt-global-history-v1";
   const cardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="10" fill="#172554" stroke="#facc15" stroke-width="5"/><rect x="9" y="9" width="82" height="122" rx="6" fill="#1e3a8a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="70" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/><path d="M50 52 L64 70 L50 88 L36 70 Z" fill="#facc15"/></svg>');
   let history = [];
   let points = 0;
+  let localNewRounds = [];
+  let serverHistoryLoaded = false;
+  let activeTrendRefresh = null;
+  function persistDtHistory() {
+    try { localStorage.setItem(storageKey, JSON.stringify({ points, history })); } catch {}
+    try { localStorage.setItem(globalHistoryKey, JSON.stringify(history)); } catch {}
+  }
+  function parseDtOutcome(raw) {
+    const s = String(raw ?? "").trim().toLowerCase();
+    if (!s) return null;
+    if (s === "d" || s.startsWith("dragon")) return 0;
+    if (s === "tie" || s === "=" || s.includes("tie")) return 1;
+    if (s === "t" || s.startsWith("tiger")) return 2;
+    return null;
+  }
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (Number.isSafeInteger(saved?.points) && saved.points >= 0) points = saved.points;
     if (Array.isArray(saved?.history)) history = saved.history.filter(n => [0,1,2].includes(n)).slice(-30);
   } catch {}
+  if (!history.length) {
+    try {
+      const shared = JSON.parse(localStorage.getItem(globalHistoryKey));
+      if (Array.isArray(shared)) history = shared.filter(n => [0,1,2].includes(n)).slice(-30);
+    } catch {}
+  }
+  async function loadServerHistory() {
+    const inFlightMark = localNewRounds.length;
+    try {
+      const res = await fetch("https://galexy.zutech.online/api/game/rounds?game_slug=dragon_tiger&limit=30&t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!alive || !data?.ok || !Array.isArray(data.rounds)) return;
+      const mapped = data.rounds
+        .slice()
+        .reverse()
+        .map(r => parseDtOutcome(r?.outcome))
+        .filter(n => n !== null);
+      if (mapped.length) {
+        const pendingLocal = localNewRounds.slice(inFlightMark);
+        history = mapped.concat(pendingLocal).slice(-30);
+        serverHistoryLoaded = true;
+        persistDtHistory();
+        renderScores();
+        if (typeof activeTrendRefresh === "function") activeTrendRefresh();
+      }
+    } catch {}
+  }
   let answer = 0;
   let roundNum = 0;
   let drawnRanks = [0, 0];
@@ -192,11 +236,60 @@ function openDragonTigerArena() {
     }
 
     const bodyBox = el("div","ra-trend-body");
-    bodyBox.append(pctBar,trendStrip,routineHead,grid);
+    function renderTrendBody() {
+      const sampleNow = history.slice(-20);
+      const totalNow = sampleNow.length;
+      const dNow = sampleNow.filter(n => n === 0).length;
+      const tNow = sampleNow.filter(n => n === 2).length;
+      const dPctNow = totalNow ? Math.round((dNow / totalNow) * 100) : 0;
+      const tPctNow = totalNow ? Math.round((tNow / totalNow) * 100) : 0;
+
+      const pctBarNow = el("div","ra-trend-pct");
+      const lPct = el("div","ra-trend-side is-d");
+      lPct.append(el("strong","",tr("DRAGON WINS")),el("b","",dPctNow + "%"));
+      const blt = el("span","ra-trend-bolt","⚡");
+      const rPct = el("div","ra-trend-side is-t");
+      rPct.append(el("b","",tPctNow + "%"),el("strong","",tr("TIGER WINS")));
+      pctBarNow.append(lPct,blt,rPct);
+
+      const tStrip = el("div","ra-trend-strip");
+      for (let idx = 0; idx < 20; idx++) {
+        if (idx < sampleNow.length) {
+          const v = sampleNow[idx];
+          tStrip.append(el("b","ra-trend-chip ra-t" + v,v === 1 ? "TIE" : symbols[v]));
+        } else {
+          tStrip.append(el("b","ra-trend-chip is-empty",""));
+        }
+      }
+
+      const rHead = el("div","ra-trend-sub");
+      rHead.append(el("span","",""),el("b","","♦ " + tr("Play routines") + " ♦"),el("span","",""));
+
+      const grd = el("div","ra-trend-grid");
+      const cs = buildTrendColumns(history);
+      for (let c = 0; c < 20; c++) {
+        const colData = cs[c] || [];
+        for (let r = 0; r < 6; r++) {
+          const cell = el("div","ra-trend-cell");
+          if (r < colData.length) {
+            const v = colData[r];
+            cell.append(el("b","ra-trend-chip ra-t" + v,v === 1 ? "TIE" : symbols[v]));
+          }
+          grd.append(cell);
+        }
+      }
+      bodyBox.replaceChildren(pctBarNow, tStrip, rHead, grd);
+    }
+    renderTrendBody();
+    activeTrendRefresh = renderTrendBody;
     popup.append(head,bodyBox);
     hubScreen.append(popup);
-    popup.addEventListener("close",() => popup.remove(),{once:true});
+    popup.addEventListener("close",() => {
+      if (activeTrendRefresh === renderTrendBody) activeTrendRefresh = null;
+      popup.remove();
+    },{once:true});
     popup.showModal();
+    loadServerHistory();
   });
   strip.append(recent,trend);
   const lanes = el("div","ra-lanes");
@@ -504,10 +597,12 @@ function openDragonTigerArena() {
           seatGains[i].hidden = false;
         }
       });
+      localNewRounds.push(answer);
       history.push(answer);
       history = history.slice(-30);
-      try { localStorage.setItem(storageKey,JSON.stringify({points,history})); } catch {}
+      persistDtHistory();
       renderScores();
+      if (typeof activeTrendRefresh === "function") activeTrendRefresh();
       speakDealer(answer === 0 ? "Dragon win" : answer === 2 ? "Tiger win" : "Tie", false);
       if (payout > 0) {
         stage.classList.add("ra-win");
@@ -617,4 +712,5 @@ function openDragonTigerArena() {
     animateChoice(choice, selected);
   }
   deal();
+  loadServerHistory();
 }
