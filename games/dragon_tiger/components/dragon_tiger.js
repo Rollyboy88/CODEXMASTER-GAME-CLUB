@@ -65,7 +65,7 @@ function openDragonTigerArena() {
     { x: 92.0, y: 31.0 },
     { x: 92.8, y: 58.0 }
   ];
-  const initialBalances = names.map(() => (60 + Math.floor(Math.random() * 240)) * 50);
+  const initialBalances = names.map(() => (30 + Math.floor(Math.random() * 220)) * 10000);
   const storageKey = recordsKey() + "-rank-arena-v1";
   const globalHistoryKey = "cxg-dt-global-history-v1";
   const cardBackSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" rx="10" fill="#172554" stroke="#facc15" stroke-width="5"/><rect x="9" y="9" width="82" height="122" rx="6" fill="#1e3a8a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="70" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/><path d="M50 52 L64 70 L50 88 L36 70 Z" fill="#facc15"/></svg>');
@@ -162,7 +162,7 @@ function openDragonTigerArena() {
     const nextAv = availableAvs.length ? availableAvs[Math.floor(Math.random() * availableAvs.length)] : Math.floor(Math.random() * 12);
     names[i] = nextName;
     avatarPool[i] = nextAv;
-    playerBalances[i] = (60 + Math.floor(Math.random() * 240)) * 50;
+    playerBalances[i] = (30 + Math.floor(Math.random() * 220)) * 10000;
     seatNameEls[i].textContent = nextName;
     applyAvatar(seatPortraits[i], { avatarIndex: nextAv });
   }
@@ -593,7 +593,7 @@ function openDragonTigerArena() {
         const seatWin = Math.round(playerBets[i][answer] * mult);
         if (seatWin > 0) {
           playerBalances[i] += seatWin;
-          seatGains[i].textContent = "+" + seatWin;
+          seatGains[i].textContent = "+" + seatWin.toLocaleString();
           seatGains[i].hidden = false;
         }
       });
@@ -641,13 +641,13 @@ function openDragonTigerArena() {
       const rotateCount = 2 + Math.floor(Math.random() * 2);
       const seatOrder = shuffle([0, 1, 2, 3, 4]).slice(0, rotateCount);
       names.forEach((_,i) => {
-        if (playerBalances[i] < 50 || seatOrder.includes(i)) {
+        if (playerBalances[i] < 50000 || seatOrder.includes(i)) {
           rotateSeat(i);
         }
       });
     } else {
       names.forEach((_,i) => {
-        if (playerBalances[i] < 50) rotateSeat(i);
+        if (playerBalances[i] < 50000) rotateSeat(i);
       });
     }
     bets = [0, 0, 0];
@@ -660,24 +660,40 @@ function openDragonTigerArena() {
     updateLaneBets();
     renderScores();
     showStatus(tr("Betting {0}s", seconds));
+    const botStakeTiers = [
+      [10000, 3], [20000, 4], [25000, 4], [50000, 5], [75000, 5], [100000, 5]
+    ];
     names.forEach((_,i) => {
-      const throwsCount = 1 + Math.floor(Math.random() * 2);
-      const lane = Math.random() < 0.88 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+      const throwsCount = 3 + Math.floor(Math.random() * 3);
       for (let t = 0; t < throwsCount; t++) {
+        const lane = Math.random() < 0.86 ? (Math.random() < 0.5 ? 0 : 2) : 1;
         after(() => {
           if (phase !== "betting") return;
-          const affordable = thresholds.map((v,idx) => [v,idx]).filter(([v]) => v <= Math.min(2000, playerBalances[i]));
+          const affordable = botStakeTiers.filter(([v]) => v <= playerBalances[i]);
           if (!affordable.length) return;
-          const [chipVal, chipIdx] = affordable[Math.floor(Math.random() * Math.min(affordable.length, 3))];
+          const pool = lane === 1 ? affordable.slice(0, Math.min(3, affordable.length)) : affordable;
+          const [chipVal, chipIdx] = pool[Math.floor(Math.random() * pool.length)];
           playerBalances[i] -= chipVal;
           playerBets[i][lane] += chipVal;
           totalLaneBets[lane] += chipVal;
           renderScores();
           updateLaneBets();
           animateChoice(lane, chipIdx, seatCoords[i]);
-        }, 550 + i * 500 + t * 2300 + Math.floor(Math.random() * 450));
+        }, 350 + i * 320 + t * 1800 + Math.floor(Math.random() * 450));
       }
     });
+    // High-roller table crowd bets so Dragon & Tiger totals climb into lakhs each round
+    for (let k = 0; k < 14; k++) {
+      after(() => {
+        if (phase !== "betting") return;
+        const lane = Math.random() < 0.88 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+        const crowdAmt = lane === 1
+          ? (1 + Math.floor(Math.random() * 4)) * 5000
+          : (2 + Math.floor(Math.random() * 8)) * 10000;
+        totalLaneBets[lane] += crowdAmt;
+        updateLaneBets();
+      }, 450 + k * 750 + Math.floor(Math.random() * 350));
+    }
     roundInterval = setInterval(() => {
       if (!alive || phase !== "betting") return;
       seconds -= 1;
