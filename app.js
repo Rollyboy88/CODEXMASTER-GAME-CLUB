@@ -853,16 +853,33 @@ function openHubSheet(title, backFn, buildBody, rightControl = null, portrait = 
   hubScreen.hidden = false;
 }
 
-function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
-  const tiers = [
+function openAddCashScreen(preselect = null, backFn = null, firstOffer = null) {
+  const dCfg = window.__cxgDepositCfg || null;
+  const defaultTiers = [
     [1, 0], [30, 0], [50, 0], [100, 5], [300, 15], [500, 20],
     [1000, 25], [3000, 30], [5000, 35], [10000, 35], [20000, 35]
   ];
-  const methods = [["UPI-VIP", "+20% Extra"], ["UPI-PA", ""], ["UPI-RA", ""], ["UPI-GL", ""], ["UPI-SE", ""], ["UPI-CS", ""]];
-  let selectedAmt = preselect;
-  let selectedBonusPct = tiers.find(([a]) => a === preselect)?.[1] ?? 20;
-  let offerOverride = firstOffer && firstOffer.payAmt === preselect ? firstOffer : null;
-  let selectedMethod = "UPI-VIP";
+  const tiers = (Array.isArray(dCfg?.tiers) && dCfg.tiers.length)
+    ? dCfg.tiers.map(t => [Number(t[0]), Number(t[1] || 0)]).filter(([a]) => a > 0)
+    : defaultTiers;
+  const defaultMethods = [["UPI-VIP", "+20% Extra"], ["UPI-PA", ""], ["UPI-RA", ""], ["UPI-GL", ""], ["UPI-SE", ""], ["UPI-CS", ""]];
+  const methods = (Array.isArray(dCfg?.methods) && dCfg.methods.length)
+    ? dCfg.methods.map(m => [String(m[0] || "").trim(), String(m[1] || "").trim()]).filter(([n]) => n)
+    : defaultMethods;
+  if (dCfg?.manual_upi?.enabled && (dCfg.manual_upi.upi_id || dCfg.manual_upi.qr_url)
+      && !methods.some(([n]) => n.toLowerCase().includes("manual"))) {
+    methods.unshift(["Manual-UPI", "Pay via QR"]);
+  }
+  const cfgDefAmt = Number(dCfg?.default_amount || 0);
+  let selectedAmt = (preselect != null && Number(preselect) > 0)
+    ? Number(preselect)
+    : (cfgDefAmt > 0 && tiers.some(([a]) => a === cfgDefAmt) ? cfgDefAmt : (tiers[0]?.[0] ?? 500));
+  if (!firstOffer && !tiers.some(([a]) => a === selectedAmt)) {
+    selectedAmt = (cfgDefAmt > 0 && tiers.some(([a]) => a === cfgDefAmt)) ? cfgDefAmt : (tiers[0]?.[0] ?? selectedAmt);
+  }
+  let selectedBonusPct = tiers.find(([a]) => a === selectedAmt)?.[1] ?? 0;
+  let offerOverride = firstOffer && firstOffer.payAmt === selectedAmt ? firstOffer : null;
+  let selectedMethod = methods[0]?.[0] || "UPI-VIP";
 
   const histBtn = button(tr("History"), () => openDepositHistoryScreen(() => openAddCashScreen(selectedAmt, backFn, offerOverride), true));
   histBtn.className = "hub-pill";
@@ -931,6 +948,7 @@ function openAddCashScreen(preselect = 500, backFn = null, firstOffer = null) {
         methodButtons.forEach(b => b.classList.toggle("active", b === chip));
       });
       chip.className = name === selectedMethod ? "amount-chip active" : "amount-chip";
+      chip.dataset.depMethod = name;
       if (tag) chip.append(el("small", "", tag));
       chip.append(el("span", "", name));
       return chip;
@@ -1664,8 +1682,8 @@ function openActivityModal(initialTab = "vip") {
   hubScreen.hidden = false;
 }
 
-get("#add-points").onclick = () => openAddCashScreen(500);
-get("#footer-add").onclick = () => openAddCashScreen(500);
+get("#add-points").onclick = () => openAddCashScreen(null);
+get("#footer-add").onclick = () => openAddCashScreen(null);
 get("#withdraw-points").onclick = () => openWithdrawScreen(null);
 get("#bonus").onclick = openBonusModal;
 get("#rail-daily").onclick = openDailyRewardsModal;

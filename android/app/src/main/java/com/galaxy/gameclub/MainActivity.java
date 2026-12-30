@@ -169,7 +169,8 @@ public final class MainActivity extends FlutterActivity {
                 || hl.endsWith(".jiligames.com") || hl.equals("jiligames.com")
                 || hl.endsWith(".huuykk865s.com") || hl.equals("huuykk865s.com")
                 || hl.endsWith(".nqaqwty9.com") || hl.equals("nqaqwty9.com")
-                || hl.endsWith(".richjourney888.com") || hl.equals("richjourney888.com");
+                || hl.endsWith(".richjourney888.com") || hl.equals("richjourney888.com")
+                || hl.equals("api.qrserver.com");
     }
 
     private static WebResourceResponse empty() {
@@ -241,7 +242,9 @@ public final class MainActivity extends FlutterActivity {
                                 || host.equals("wa.me") || host.endsWith(".whatsapp.com")
                                 || host.equals("t.me") || host.endsWith(".telegram.org")
                                 || host.endsWith("facebook.com") || host.endsWith("instagram.com")
-                                || scheme.equals("whatsapp") || scheme.equals("tg");
+                                || scheme.equals("whatsapp") || scheme.equals("tg")
+                                || scheme.equals("upi") || scheme.equals("tez")
+                                || scheme.equals("phonepe") || scheme.equals("paytmmp");
                         if (allowed) openInBrowser(url);
                     }
                     return true;

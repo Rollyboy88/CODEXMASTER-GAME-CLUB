@@ -1361,11 +1361,105 @@
     });
   }
 
-  // Wrap openAddCashScreen so the "Add Cash ₹X" button triggers CodexPay gateway
+  function escHtmlDep(s) {
+    return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function openManualUpiModal(amount, manualCfg) {
+    const upiId = String(manualCfg?.upi_id || "").trim();
+    const payee = String(manualCfg?.payee_name || "Galaxy Club").trim();
+    const note = String(manualCfg?.note || "Pay via any UPI app and enter your 12-digit UTR number.").trim();
+    const upiUri = upiId
+      ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(String(amount))}&cu=INR&tn=${encodeURIComponent("GalaxyClub Deposit")}`
+      : "";
+    const qrSrc = String(manualCfg?.qr_url || "").trim()
+      || (upiUri ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}` : "");
+
+    makeFeatModal("cxg-manual-upi", "📲 Manual UPI / QR Deposit", (body, setMsg, dlg) => {
+      body.innerHTML = `
+        <div class="cxg-fcard" style="text-align:center;margin-bottom:10px">
+          <strong style="font-size:20px;color:#4ade80">Pay ₹${Number(amount).toFixed(2).replace(/\.00$/, "")}</strong>
+          ${qrSrc ? `<div style="margin:10px auto 8px;display:inline-block;background:#fff;padding:6px;border-radius:10px"><img src="${escHtmlDep(qrSrc)}" alt="UPI QR" style="width:180px;height:180px;display:block;object-fit:contain"></div>` : ""}
+          ${upiId ? `<div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;flex-wrap:wrap"><code style="font-size:13px;color:#fde68a;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px">${escHtmlDep(upiId)}</code><button type="button" class="cxg-fbtn" id="cxg-mupi-copy" style="padding:5px 10px;font-size:12px">Copy UPI</button></div>` : ""}
+          <small style="display:block;margin-top:8px;color:#cbd5e1">${escHtmlDep(note)}</small>
+          ${upiUri ? `<a id="cxg-mupi-open" href="${escHtmlDep(upiUri)}" class="cxg-fbtn" style="display:inline-block;margin-top:10px;text-decoration:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);padding:9px 16px;font-size:13px">🚀 Open UPI App</a>` : ""}
+        </div>
+        <div class="cxg-fcard" style="margin-bottom:10px">
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px;font-weight:700">Enter 12-Digit UTR / Reference Number</label>
+          <input id="cxg-mupi-utr" type="text" inputmode="text" maxlength="32" placeholder="e.g. 436512345678" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,.4);background:rgba(15,23,42,.85);color:#fff;font-size:14px;margin-bottom:10px">
+          <button type="button" class="cxg-fbtn" id="cxg-mupi-submit" style="width:100%;padding:11px;font-size:14px;background:linear-gradient(135deg,#22c55e,#16a34a)">✓ Submit Payment Proof</button>
+        </div>
+        <div id="cxg-mupi-msg" style="font-size:12.5px;text-align:center;color:#fde68a;min-height:18px"></div>
+      `;
+      const copyBtn = body.querySelector("#cxg-mupi-copy");
+      if (copyBtn) copyBtn.onclick = () => {
+        try { navigator.clipboard?.writeText(upiId); } catch {}
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy UPI"; }, 1800);
+      };
+      const submitBtn = body.querySelector("#cxg-mupi-submit");
+      const msgEl = body.querySelector("#cxg-mupi-msg");
+      submitBtn.onclick = async () => {
+        const utr = String(body.querySelector("#cxg-mupi-utr").value || "").replace(/[^A-Za-z0-9]/g, "");
+        if (utr.length < 6) {
+          msgEl.style.color = "#fda4af";
+          msgEl.textContent = "Please enter a valid UTR / Reference Number (min 6 chars).";
+          return;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting…";
+        try {
+          const { data } = await apiFetch("/wallet/manual-upi-submit", {
+            method: "POST",
+            body: JSON.stringify({ amount, utr }),
+          });
+          if (!data?.ok) {
+            msgEl.style.color = "#fda4af";
+            msgEl.textContent = data?.error || "Submission failed.";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "✓ Submit Payment Proof";
+            return;
+          }
+          body.innerHTML = `
+            <div class="cxg-fcard is-done" style="text-align:center;margin-bottom:12px">
+              <div style="font-size:36px;line-height:1;margin-bottom:6px">⏳</div>
+              <strong style="font-size:17px;color:#4ade80">UTR Submitted!</strong>
+              <small style="display:block;margin-top:6px;color:#fff">₹${Number(amount).toFixed(2).replace(/\.00$/, "")} deposit pending admin verification.</small>
+              <small style="display:block;margin-top:4px;color:#93c5fd">Order: ${escHtmlDep(data.order_id)} · UTR: ${escHtmlDep(data.utr)}</small>
+            </div>
+            <button type="button" class="cxg-fbtn" id="cxg-mupi-done" style="width:100%;padding:11px">OK</button>
+          `;
+          body.querySelector("#cxg-mupi-done").onclick = () => { dlg.close(); dlg.remove(); };
+        } catch (e) {
+          msgEl.style.color = "#fda4af";
+          msgEl.textContent = e?.message || "Network error.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "✓ Submit Payment Proof";
+        }
+      };
+    });
+  }
+
+  // Wrap openAddCashScreen so it dynamically syncs Admin Panel deposit/UPI config & routes Manual-UPI vs CodexPay
   const origOpenAddCash = typeof window.openAddCashScreen === "function" ? window.openAddCashScreen : null;
   if (origOpenAddCash) {
+    let lastDepCfgSig = "";
     window.openAddCashScreen = function () {
-      const r = origOpenAddCash.apply(this, arguments);
+      const savedArgs = Array.prototype.slice.call(arguments);
+      const r = origOpenAddCash.apply(this, savedArgs);
+      try { lastDepCfgSig = JSON.stringify(window.__cxgDepositCfg || null); } catch {}
+      // Background live sync so edits made in Admin Panel appear instantly without APK rebuild
+      if (typeof window.refreshDepositConfig === "function") {
+        window.refreshDepositConfig().then(fresh => {
+          if (!fresh) return;
+          const sig = JSON.stringify(fresh);
+          const hub = document.getElementById("hub-screen");
+          if (sig !== lastDepCfgSig && hub && !hub.hidden && hub.querySelector(".sheet-cta")) {
+            lastDepCfgSig = sig;
+            window.openAddCashScreen.apply(this, savedArgs);
+          }
+        }).catch(() => {});
+      }
       setTimeout(() => {
         const cta = document.querySelector("#hub-screen .sheet-cta");
         if (!cta || cta.dataset.codexpayBound) return;
@@ -1375,12 +1469,26 @@
           ev.stopImmediatePropagation();
           const m = /([0-9]+(?:\.[0-9]+)?)/.exec(cta.textContent || "");
           const amt = m ? parseFloat(m[1]) : 100;
-          const activeMethod = document.querySelector("#hub-screen .sheet-card:nth-of-type(3) .amount-chip.active span")?.textContent || "UPI-CodexPay";
+          const activeChip = document.querySelector("#hub-screen .sheet-card:nth-of-type(3) .amount-chip.active");
+          const activeMethod = activeChip?.dataset?.depMethod || activeChip?.querySelector("span")?.textContent || "UPI-CodexPay";
+          const stEl = document.querySelector("#hub-screen .hub-status");
           if (!getToken()) {
-            setTimeout(() => {
-              const st = document.querySelector("#hub-screen .hub-status");
-              if (st) st.textContent = "Please login first to add cash.";
-            }, 0);
+            setTimeout(() => { if (stEl) stEl.textContent = "Please login first to add cash."; }, 0);
+            return;
+          }
+          const dCfg = window.__cxgDepositCfg || null;
+          const minDep = Number(dCfg?.min_deposit || 1);
+          const maxDep = Number(dCfg?.max_deposit || 1000000);
+          if (amt < minDep || amt > maxDep) {
+            if (stEl) stEl.textContent = `Deposit amount must be between ₹${minDep} and ₹${maxDep}.`;
+            return;
+          }
+          if (activeMethod.toLowerCase().includes("manual") && dCfg?.manual_upi?.enabled) {
+            openManualUpiModal(amt, dCfg.manual_upi);
+            return;
+          }
+          if (dCfg?.gateway && dCfg.gateway.enabled === false) {
+            if (stEl) stEl.textContent = "Online payment gateway is currently disabled. Please use Manual-UPI.";
             return;
           }
           startRealDeposit(amt, activeMethod);
@@ -1633,11 +1741,23 @@
 
   let livePopupFlags = { superCashback: true, luckySpin: true, firstDeposit: false };
 
+  window.refreshDepositConfig = async function () {
+    try {
+      const { data } = await apiFetch("/config?t=" + Date.now());
+      if (data && data.ok && data.deposit) {
+        window.__cxgDepositCfg = data.deposit;
+        return data.deposit;
+      }
+    } catch {}
+    return window.__cxgDepositCfg || null;
+  };
+
   async function refreshOtpConfig() {
     try {
       const { data } = await apiFetch("/config?t=" + Date.now());
       if (data && data.ok) {
         liveOtpEnabled = Boolean(data.otp_enabled);
+        if (data.deposit) window.__cxgDepositCfg = data.deposit;
         if (typeof data.popup_super_cashback === "boolean") livePopupFlags.superCashback = data.popup_super_cashback;
         if (typeof data.popup_lucky_spin === "boolean") livePopupFlags.luckySpin = data.popup_lucky_spin;
         if (typeof data.popup_first_deposit === "boolean") livePopupFlags.firstDeposit = data.popup_first_deposit;
@@ -1647,6 +1767,8 @@
     } catch {}
     return liveOtpEnabled;
   }
+  // Preload deposit config early on boot
+  setTimeout(() => { window.refreshDepositConfig?.(); }, 400);
 
   window.showConfiguredLoginPopups = async function () {
     await refreshOtpConfig();
@@ -2292,6 +2414,7 @@
       try {
         const res = await fetch(`${API_BASE}/config?_t=${Date.now()}`, { cache: "no-store" });
         const cfg = await res.json();
+        if (cfg?.deposit) window.__cxgDepositCfg = cfg.deposit;
         const u = cfg?.update;
         if (!u) return;
         const latest = Number(u.latest_version_code || 0);
