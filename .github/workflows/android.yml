@@ -29,12 +29,17 @@ jobs:
         run: |
           flutter pub get
           flutter analyze
-      - name: Decode permanent signing keystore
+      - name: Decode permanent signing keystore & Firebase config
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/galaxy_release.jks"
           ls -lh "$RUNNER_TEMP/galaxy_release.jks"
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            ls -lh android/app/google-services.json
+          fi
       - name: Build and verify Flutter APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/galaxy_release.jks

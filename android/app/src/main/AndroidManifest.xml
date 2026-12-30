@@ -2,6 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -47,7 +48,24 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="galaxyclub" android:host="payment-return"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="GALAXY_OPEN_PUSH"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
         </activity>
+        <service
+            android:name=".GalaxyFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="galaxy_updates"/>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher"/>
         <activity android:name=".JdbGameActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:screenOrientation="unspecified"

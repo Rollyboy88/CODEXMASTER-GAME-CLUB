@@ -7,9 +7,13 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import com.google.firebase.messaging.FirebaseMessaging;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -109,6 +113,39 @@ public final class MainActivity extends FlutterActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         applyEdgeToEdgeFullscreen();
+        initPushNotifications();
+        handlePushClickIntent(getIntent());
+    }
+
+    private void initPushNotifications() {
+        try {
+            GalaxyFcmService.ensureChannel(this);
+            if (Build.VERSION.SDK_INT >= 33) {
+                if (ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(this, new String[]{"android.permission.POST_NOTIFICATIONS"}, 9001);
+                }
+            }
+            FirebaseMessaging.getInstance().subscribeToTopic("all_users");
+            FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+                if (token != null && !token.isEmpty()) {
+                    GalaxyFcmService.sendTokenToServer(getApplicationContext(), token);
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private void handlePushClickIntent(Intent intent) {
+        if (intent == null) return;
+        try {
+            String url = intent.getStringExtra("click_url");
+            if (url == null || url.isEmpty()) url = intent.getStringExtra(GalaxyFcmService.EXTRA_OPEN_URL);
+            if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
+                intent.removeExtra("click_url");
+                intent.removeExtra(GalaxyFcmService.EXTRA_OPEN_URL);
+                openInBrowser(Uri.parse(url));
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -122,6 +159,7 @@ public final class MainActivity extends FlutterActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handlePaymentDeepLink(intent);
+        handlePushClickIntent(intent);
     }
 
     @Override
