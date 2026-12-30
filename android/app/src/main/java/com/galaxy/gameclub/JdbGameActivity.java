@@ -10,7 +10,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -49,6 +52,11 @@ public final class JdbGameActivity extends Activity {
 
     private static final String ORIENT_WATCH_JS =
         "(function(){"
+        + "try{"
+        + "  var vp=document.querySelector('meta[name=\"viewport\"]');"
+        + "  if(vp){var c=vp.getAttribute('content')||'';if(c.indexOf('viewport-fit')<0)vp.setAttribute('content',c+(c?',':'')+'viewport-fit=cover');}"
+        + "  else if(document.head){var m=document.createElement('meta');m.name='viewport';m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';document.head.appendChild(m);}"
+        + "}catch(e){}"
         + "if(window.__cxgOriDone)return;"
         + "if(window.__cxgOriWatch){if(window.__cxgOriScan)window.__cxgOriScan();return;}"
         + "window.__cxgOriWatch=1;"
@@ -83,7 +91,26 @@ public final class JdbGameActivity extends Activity {
         + "})();";
 
     private void applyFullscreen() {
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        if (Build.VERSION.SDK_INT >= 21) {
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController ctl = getWindow().getInsetsController();
+            if (ctl != null) {
+                ctl.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                ctl.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        }
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                         | View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -91,6 +118,12 @@ public final class JdbGameActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyFullscreen();
     }
 
     private void applyOrientationMode(String mode) {
@@ -206,9 +239,11 @@ public final class JdbGameActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
+        root.setFitsSystemWindows(false);
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
+        web.setFitsSystemWindows(false);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -249,27 +284,55 @@ public final class JdbGameActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(loader, lpLoad);
 
-        // Clean single floating Lobby pill (NO rotate button — orientation is 100% automatic)
+        // Compact draggable floating Lobby pill (tap = Lobby, drag = move out of logo's way)
         Button backBtn = new Button(this);
         backBtn.setText("↩ Lobby");
         backBtn.setTextColor(Color.parseColor("#FEF08A"));
-        backBtn.setTextSize(12f);
+        backBtn.setTextSize(11f);
         backBtn.setAllCaps(false);
         backBtn.setMinHeight(0);
         backBtn.setMinimumHeight(0);
         backBtn.setMinWidth(0);
         backBtn.setMinimumWidth(0);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#CC0F172A"));
-        bg.setStroke(3, Color.parseColor("#FACC15"));
+        bg.setColor(Color.parseColor("#B80F172A"));
+        bg.setStroke(2, Color.parseColor("#FACC15"));
         bg.setCornerRadius(40f);
         backBtn.setBackground(bg);
-        backBtn.setPadding(26, 12, 26, 12);
-        backBtn.setOnClickListener(v -> finishWithResult());
+        backBtn.setPadding(22, 10, 22, 10);
+        final float[] dragState = new float[5]; // downX, downY, origX, origY, moved
+        backBtn.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragState[0] = ev.getRawX();
+                    dragState[1] = ev.getRawY();
+                    dragState[2] = v.getX();
+                    dragState[3] = v.getY();
+                    dragState[4] = 0f;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = ev.getRawX() - dragState[0];
+                    float dy = ev.getRawY() - dragState[1];
+                    if (Math.abs(dx) > 12f || Math.abs(dy) > 12f) dragState[4] = 1f;
+                    if (dragState[4] > 0f) {
+                        float maxX = Math.max(0f, root.getWidth() - v.getWidth());
+                        float maxY = Math.max(0f, root.getHeight() - v.getHeight());
+                        v.setX(Math.max(0f, Math.min(maxX, dragState[2] + dx)));
+                        v.setY(Math.max(0f, Math.min(maxY, dragState[3] + dy)));
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    if (dragState[4] == 0f) finishWithResult();
+                    return true;
+                default:
+                    return false;
+            }
+        });
         FrameLayout.LayoutParams lpBack = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         lpBack.gravity = Gravity.TOP | Gravity.START;
-        lpBack.setMargins(22, 18, 0, 0);
+        lpBack.setMargins(18, 28, 0, 0);
         root.addView(backBtn, lpBack);
 
         setContentView(root);

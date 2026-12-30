@@ -51,11 +51,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       },
       child: const Scaffold(
         backgroundColor: Color(0xff071739),
-        body: SafeArea(
-          top: false,
-          bottom: false,
-          child: AndroidView(viewType: 'galaxy/arcade-view'),
-        ),
+        body: AndroidView(viewType: 'galaxy/arcade-view'),
       ),
     );
   }
